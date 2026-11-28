@@ -1,0 +1,864 @@
+import { CATALOG } from "./catalog";
+import { footprintCells, Grid } from "./grid";
+import { candidates, comfort, REQUEST_DEADLINE, scheduleNextRequest, updateNeeds } from "./needs";
+import { distanceField, planPath, Reservations, STEP, type TimedCell } from "./pathfinding";
+import { Rng } from "./rng";
+import { ROBOT_SPECS } from "./robots";
+import { freshLayout } from "./scenario";
+import { SKILLS, type Skill, skillDuration, skillsFor, staticBlocker } from "./skills";
+import { compositeTasksFor, type Step, TASKS, type TaskInstance, taskBlocker } from "./tasks";
+import type { Cell, Item, Layout, LogEvent, RobotSpec, Rot, WorldObject } from "./types";
+
+export interface RobotStats {
+  /** seconds */
+  busy: number;
+  idle: number;
+  blocked: number;
+  /** cells travelled */
+  cells: number;
+  tasksDone: number;
+  tasksFailed: number;
+  retries: number;
+}
+
+export interface RobotState {
+  id: string;
+  spec: RobotSpec;
+  label: string;
+  cell: Cell;
+  heading: number;
+  path: TimedCell[] | null;
+  holding: Item[];
+  queue: TaskInstance[];
+  step: Step | null;
+  phase: "idle" | "moving" | "working" | "blocked";
+  /** step index at which current work ends; -1 = not working */
+  workEnd: number;
+  workTotal: number;
+  attempts: number;
+  retryAt: number;
+  blockedCount: number;
+  autonomy: boolean;
+  dockId: string | null;
+  stats: RobotStats;
+}
+
+export interface Sample {
+  t: number;
+  comfort: number;
+  parts: Record<string, number>;
+}
+
+export interface Metrics {
+  requests: number;
+  requestsServed: number;
+  requestsExpired: number;
+  /** seconds from request to drink served */
+  serveTimes: number[];
+  tasksDone: number;
+  tasksFailed: number;
+  series: Sample[];
+}
+
+export interface MenuOption {
+  kind: "task" | "skill";
+  id: string;
+  label: string;
+  enabled: boolean;
+  reason?: string;
+}
+
+export interface SimOptions {
+  seed?: number;
+  fleet?: string[];
+  autonomy?: boolean;
+}
+
+const BACKGROUND = new Set(["dock", "stow"]);
+const MAX_LOG = 400;
+const RETRY_LIMIT = 3;
+const BLOCKED_LIMIT = 120; // retries, one per second
+const FAIL_COOLDOWN = 60; // seconds before the allocator retries a job that just failed
+
+const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y;
+
+export function moveSteps(spec: RobotSpec): number {
+  return Math.max(1, Math.ceil(1 / spec.speed / STEP));
+}
+
+/** Headless, deterministic household simulation. One tick = STEP seconds. */
+export class Simulation {
+  layout: Layout;
+  grid: Grid;
+  res: Reservations;
+  robots: RobotState[] = [];
+  tick = 0;
+  rng: Rng;
+  roomDirt: Record<string, number> = {};
+  claims = new Map<string, string>();
+  events: LogEvent[] = [];
+  metrics: Metrics = {
+    requests: 0,
+    requestsServed: 0,
+    requestsExpired: 0,
+    serveTimes: [],
+    tasksDone: 0,
+    tasksFailed: 0,
+    series: [],
+  };
+  nextRequestAt = Number.POSITIVE_INFINITY;
+  /** bumped on layout or fleet changes so the UI can rebuild */
+  revision = 0;
+  private uid = 0;
+  private objCounter = 0;
+  private robotCounter = 0;
+  private failedUntil = new Map<string, number>();
+
+  constructor(layout: Layout, opts: SimOptions = {}) {
+    this.layout = structuredClone(layout);
+    this.grid = new Grid(this.layout);
+    this.res = new Reservations(this.layout.width);
+    this.rng = new Rng(opts.seed ?? 1);
+    for (const r of this.layout.rooms) this.roomDirt[r.id] = 20;
+    scheduleNextRequest(this, 0);
+    for (const id of opts.fleet ?? []) {
+      const r = this.addRobot(id);
+      if (typeof r !== "string") r.autonomy = opts.autonomy ?? true;
+    }
+    this.sample();
+  }
+
+  get time(): number {
+    return this.tick * STEP;
+  }
+
+  // ---------------------------------------------------------------- queries
+
+  obj(id: string): WorldObject | undefined {
+    return this.layout.objects.find((o) => o.id === id);
+  }
+
+  objectsOfType(type: string): WorldObject[] {
+    return this.layout.objects.filter((o) => o.type === type);
+  }
+
+  robot(id: string): RobotState | undefined {
+    return this.robots.find((r) => r.id === id);
+  }
+
+  roomName(id: string): string {
+    return this.grid.rooms.find((r) => r.id === id)?.name ?? id;
+  }
+
+  /** Nearest object of a type by walking distance, optionally filtered. */
+  nearestObject(
+    robot: RobotState,
+    type: string,
+    pred?: (o: WorldObject) => boolean,
+  ): WorldObject | undefined {
+    const dist = distanceField(this.grid, robot.cell);
+    let best: WorldObject | undefined;
+    let bestD = Number.POSITIVE_INFINITY;
+    for (const o of this.objectsOfType(type)) {
+      if (pred && !pred(o)) continue;
+      const d = this.minDist(dist, this.grid.accessCells(o));
+      if (d >= 0 && d < bestD) {
+        best = o;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  private minDist(dist: Int32Array, cells: Cell[]): number {
+    let best = -1;
+    for (const c of cells) {
+      const d = dist[this.grid.idx(c)] ?? -1;
+      if (d >= 0 && (best < 0 || d < best)) best = d;
+    }
+    return best;
+  }
+
+  skillPre(robot: RobotState, skill: Skill, obj: WorldObject): string | null {
+    return skill.pre({ sim: this, robot, obj });
+  }
+
+  /** Spread-out cells in a room for a vacuuming route (farthest-point sampling). */
+  vacuumWaypoints(roomId: string): Cell[] {
+    const cells = this.grid.roomCells(roomId);
+    if (cells.length === 0) return [];
+    const k = Math.min(4, Math.max(1, Math.ceil(cells.length / 8)));
+    const cx = cells.reduce((s, c) => s + c.x, 0) / cells.length;
+    const cy = cells.reduce((s, c) => s + c.y, 0) / cells.length;
+    const md = (a: Cell, b: { x: number; y: number }) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+    const chosen: Cell[] = [
+      cells.reduce((best, c) => (md(c, { x: cx, y: cy }) < md(best, { x: cx, y: cy }) ? c : best)),
+    ];
+    while (chosen.length < k) {
+      let far = cells[0] as Cell;
+      let farD = -1;
+      for (const c of cells) {
+        const d = Math.min(...chosen.map((q) => md(c, q)));
+        if (d > farD) {
+          far = c;
+          farD = d;
+        }
+      }
+      chosen.push(far);
+    }
+    return chosen;
+  }
+
+  scaleDirt(roomId: string, factor: number): void {
+    this.roomDirt[roomId] = (this.roomDirt[roomId] ?? 0) * factor;
+  }
+
+  serveRequest(sofa: WorldObject, robot: RobotState): void {
+    const deadline = Number(sofa.state.deadline ?? 0);
+    sofa.state.request = false;
+    this.metrics.requestsServed++;
+    this.metrics.serveTimes.push(this.time - (deadline - REQUEST_DEADLINE));
+    this.log({
+      kind: "request_served",
+      robot: robot.id,
+      msg: `Drink served with ${Math.max(0, Math.round((deadline - this.time) / 60))} min to spare`,
+    });
+  }
+
+  isIdle(r: RobotState): boolean {
+    const t = r.queue[0];
+    return !t || (t.source === "auto" && t.def === "dock");
+  }
+
+  log(e: Omit<LogEvent, "t">): void {
+    this.events.push({ t: this.time, ...e });
+    if (this.events.length > MAX_LOG) this.events.splice(0, this.events.length - MAX_LOG);
+  }
+
+  comfort() {
+    return comfort(this);
+  }
+
+  // ---------------------------------------------------------------- loop
+
+  step(): void {
+    this.res.gc(this.tick);
+    updateNeeds(this, this.time, STEP);
+    if (this.tick % 4 === 0) this.allocate();
+    for (const r of this.robots) {
+      this.runRobot(r);
+      if (r.phase === "blocked") r.stats.blocked += STEP;
+      if (r.queue.length > 0 && !BACKGROUND.has(r.queue[0]?.def ?? "")) r.stats.busy += STEP;
+      else r.stats.idle += STEP;
+    }
+    this.tick++;
+    if (this.tick % 240 === 0) this.sample();
+  }
+
+  runFor(seconds: number): void {
+    const end = this.tick + Math.round(seconds / STEP);
+    while (this.tick < end) this.step();
+  }
+
+  private sample(): void {
+    const c = comfort(this);
+    this.metrics.series.push({ t: this.time, comfort: c.score, parts: c.parts });
+  }
+
+  private runRobot(r: RobotState): void {
+    this.advanceMotion(r);
+    for (let guard = 0; guard < 8; guard++) {
+      if (!r.step) {
+        const task = r.queue[0];
+        if (!task) {
+          r.phase = "idle";
+          return;
+        }
+        if (!task.started) {
+          task.started = true;
+          task.startedAt = this.time;
+          if (!BACKGROUND.has(task.def))
+            this.log({ kind: "task_start", robot: r.id, msg: task.label });
+        }
+        const def = TASKS[task.def];
+        if (!def) {
+          this.finishTask(r, false, `Unknown task ${task.def}`);
+          continue;
+        }
+        const next = def.next({ sim: this, robot: r, task });
+        if ("done" in next) {
+          this.finishTask(r, true);
+          continue;
+        }
+        if ("fail" in next) {
+          this.finishTask(r, false, next.fail);
+          continue;
+        }
+        r.step = next;
+        r.attempts = 0;
+        r.blockedCount = 0;
+        r.workEnd = -1;
+      }
+      const out = this.runStep(r, r.step);
+      if (out === "running") return;
+      if (out !== "done") {
+        this.finishTask(r, false, out.fail);
+        continue;
+      }
+      const s = r.step;
+      r.queue[0]?.completed.push(s.kind === "skill" ? s.skill : s.kind === "work" ? s.id : "goto");
+      r.step = null;
+    }
+  }
+
+  private runStep(r: RobotState, step: Step): "running" | "done" | { fail: string } {
+    let goals: Cell[];
+    let obj: WorldObject | undefined;
+    if (step.kind === "skill") {
+      obj = this.obj(step.objectId);
+      if (!obj) return { fail: "Object no longer exists" };
+      goals = this.grid.accessCells(obj);
+      if (goals.length === 0)
+        return { fail: `No free spot next to the ${CATALOG[obj.type]?.label ?? obj.type}` };
+    } else {
+      goals = step.goals;
+    }
+    const atGoal = r.path === null && goals.some((g) => same(g, r.cell));
+    if (!atGoal) {
+      r.workEnd = -1;
+      if (r.path) {
+        r.phase = "moving";
+        return "running";
+      }
+      if (this.tick < r.retryAt) return "running";
+      return this.planTo(r, goals);
+    }
+    if (step.kind === "goto") return "done";
+
+    const skill = step.kind === "skill" ? SKILLS[step.skill] : undefined;
+    if (step.kind === "skill" && !skill) return { fail: `Unknown skill ${step.skill}` };
+    const ctx = obj && { sim: this, robot: r, obj };
+
+    if (r.workEnd < 0) {
+      let seconds: number;
+      if (skill && ctx) {
+        const blocker = staticBlocker(r.spec, skill);
+        if (blocker) return { fail: blocker };
+        const why = skill.pre(ctx);
+        if (why) return { fail: why };
+        seconds = skillDuration(r.spec, skill);
+        if (obj) this.face(r, obj);
+      } else {
+        seconds = step.kind === "work" ? step.seconds : 0;
+      }
+      const steps = Math.max(1, Math.round(seconds / STEP));
+      r.workEnd = this.tick + steps;
+      r.workTotal = steps;
+      r.phase = "working";
+      return "running";
+    }
+    if (this.tick < r.workEnd) {
+      r.phase = "working";
+      return "running";
+    }
+    r.workEnd = -1;
+    if (skill && ctx) {
+      const why = skill.pre(ctx);
+      if (why) return { fail: why };
+      if (skill.manip && this.rng.next() > r.spec.successRate) {
+        r.attempts++;
+        r.stats.retries++;
+        this.log({ kind: "skill_retry", robot: r.id, msg: `${skill.label} slipped, retrying` });
+        if (r.attempts >= RETRY_LIMIT)
+          return { fail: `${skill.label} failed ${RETRY_LIMIT} times in a row` };
+        return "running";
+      }
+      skill.apply(ctx);
+    } else if (step.kind === "work") {
+      step.effect(this);
+    }
+    return "done";
+  }
+
+  private face(r: RobotState, o: WorldObject): void {
+    const fp = footprintCells(o);
+    const cx = fp.reduce((s, c) => s + c.x, 0) / fp.length;
+    const cy = fp.reduce((s, c) => s + c.y, 0) / fp.length;
+    r.heading = Math.atan2(cx - r.cell.x, cy - r.cell.y);
+  }
+
+  private planTo(r: RobotState, goals: Cell[]): "running" | { fail: string } {
+    const dist = distanceField(this.grid, r.cell);
+    if (this.minDist(dist, goals) < 0) return { fail: "Unreachable from here" };
+    const ms = moveSteps(r.spec);
+    this.res.release(r.id);
+    const path = planPath(this.grid, this.res, r.id, r.cell, this.tick, goals, ms);
+    if (path) {
+      this.res.commit(path, ms, r.id);
+      r.path = path.length > 1 ? path : null;
+      r.blockedCount = 0;
+      r.phase = r.path ? "moving" : "idle";
+      return "running";
+    }
+    this.park(r);
+    r.blockedCount++;
+    r.phase = "blocked";
+    r.retryAt = this.tick + 4;
+    if (r.blockedCount % 3 === 0) this.requestYield(r, goals);
+    if (r.blockedCount === 6)
+      this.log({ kind: "blocked", robot: r.id, msg: "Waiting for a clear path" });
+    if (r.blockedCount >= BLOCKED_LIMIT) return { fail: "Blocked: no free path" };
+    return "running";
+  }
+
+  private park(r: RobotState): void {
+    this.res.release(r.id);
+    this.res.reserve(r.cell, this.tick, Number.POSITIVE_INFINITY, r.id);
+  }
+
+  private advanceMotion(r: RobotState): void {
+    const p = r.path;
+    if (!p) return;
+    while (p.length > 1 && (p[1] as TimedCell).t <= this.tick) {
+      const a = p.shift() as TimedCell;
+      const b = p[0] as TimedCell;
+      if (!same(a, b)) r.stats.cells++;
+    }
+    const head = p[0] as TimedCell;
+    r.cell = { x: head.x, y: head.y };
+    const nxt = p[1];
+    if (nxt && !same(nxt, head)) r.heading = Math.atan2(nxt.x - head.x, nxt.y - head.y);
+    if (p.length === 1) r.path = null;
+  }
+
+  /** Stop at the next cell boundary and hold position there. */
+  private stopMotion(r: RobotState): void {
+    const p = r.path;
+    if (!p) {
+      this.park(r);
+      return;
+    }
+    let i = p.findIndex((w) => w.t >= this.tick);
+    if (i < 0) i = p.length - 1;
+    const kept = p.slice(0, i + 1);
+    this.res.release(r.id);
+    this.res.commit(kept, moveSteps(r.spec), r.id);
+    r.path = kept.length > 1 ? kept : null;
+  }
+
+  /** Ask idle robots standing in the way to step aside. */
+  private requestYield(r: RobotState, goals: Cell[]): void {
+    const idleOther = (id: string) => {
+      const o = this.robot(id);
+      return !!o && o !== r && this.isIdle(o);
+    };
+    const path = planPath(this.grid, this.res, r.id, r.cell, this.tick, goals, moveSteps(r.spec), {
+      ignore: idleOther,
+    });
+    if (!path) return;
+    const avoid = new Set(path.map((c) => this.grid.idx(c)));
+    const asked = new Set<string>();
+    for (const c of path)
+      for (const h of this.res.holders(c, this.tick))
+        if (idleOther(h) && !asked.has(h)) {
+          asked.add(h);
+          this.stepAside(this.robot(h) as RobotState, avoid);
+        }
+  }
+
+  private stepAside(o: RobotState, avoid: Set<number>): void {
+    const seen = new Set([this.grid.idx(o.cell)]);
+    const q: Cell[] = [o.cell];
+    for (let i = 0; i < q.length; i++) {
+      const c = q[i] as Cell;
+      for (const n of this.grid.neighbors(c)) {
+        const k = this.grid.idx(n);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        if (!avoid.has(k) && this.res.free(n, this.tick, Number.POSITIVE_INFINITY, o.id)) {
+          this.clearQueue(o, false);
+          o.queue.push(this.makeTask("goto", `${n.x},${n.y}`, "auto"));
+          if (o.queue[0]) o.queue[0].label = "Making way";
+          return;
+        }
+        q.push(n);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- allocation
+
+  private allocate(): void {
+    const idle = this.robots.filter((r) => r.autonomy && this.isIdle(r));
+    if (idle.length === 0) return;
+    const free: RobotState[] = [];
+    for (const r of idle) {
+      if (r.holding.length > 0) {
+        if ((this.failedUntil.get(`stow:${r.id}`) ?? 0) <= this.time)
+          this.assign(r, this.makeTask("stow", r.id, "auto"));
+      } else free.push(r);
+    }
+    const now = this.time;
+    const cands = candidates(this).filter(
+      (c) => !this.claims.has(c.key) && (this.failedUntil.get(c.key) ?? 0) <= now,
+    );
+    const pairs: { r: RobotState; key: string; def: string; target: string; score: number }[] = [];
+    for (const r of free) {
+      const dist = distanceField(this.grid, r.cell);
+      for (const c of cands) {
+        const def = TASKS[c.def];
+        if (!def || taskBlocker(r.spec, def)) continue;
+        const o = this.obj(c.target);
+        const cells = o ? this.grid.accessCells(o) : this.grid.roomCells(c.target);
+        const d = this.minDist(dist, cells);
+        if (d < 0) continue;
+        const travelSec = d / r.spec.speed;
+        pairs.push({
+          r,
+          key: c.key,
+          def: c.def,
+          target: c.target,
+          score: (def.priority * c.urgency) / (1 + travelSec / 120),
+        });
+      }
+    }
+    pairs.sort((a, b) => b.score - a.score);
+    const taken = new Set<string>();
+    for (const p of pairs) {
+      if (taken.has(p.r.id) || this.claims.has(p.key)) continue;
+      taken.add(p.r.id);
+      this.assign(p.r, this.makeTask(p.def, p.target, "auto"));
+    }
+    for (const r of free) {
+      if (taken.has(r.id) || r.queue.length > 0) continue;
+      this.ensureDock(r);
+      const dock = r.dockId ? this.obj(r.dockId) : undefined;
+      if (dock && !this.grid.accessCells(dock).some((c) => same(c, r.cell)))
+        r.queue.push(this.makeTask("dock", dock.id, "auto"));
+    }
+  }
+
+  private ensureDock(r: RobotState): void {
+    if (r.dockId && this.obj(r.dockId)) return;
+    const used = new Set(this.robots.filter((o) => o !== r).map((o) => o.dockId));
+    r.dockId = this.objectsOfType("dock").find((d) => !used.has(d.id))?.id ?? null;
+  }
+
+  private makeTask(
+    def: string,
+    target: string,
+    source: "user" | "auto",
+    arg?: string,
+  ): TaskInstance {
+    const d = TASKS[def];
+    const t: TaskInstance = {
+      uid: ++this.uid,
+      def,
+      target,
+      arg,
+      key: d && d.need !== "user" && !BACKGROUND.has(def) ? `${def}:${target}` : null,
+      label: "",
+      source,
+      completed: [],
+      started: false,
+      startedAt: 0,
+    };
+    t.label = d ? d.label(this, t) : def;
+    return t;
+  }
+
+  /** Replace whatever an idle robot was doing (docking) with a new task. */
+  private assign(r: RobotState, t: TaskInstance): void {
+    this.clearQueue(r, false);
+    this.enqueue(r, t);
+  }
+
+  private enqueue(r: RobotState, t: TaskInstance): void {
+    if (t.key) {
+      const holder = this.claims.get(t.key);
+      if (holder && holder !== r.id) {
+        const other = this.robot(holder);
+        const i = other?.queue.findIndex((q) => q.key === t.key) ?? -1;
+        if (other && i >= 0) this.cancelTask(other.id, i, "Taken over by user command");
+      }
+      this.claims.set(t.key, r.id);
+    }
+    r.queue.push(t);
+  }
+
+  private finishTask(r: RobotState, ok: boolean, reason?: string): void {
+    const t = r.queue.shift();
+    r.step = null;
+    r.workEnd = -1;
+    if (!t) return;
+    if (t.key && this.claims.get(t.key) === r.id) this.claims.delete(t.key);
+    if (BACKGROUND.has(t.def) && ok) return;
+    const took = Math.round((this.time - t.startedAt) / 60);
+    if (ok) {
+      r.stats.tasksDone++;
+      this.metrics.tasksDone++;
+      this.log({ kind: "task_done", robot: r.id, msg: `${t.label} (${took} min)` });
+    } else {
+      r.stats.tasksFailed++;
+      this.metrics.tasksFailed++;
+      const coolKey = t.def === "stow" ? `stow:${r.id}` : t.key;
+      if (coolKey) this.failedUntil.set(coolKey, this.time + FAIL_COOLDOWN);
+      this.log({ kind: "task_fail", robot: r.id, msg: `${t.label}: ${reason ?? "failed"}` });
+    }
+  }
+
+  private clearQueue(r: RobotState, logIt: boolean): void {
+    for (const t of r.queue) {
+      if (t.key && this.claims.get(t.key) === r.id) this.claims.delete(t.key);
+      if (logIt && !BACKGROUND.has(t.def))
+        this.log({ kind: "task_cancel", robot: r.id, msg: `Cancelled: ${t.label}` });
+    }
+    r.queue = [];
+    r.step = null;
+    r.workEnd = -1;
+    this.stopMotion(r);
+  }
+
+  // ---------------------------------------------------------------- user commands
+
+  /** Options for the click menu on an object, with reasons for the disabled ones. */
+  menuFor(robotId: string, objectId: string): MenuOption[] {
+    const r = this.robot(robotId);
+    const o = this.obj(objectId);
+    if (!r || !o) return [];
+    const out: MenuOption[] = [];
+    for (const def of compositeTasksFor(o.type)) {
+      const reason = taskBlocker(r.spec, def) ?? undefined;
+      const tmp = this.makeTask(def.id, o.id, "user");
+      this.uid--;
+      out.push({ kind: "task", id: def.id, label: tmp.label, enabled: !reason, reason });
+    }
+    for (const sk of skillsFor(o.type)) {
+      const reason = staticBlocker(r.spec, sk) ?? this.skillPre(r, sk, o) ?? undefined;
+      out.push({ kind: "skill", id: sk.id, label: sk.label, enabled: !reason, reason });
+    }
+    return out;
+  }
+
+  floorMenu(robotId: string, cell: Cell): MenuOption[] {
+    const r = this.robot(robotId);
+    if (!r) return [];
+    const out: MenuOption[] = [];
+    const reachable = this.minDist(distanceField(this.grid, r.cell), [cell]) >= 0;
+    out.push({
+      kind: "task",
+      id: "goto",
+      label: "Go here",
+      enabled: reachable,
+      reason: reachable ? undefined : "Can't get there",
+    });
+    const room = this.grid.room(cell);
+    if (room) {
+      const reason = taskBlocker(r.spec, TASKS.vacuumRoom as (typeof TASKS)[string]) ?? undefined;
+      out.push({
+        kind: "task",
+        id: "vacuumRoom",
+        label: `Vacuum the ${room.name.toLowerCase()}`,
+        enabled: !reason,
+        reason,
+      });
+    }
+    return out;
+  }
+
+  /** Give a robot a task. `replace` interrupts what it is doing, `queue` appends. */
+  command(
+    robotId: string,
+    def: string,
+    target: string,
+    mode: "replace" | "queue" = "replace",
+    arg?: string,
+  ): TaskInstance | string {
+    const r = this.robot(robotId);
+    const d = TASKS[def];
+    if (!r || !d) return "Unknown robot or task";
+    const blocker =
+      def === "skill" ? staticBlocker(r.spec, SKILLS[arg ?? ""] as Skill) : taskBlocker(r.spec, d);
+    if (blocker) return blocker;
+    if (mode === "replace") this.clearQueue(r, true);
+    const t = this.makeTask(def, target, "user", arg);
+    this.enqueue(r, t);
+    return t;
+  }
+
+  cancelTask(robotId: string, index: number, reason = "Cancelled"): void {
+    const r = this.robot(robotId);
+    const t = r?.queue[index];
+    if (!r || !t) return;
+    if (t.key && this.claims.get(t.key) === r.id) this.claims.delete(t.key);
+    if (!BACKGROUND.has(t.def))
+      this.log({ kind: "task_cancel", robot: r.id, msg: `${reason}: ${t.label}` });
+    r.queue.splice(index, 1);
+    if (index === 0) {
+      r.step = null;
+      r.workEnd = -1;
+      this.stopMotion(r);
+    }
+  }
+
+  setAutonomy(robotId: string | "all", on: boolean): void {
+    for (const r of this.robots) if (robotId === "all" || r.id === robotId) r.autonomy = on;
+  }
+
+  // ---------------------------------------------------------------- fleet
+
+  addRobot(specId: string): RobotState | string {
+    const spec = ROBOT_SPECS[specId];
+    if (!spec) return `Unknown robot type ${specId}`;
+    const id = `${specId}-${++this.robotCounter}`;
+    const r: RobotState = {
+      id,
+      spec,
+      label: `${spec.name} ${this.robots.filter((q) => q.spec.id === specId).length + 1}`,
+      cell: { x: 0, y: 0 },
+      heading: 0,
+      path: null,
+      holding: [],
+      queue: [],
+      step: null,
+      phase: "idle",
+      workEnd: -1,
+      workTotal: 1,
+      attempts: 0,
+      retryAt: 0,
+      blockedCount: 0,
+      autonomy: true,
+      dockId: null,
+      stats: { busy: 0, idle: 0, blocked: 0, cells: 0, tasksDone: 0, tasksFailed: 0, retries: 0 },
+    };
+    this.ensureDockFor(r);
+    const start = this.spawnCell(r);
+    if (!start) return "No free floor to place the robot";
+    r.cell = start;
+    this.robots.push(r);
+    this.park(r);
+    this.revision++;
+    return r;
+  }
+
+  private ensureDockFor(r: RobotState): void {
+    const used = new Set(this.robots.map((o) => o.dockId));
+    r.dockId = this.objectsOfType("dock").find((d) => !used.has(d.id))?.id ?? null;
+  }
+
+  private spawnCell(r: RobotState): Cell | null {
+    const freeNow = (c: Cell) =>
+      this.grid.walkable(c) && this.res.free(c, this.tick, Number.POSITIVE_INFINITY, r.id);
+    const dock = r.dockId ? this.obj(r.dockId) : undefined;
+    const prefer = dock ? this.grid.accessCells(dock) : [];
+    for (const c of prefer) if (freeNow(c)) return c;
+    for (let y = 0; y < this.grid.height; y++)
+      for (let x = 0; x < this.grid.width; x++) if (freeNow({ x, y })) return { x, y };
+    return null;
+  }
+
+  removeRobot(id: string): void {
+    const r = this.robot(id);
+    if (!r) return;
+    this.clearQueue(r, true);
+    this.res.release(id);
+    this.robots = this.robots.filter((q) => q !== r);
+    this.revision++;
+  }
+
+  // ---------------------------------------------------------------- build mode
+
+  canPlace(type: string, x: number, y: number, rot: Rot, ignoreId?: string): string | null {
+    const t = CATALOG[type];
+    if (!t) return "Unknown object";
+    const fp = footprintCells({ type, x, y, rot });
+    if (fp.some((c) => !this.grid.inBounds(c))) return "Outside the home";
+    const mine = new Set(fp.map((c) => this.grid.idx(c)));
+    for (const o of this.layout.objects) {
+      if (o.id === ignoreId) continue;
+      if (footprintCells(o).some((c) => mine.has(this.grid.idx(c))))
+        return `Overlaps the ${CATALOG[o.type]?.label.toLowerCase() ?? o.type}`;
+    }
+    for (const c of fp)
+      for (const n of [
+        { x: c.x + 1, y: c.y },
+        { x: c.x, y: c.y + 1 },
+      ])
+        if (mine.has(this.grid.idx(n)) && this.grid.inBounds(n) && this.grid.hasWall(c, n))
+          return "Crosses a wall";
+    if (!t.walkable)
+      for (const r of this.robots) {
+        const cells = [r.cell, ...(r.path ?? [])];
+        if (cells.some((c) => mine.has(this.grid.idx(c)))) return "A robot is in the way";
+      }
+    return null;
+  }
+
+  placeObject(type: string, x: number, y: number, rot: Rot): WorldObject | string {
+    const why = this.canPlace(type, x, y, rot);
+    if (why) return why;
+    const t = CATALOG[type] as (typeof CATALOG)[string];
+    let id = `${type}-${++this.objCounter}`;
+    while (this.obj(id)) id = `${type}-${++this.objCounter}`;
+    const o: WorldObject = { id, type, x, y, rot, state: structuredClone(t.initial) };
+    this.layout.objects.push(o);
+    this.rebuild(`Placed ${t.label}`);
+    return o;
+  }
+
+  moveObject(id: string, x: number, y: number, rot: Rot): string | null {
+    const o = this.obj(id);
+    if (!o) return "No such object";
+    const why = this.canPlace(o.type, x, y, rot, id);
+    if (why) return why;
+    o.x = x;
+    o.y = y;
+    o.rot = rot;
+    this.rebuild(`Moved ${CATALOG[o.type]?.label ?? o.type}`);
+    return null;
+  }
+
+  removeObject(id: string): void {
+    const o = this.obj(id);
+    if (!o) return;
+    this.layout.objects = this.layout.objects.filter((q) => q !== o);
+    this.rebuild(`Removed ${CATALOG[o.type]?.label ?? o.type}`);
+  }
+
+  private rebuild(msg: string): void {
+    this.grid = new Grid(this.layout);
+    this.revision++;
+    // force every moving robot to replan against the new floor plan
+    for (const r of this.robots) if (r.path) this.stopMotion(r);
+    this.log({ kind: "build", msg });
+  }
+
+  /** The design only: floor plan and furniture with fresh (initial) object state, so a saved,
+   * shared or benchmarked home always starts a clean day. */
+  exportLayout(): Layout {
+    return freshLayout(this.layout);
+  }
+}
+
+/** Interpolated pose for rendering at fractional step `t`. */
+export function robotPose(r: RobotState, t: number): { x: number; y: number; heading: number } {
+  const p = r.path;
+  if (p && p.length > 1) {
+    for (let i = 0; i < p.length - 1; i++) {
+      const a = p[i] as TimedCell;
+      const b = p[i + 1] as TimedCell;
+      if (t < b.t) {
+        if (t <= a.t || same(a, b)) return { x: a.x, y: a.y, heading: r.heading };
+        const u = (t - a.t) / (b.t - a.t);
+        return {
+          x: a.x + (b.x - a.x) * u,
+          y: a.y + (b.y - a.y) * u,
+          heading: Math.atan2(b.x - a.x, b.y - a.y),
+        };
+      }
+    }
+    const last = p[p.length - 1] as TimedCell;
+    return { x: last.x, y: last.y, heading: r.heading };
+  }
+  return { x: r.cell.x, y: r.cell.y, heading: r.heading };
+}

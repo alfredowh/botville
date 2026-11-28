@@ -1,0 +1,106 @@
+// Shared types for the headless simulation core. No DOM, no rendering.
+
+/** Grid rotation: the direction an object's front faces. 0=+y, 1=+x, 2=-y, 3=-x. */
+export type Rot = 0 | 1 | 2 | 3;
+
+export interface Cell {
+  x: number;
+  y: number;
+}
+
+export type ItemKind =
+  | "dishDirty"
+  | "dishClean"
+  | "drink"
+  | "water"
+  | "trash"
+  | "laundryDirty"
+  | "laundryClean"
+  | "laundryFolded";
+
+export interface Item {
+  kind: ItemKind;
+  /** kg */
+  weight: number;
+}
+
+export type Capability = "manipulate" | "bimanual" | "vacuum";
+
+export interface RobotSpec {
+  id: string;
+  name: string;
+  tagline: string;
+  /** cells per second */
+  speed: number;
+  /** number of items it can hold at once */
+  hands: number;
+  /** kg, total carried weight */
+  payload: number;
+  /** metres, highest shelf it can reach */
+  reach: number;
+  capabilities: Capability[];
+  /** multiplier on skill duration (1 = nominal) */
+  dexterity: number;
+  /** ASSUMED per-attempt success probability of a manipulation skill */
+  successRate: number;
+  color: string;
+}
+
+/** Object state is a flat bag of numbers/booleans so it serializes trivially. */
+export type ObjState = Record<string, number | boolean>;
+
+export interface WorldObject {
+  id: string;
+  type: string;
+  x: number;
+  y: number;
+  rot: Rot;
+  state: ObjState;
+}
+
+export interface Room {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  color: string;
+}
+
+/** A wall on the edge between two cells. `h` edges lie between (x,y) and (x,y+1);
+ * `v` edges lie between (x,y) and (x+1,y). */
+export interface WallEdge {
+  o: "h" | "v";
+  x: number;
+  y: number;
+}
+
+/** Serializable layout: what the build mode edits and what users save/share. */
+export interface Layout {
+  version: 1;
+  name: string;
+  width: number;
+  height: number;
+  rooms: Room[];
+  walls: WallEdge[];
+  objects: WorldObject[];
+}
+
+export interface LogEvent {
+  t: number;
+  kind:
+    | "task_start"
+    | "task_done"
+    | "task_fail"
+    | "task_cancel"
+    | "skill_retry"
+    | "request_new"
+    | "request_served"
+    | "request_expired"
+    | "event"
+    | "blocked"
+    | "build";
+  robot?: string;
+  msg: string;
+}

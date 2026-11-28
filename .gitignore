@@ -1,0 +1,17 @@
+# dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# agent instructions and agent-to-user questions stay local
+AGENTS.md
+CLAUDE.md
+.github/copilot-instructions.md
+questions/
+
+# local only
+.env
+.env.*
+.DS_Store
+runs/local/

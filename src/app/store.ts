@@ -1,0 +1,178 @@
+import { useSyncExternalStore } from "react";
+import { STEP } from "../core/pathfinding";
+import { DEFAULT_FLEET, starterApartment, validateLayout } from "../core/scenario";
+import { Simulation } from "../core/sim";
+import type { Cell, Layout, Rot } from "../core/types";
+
+export type Mode = "live" | "build";
+
+export type MenuTarget =
+  | { kind: "object"; id: string; sx: number; sy: number }
+  | { kind: "floor"; cell: Cell; sx: number; sy: number };
+
+export interface UiState {
+  mode: Mode;
+  speed: number;
+  selectedRobot: string | null;
+  menu: MenuTarget | null;
+  /** build mode: catalog type being placed, or object being moved */
+  placing: { type: string; rot: Rot; moving?: string } | null;
+  buildSelected: string | null;
+  hover: Cell | null;
+  planner: boolean;
+  help: boolean;
+  toast: string | null;
+}
+
+const SAVE_KEY = "botville.save.v1";
+const HELP_KEY = "botville.help.seen";
+export const SPEEDS = [0, 1, 3, 10, 30, 100];
+
+interface Save {
+  layout: Layout;
+  fleet: string[];
+}
+
+function loadSave(): Save | null {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw) as Save;
+    if (validateLayout(s.layout) || !Array.isArray(s.fleet)) return null;
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+function helpSeen(): boolean {
+  try {
+    return localStorage.getItem(HELP_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** One mutable simulation plus UI state, exposed to React through a version counter. */
+class Store {
+  sim: Simulation;
+  ui: UiState = {
+    mode: "live",
+    speed: 3,
+    selectedRobot: null,
+    menu: null,
+    placing: null,
+    buildSelected: null,
+    hover: null,
+    planner: false,
+    help: !helpSeen(),
+    toast: null,
+  };
+  private version = 0;
+  private listeners = new Set<() => void>();
+  private acc = 0;
+  private last = 0;
+  private lastNotify = 0;
+  private savedRevision = -1;
+  private toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    const save = loadSave();
+    this.sim = this.makeSim(save?.layout ?? starterApartment(), save?.fleet ?? DEFAULT_FLEET);
+    this.ui.selectedRobot = this.sim.robots[0]?.id ?? null;
+  }
+
+  private makeSim(layout: Layout, fleet: string[]): Simulation {
+    return new Simulation(layout, { seed: Date.now() % 100000, fleet, autonomy: true });
+  }
+
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+
+  getVersion = () => this.version;
+
+  notify(): void {
+    this.version++;
+    for (const fn of this.listeners) fn();
+  }
+
+  set(patch: Partial<UiState>): void {
+    this.ui = { ...this.ui, ...patch };
+    this.notify();
+  }
+
+  toast(msg: string): void {
+    this.set({ toast: msg });
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.set({ toast: null }), 2600);
+  }
+
+  /** Fractional tick used to interpolate robot motion between simulation steps. */
+  renderTick(): number {
+    return this.sim.tick + this.acc / STEP;
+  }
+
+  frame(now: number): void {
+    const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
+    this.last = now;
+    if (this.ui.speed > 0 && this.ui.mode === "live") {
+      this.acc += dt * this.ui.speed;
+      let n = 0;
+      while (this.acc >= STEP && n < 4000) {
+        this.sim.step();
+        this.acc -= STEP;
+        n++;
+      }
+    }
+    if (now - this.lastNotify > 100) {
+      this.lastNotify = now;
+      this.autosave();
+      this.notify();
+    }
+  }
+
+  private autosave(): void {
+    if (this.sim.revision === this.savedRevision) return;
+    this.savedRevision = this.sim.revision;
+    try {
+      const save: Save = {
+        layout: this.sim.exportLayout(),
+        fleet: this.sim.robots.map((r) => r.spec.id),
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    } catch {
+      // storage unavailable (private mode): the session still works, it just is not saved
+    }
+  }
+
+  reset(layout: Layout = starterApartment(), fleet: string[] = DEFAULT_FLEET): void {
+    this.sim = this.makeSim(layout, fleet);
+    this.acc = 0;
+    this.savedRevision = -1;
+    this.set({
+      selectedRobot: this.sim.robots[0]?.id ?? null,
+      menu: null,
+      placing: null,
+      buildSelected: null,
+    });
+  }
+
+  dismissHelp(): void {
+    try {
+      localStorage.setItem(HELP_KEY, "1");
+    } catch {
+      // ignore
+    }
+    this.set({ help: false });
+  }
+}
+
+export const store = new Store();
+
+/** Re-render on every store notification (10 Hz while running, immediately on UI changes). */
+export function useStore(): { sim: Simulation; ui: UiState } {
+  useSyncExternalStore(store.subscribe, store.getVersion);
+  return { sim: store.sim, ui: store.ui };
+}

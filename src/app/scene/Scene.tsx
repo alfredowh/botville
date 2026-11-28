@@ -1,0 +1,245 @@
+import { MapControls, OrthographicCamera } from "@react-three/drei";
+import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo } from "react";
+import { BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
+import type { Layout, WorldObject } from "../../core/types";
+import { store, useStore } from "../store";
+import { ObjectMesh } from "./ObjectMesh";
+import { RobotMesh } from "./RobotMesh";
+
+const WALL_H = 0.7;
+
+function Driver() {
+  const { camera, size } = useThree();
+  useFrame(() => store.frame(performance.now()));
+  useEffect(() => {
+    // `?debug` exposes a projector so end-to-end scripts can click world positions
+    if (!new URLSearchParams(window.location.search).has("debug")) return;
+    const w = window as unknown as Record<string, unknown>;
+    w.__bv = store;
+    w.__bvProject = (x: number, y: number, z: number) => {
+      const v = new Vector3(x, y, z).project(camera);
+      return { x: ((v.x + 1) / 2) * size.width, y: ((1 - v.y) / 2) * size.height };
+    };
+  }, [camera, size]);
+  return null;
+}
+
+function tint(hex: string, amount: number): string {
+  const a = Number.parseInt(hex.slice(1), 16);
+  const b = 0xb3a07c;
+  const m = (s: number) =>
+    Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * amount);
+  return `#${((m(16) << 16) | (m(8) << 8) | m(0)).toString(16).padStart(6, "0")}`;
+}
+
+/** A pointer-up after dragging the camera should not count as a click. */
+const dragged = (e: ThreeEvent<MouseEvent>) => e.delta > 4;
+
+function Walls({ layout }: { layout: Layout }) {
+  const { width: W, height: H } = layout;
+  const segs = useMemo(() => {
+    const out: { p: [number, number, number]; s: [number, number, number] }[] = [];
+    for (const w of layout.walls) {
+      if (w.o === "h") out.push({ p: [w.x + 0.5, WALL_H / 2, w.y + 1], s: [1.06, WALL_H, 0.12] });
+      else out.push({ p: [w.x + 1, WALL_H / 2, w.y + 0.5], s: [0.12, WALL_H, 1.06] });
+    }
+    out.push({ p: [W / 2, WALL_H / 2, -0.06], s: [W + 0.24, WALL_H, 0.12] });
+    out.push({ p: [W / 2, WALL_H / 2, H + 0.06], s: [W + 0.24, WALL_H, 0.12] });
+    out.push({ p: [-0.06, WALL_H / 2, H / 2], s: [0.12, WALL_H, H + 0.24] });
+    out.push({ p: [W + 0.06, WALL_H / 2, H / 2], s: [0.12, WALL_H, H + 0.24] });
+    return out;
+  }, [layout.walls, W, H]);
+  return (
+    <>
+      {segs.map((s) => (
+        <mesh key={s.p.join()} position={s.p} castShadow receiveShadow>
+          <boxGeometry args={s.s} />
+          <meshStandardMaterial color="#f6f2ea" />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+function BuildGrid({ w, h }: { w: number; h: number }) {
+  const geo = useMemo(() => {
+    const pts: number[] = [];
+    for (let x = 0; x <= w; x++) pts.push(x, 0.02, 0, x, 0.02, h);
+    for (let y = 0; y <= h; y++) pts.push(0, 0.02, y, w, 0.02, y);
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute(pts, 3));
+    return g;
+  }, [w, h]);
+  return (
+    <lineSegments geometry={geo}>
+      <lineBasicMaterial color="#6b7a8f" transparent opacity={0.35} />
+    </lineSegments>
+  );
+}
+
+export function Scene() {
+  const { sim, ui } = useStore();
+  const L = sim.layout;
+  const t = sim.time;
+
+  const onFloor = (e: ThreeEvent<MouseEvent>) => {
+    if (dragged(e)) return;
+    e.stopPropagation();
+    const cell = { x: Math.floor(e.point.x), y: Math.floor(e.point.z) };
+    if (!sim.grid.inBounds(cell)) return;
+    const sx = e.nativeEvent.clientX;
+    const sy = e.nativeEvent.clientY;
+    if (ui.mode === "build") {
+      placeAt(cell.x, cell.y);
+      return;
+    }
+    if (!ui.selectedRobot) {
+      store.toast("Select a robot first (click it or its card)");
+      return;
+    }
+    store.set({ menu: { kind: "floor", cell, sx, sy } });
+  };
+
+  const placeAt = (x: number, y: number) => {
+    const p = store.ui.placing;
+    if (!p) {
+      store.set({ buildSelected: null });
+      return;
+    }
+    const why = p.moving
+      ? sim.moveObject(p.moving, x, y, p.rot)
+      : (() => {
+          const r = sim.placeObject(p.type, x, y, p.rot);
+          return typeof r === "string" ? r : null;
+        })();
+    if (why) store.toast(why);
+    else store.set(p.moving ? { placing: null, buildSelected: p.moving } : {});
+  };
+
+  const onObject = (o: WorldObject) => (e: ThreeEvent<MouseEvent>) => {
+    if (dragged(e)) return;
+    e.stopPropagation();
+    if (ui.mode === "build") {
+      if (ui.placing) {
+        placeAt(Math.floor(e.point.x), Math.floor(e.point.z));
+        return;
+      }
+      store.set({ buildSelected: o.id });
+      return;
+    }
+    if (!ui.selectedRobot) {
+      store.toast("Select a robot first (click it or its card)");
+      return;
+    }
+    store.set({
+      menu: { kind: "object", id: o.id, sx: e.nativeEvent.clientX, sy: e.nativeEvent.clientY },
+    });
+  };
+
+  const onMove = (e: ThreeEvent<PointerEvent>) => {
+    if (ui.mode !== "build" || !ui.placing) return;
+    const c = { x: Math.floor(e.point.x), y: Math.floor(e.point.z) };
+    if (!ui.hover || ui.hover.x !== c.x || ui.hover.y !== c.y) store.set({ hover: c });
+  };
+
+  let ghost: WorldObject | null = null;
+  let ghostOk = false;
+  if (ui.mode === "build" && ui.placing && ui.hover) {
+    const src = ui.placing.moving ? sim.obj(ui.placing.moving) : undefined;
+    ghost = {
+      id: "__ghost",
+      type: ui.placing.type,
+      x: ui.hover.x,
+      y: ui.hover.y,
+      rot: ui.placing.rot,
+      state: src ? src.state : {},
+    };
+    ghostOk = sim.canPlace(ghost.type, ghost.x, ghost.y, ghost.rot, ui.placing.moving) === null;
+  }
+
+  return (
+    <Canvas shadows dpr={[1, 2]} onPointerMissed={() => store.set({ menu: null })}>
+      <Driver />
+      <OrthographicCamera
+        makeDefault
+        position={[L.width / 2 + 14, 18, L.height / 2 + 16]}
+        zoom={44}
+        near={-100}
+        far={200}
+      />
+      <MapControls
+        target={[L.width / 2, 0, L.height / 2]}
+        enableDamping
+        maxPolarAngle={1.2}
+        minZoom={15}
+        maxZoom={120}
+      />
+      <hemisphereLight args={["#ffffff", "#c9c2b5", 0.9]} />
+      <directionalLight
+        position={[L.width / 2 - 8, 22, L.height / 2 + 6]}
+        intensity={1.5}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-16}
+        shadow-camera-right={16}
+        shadow-camera-top={16}
+        shadow-camera-bottom={-16}
+        shadow-camera-near={1}
+        shadow-camera-far={60}
+        shadow-bias={-0.0005}
+      />
+      <group>
+        <mesh
+          position={[L.width / 2, -0.02, L.height / 2]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          receiveShadow
+          onClick={onFloor}
+          onPointerMove={onMove}
+        >
+          <planeGeometry args={[400, 400]} />
+          <meshStandardMaterial color="#cfd8c4" />
+        </mesh>
+        {L.rooms.map((r) => (
+          <mesh
+            key={r.id}
+            position={[r.x + r.w / 2, 0, r.y + r.h / 2]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            receiveShadow
+            onClick={onFloor}
+            onPointerMove={onMove}
+          >
+            <planeGeometry args={[r.w, r.h]} />
+            <meshStandardMaterial color={tint(r.color, ((sim.roomDirt[r.id] ?? 0) / 100) * 0.7)} />
+          </mesh>
+        ))}
+      </group>
+      {ui.mode === "build" && <BuildGrid w={L.width} h={L.height} />}
+      <Walls layout={L} />
+      {L.objects.map((o) =>
+        ui.placing?.moving === o.id ? null : (
+          <ObjectMesh
+            key={o.id}
+            o={o}
+            t={t}
+            highlight={ui.mode === "build" && ui.buildSelected === o.id ? "select" : null}
+            onClick={onObject(o)}
+          />
+        ),
+      )}
+      {ghost && <ObjectMesh o={ghost} t={t} highlight={ghostOk ? "ghost-ok" : "ghost-bad"} />}
+      {sim.robots.map((r) => (
+        <RobotMesh
+          key={r.id}
+          r={r}
+          selected={ui.selectedRobot === r.id}
+          onClick={(e) => {
+            if (dragged(e)) return;
+            e.stopPropagation();
+            store.set({ selectedRobot: r.id, menu: null });
+          }}
+        />
+      ))}
+    </Canvas>
+  );
+}

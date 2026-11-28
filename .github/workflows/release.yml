@@ -1,0 +1,56 @@
+name: Release
+# A version tag (vX.Y.Z) builds the app, deploys it to GitHub Pages and creates a GitHub release.
+on:
+  push:
+    tags: ["v*.*.*"]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+  release:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create GitHub release from the changelog entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const v = process.env.TAG.replace(/^v/, "");
+            const log = fs.readFileSync("CHANGELOG.md", "utf8");
+            const m = log.split(/^## /m).find((s) => s.startsWith(`[${v}]`) || s.startsWith(v));
+            fs.writeFileSync("notes.md", m ? m.split("\n").slice(1).join("\n").trim() : "See CHANGELOG.md");
+          '
+          gh release create "$TAG" --title "Botville $TAG" --notes-file notes.md

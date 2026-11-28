@@ -1,0 +1,388 @@
+import { Html } from "@react-three/drei";
+import type { ThreeEvent } from "@react-three/fiber";
+import type { ReactNode } from "react";
+import { CATALOG } from "../../core/catalog";
+import { footprintSize } from "../../core/grid";
+import { REQUEST_DEADLINE } from "../../core/needs";
+import type { WorldObject } from "../../core/types";
+
+/** Vertical scale (units per metre). Heights are compressed relative to the 0.6 m grid so tall
+ * furniture does not hide the rooms, a common stylisation in top-down life sims. */
+export const M = 1.3;
+
+type V3 = [number, number, number];
+
+function B(props: { p: V3; s: V3; c: string; e?: string; r?: V3; o?: number }) {
+  return (
+    <mesh position={props.p} rotation={props.r} castShadow receiveShadow>
+      <boxGeometry args={props.s} />
+      <meshStandardMaterial
+        color={props.c}
+        emissive={props.e ?? "#000000"}
+        emissiveIntensity={props.e ? 0.9 : 0}
+        transparent={props.o !== undefined}
+        opacity={props.o ?? 1}
+      />
+    </mesh>
+  );
+}
+
+function Cyl(props: {
+  p: V3;
+  r: number;
+  h: number;
+  c: string;
+  e?: string;
+  rt?: number;
+  seg?: number;
+}) {
+  return (
+    <mesh position={props.p} castShadow receiveShadow>
+      <cylinderGeometry args={[props.rt ?? props.r, props.r, props.h, props.seg ?? 20]} />
+      <meshStandardMaterial
+        color={props.c}
+        emissive={props.e ?? "#000000"}
+        emissiveIntensity={props.e ? 0.8 : 0}
+      />
+    </mesh>
+  );
+}
+
+const num = (o: WorldObject, k: string) => Number(o.state[k] ?? 0);
+const lerpColor = (a: string, b: string, t: number) => {
+  const pa = Number.parseInt(a.slice(1), 16);
+  const pb = Number.parseInt(b.slice(1), 16);
+  const ch = (s: number) => [(s >> 16) & 255, (s >> 8) & 255, s & 255];
+  const [ar, ag, ab] = ch(pa) as [number, number, number];
+  const [br, bg, bb] = ch(pb) as [number, number, number];
+  const m = (x: number, y: number) => Math.round(x + (y - x) * Math.max(0, Math.min(1, t)));
+  return `#${((m(ar, br) << 16) | (m(ag, bg) << 8) | m(ab, bb)).toString(16).padStart(6, "0")}`;
+};
+
+function Light({ on, p }: { on: boolean; p: V3 }) {
+  return (
+    <B p={p} s={[0.12, 0.12, 0.04]} c={on ? "#5dff9a" : "#3a3f44"} e={on ? "#2bff7a" : undefined} />
+  );
+}
+
+function Dishes({ n, y, w }: { n: number; y: number; w: number }) {
+  const out: ReactNode[] = [];
+  for (let i = 0; i < Math.min(n, 12); i++) {
+    const col = i % 4;
+    const row = Math.floor(i / 4);
+    out.push(
+      <Cyl
+        key={i}
+        p={[(col - 1.5) * (w / 4.5), y + 0.03, (row - 1) * 0.35]}
+        r={0.14}
+        h={0.05}
+        c="#f4f1ea"
+      />,
+      <Cyl
+        key={`f${i}`}
+        p={[(col - 1.5) * (w / 4.5), y + 0.06, (row - 1) * 0.35]}
+        r={0.07}
+        h={0.02}
+        c="#b0773c"
+      />,
+    );
+  }
+  return <>{out}</>;
+}
+
+function model(o: WorldObject, W: number, D: number, H: number, t: number): ReactNode {
+  const c = CATALOG[o.type]?.color ?? "#cccccc";
+  const front = D / 2;
+  switch (o.type) {
+    case "fridge": {
+      const open = Boolean(o.state.open);
+      return (
+        <>
+          <B p={[0, H / 2, -0.04]} s={[W * 0.9, H, D * 0.82]} c={c} />
+          {open && <B p={[0, H / 2, 0.2]} s={[W * 0.7, H * 0.9, 0.05]} c="#fffbe6" e="#fff3b0" />}
+          <group position={[-W * 0.45, 0, front - 0.03]} rotation={[0, open ? -1.9 : 0, 0]}>
+            <B p={[W * 0.45, H / 2, 0]} s={[W * 0.9, H * 0.98, 0.07]} c="#eef2f5" />
+            <B p={[W * 0.8, H * 0.55, 0.06]} s={[0.05, H * 0.3, 0.05]} c="#8a949c" />
+          </group>
+        </>
+      );
+    }
+    case "counter":
+      return (
+        <>
+          <B p={[0, H / 2 - 0.05, 0]} s={[W * 0.98, H - 0.1, D * 0.9]} c="#e9e2d6" />
+          <B p={[0, H - 0.04, 0]} s={[W, 0.08, D * 0.95]} c={c} />
+        </>
+      );
+    case "sink":
+      return (
+        <>
+          <B p={[0, H / 2 - 0.05, 0]} s={[W * 0.98, H - 0.1, D * 0.9]} c="#e9e2d6" />
+          <B p={[0, H - 0.04, 0]} s={[W, 0.08, D * 0.95]} c="#c9b79c" />
+          <B p={[0, H - 0.02, 0.05]} s={[W * 0.6, 0.06, D * 0.5]} c={c} />
+          <Cyl p={[0, H + 0.2, -0.3]} r={0.04} h={0.4} c="#9aa3aa" />
+        </>
+      );
+    case "stove":
+      return (
+        <>
+          <B p={[0, H / 2, 0]} s={[W * 0.98, H, D * 0.9]} c={c} />
+          {[-0.2, 0.2].flatMap((x) =>
+            [-0.2, 0.2].map((z) => (
+              <Cyl key={`${x}${z}`} p={[x, H + 0.01, z]} r={0.12} h={0.02} c="#22262a" />
+            )),
+          )}
+        </>
+      );
+    case "dishwasher":
+    case "washer": {
+      const running = Boolean(o.state.running);
+      const clean = num(o, "clean") > 0;
+      return (
+        <>
+          <B p={[0, H / 2, 0]} s={[W * 0.96, H, D * 0.9]} c={c} />
+          {o.type === "washer" ? (
+            <mesh position={[0, H * 0.45, front - 0.02]}>
+              <torusGeometry args={[0.24, 0.05, 10, 24]} />
+              <meshStandardMaterial color="#9aa7b1" />
+            </mesh>
+          ) : (
+            <B p={[0, H * 0.45, front - 0.03]} s={[W * 0.8, H * 0.6, 0.03]} c="#87939c" />
+          )}
+          <Light on={running} p={[W * 0.3, H - 0.12, front - 0.02]} />
+          {clean && !running && (
+            <B
+              p={[-W * 0.3, H - 0.12, front - 0.02]}
+              s={[0.12, 0.12, 0.04]}
+              c="#7cc8ff"
+              e="#4ab0ff"
+            />
+          )}
+        </>
+      );
+    }
+    case "cabinet":
+    case "wardrobe":
+      return (
+        <>
+          <B p={[0, H / 2, 0]} s={[W * 0.96, H, D * 0.9]} c={c} />
+          <B p={[0, H / 2, front - 0.04]} s={[0.02, H * 0.95, 0.02]} c="#4a3a2c" />
+          <B p={[-0.08, H * 0.5, front - 0.02]} s={[0.04, 0.25, 0.04]} c="#d8c7a6" />
+          <B p={[0.08, H * 0.5, front - 0.02]} s={[0.04, 0.25, 0.04]} c="#d8c7a6" />
+        </>
+      );
+    case "table": {
+      const legs: V3[] = [
+        [-W / 2 + 0.15, H / 2, -D / 2 + 0.15],
+        [W / 2 - 0.15, H / 2, -D / 2 + 0.15],
+        [-W / 2 + 0.15, H / 2, D / 2 - 0.15],
+        [W / 2 - 0.15, H / 2, D / 2 - 0.15],
+      ];
+      return (
+        <>
+          <B p={[0, H - 0.05, 0]} s={[W * 0.92, 0.1, D * 0.92]} c={c} />
+          {legs.map((p) => (
+            <B key={p.join()} p={p} s={[0.1, H, 0.1]} c="#7a5c3d" />
+          ))}
+          <Dishes n={num(o, "dirty")} y={H} w={W} />
+        </>
+      );
+    }
+    case "trashbin": {
+      const fill = num(o, "fill") / 100;
+      return (
+        <>
+          <Cyl p={[0, H / 2, 0]} r={0.3} rt={0.34} h={H} c={c} />
+          <Cyl
+            p={[0, H * fill * 0.95 + 0.02, 0]}
+            r={0.29}
+            h={0.04}
+            c={fill > 0.6 ? "#3b3b3b" : "#555"}
+          />
+          {fill > 0.6 && (
+            <Html zIndexRange={[10, 0]} center position={[0, H + 0.6, 0]} className="obj-badge">
+              Full
+            </Html>
+          )}
+        </>
+      );
+    }
+    case "sofa": {
+      const req = Boolean(o.state.request);
+      const left = Math.max(0, Math.ceil((num(o, "deadline") - t) / 60));
+      return (
+        <>
+          <B p={[0, 0.35, 0.05]} s={[W * 0.95, 0.4, D * 0.8]} c={c} />
+          <B p={[0, 0.75, -D / 2 + 0.15]} s={[W * 0.95, 0.75, 0.25]} c={c} />
+          <B
+            p={[-W / 2 + 0.12, 0.55, 0]}
+            s={[0.22, 0.5, D * 0.9]}
+            c={lerpColor(c, "#000000", 0.15)}
+          />
+          <B
+            p={[W / 2 - 0.12, 0.55, 0]}
+            s={[0.22, 0.5, D * 0.9]}
+            c={lerpColor(c, "#000000", 0.15)}
+          />
+          {/* a resident sitting on the sofa */}
+          <Cyl p={[0, 0.9, -0.05]} r={0.17} h={0.6} c="#d9825b" />
+          <mesh position={[0, 1.38, -0.05]} castShadow>
+            <sphereGeometry args={[0.15, 16, 12]} />
+            <meshStandardMaterial color="#e8b48f" />
+          </mesh>
+          {req && (
+            <Html zIndexRange={[10, 0]} center position={[0, 2.2, 0]} className="bubble">
+              Drink, please! <b>{Math.min(left, REQUEST_DEADLINE / 60)} min</b>
+            </Html>
+          )}
+        </>
+      );
+    }
+    case "tv":
+      return (
+        <>
+          <B p={[0, 0.25, 0]} s={[W * 0.9, 0.5, D * 0.6]} c={c} />
+          <B p={[0, 1.0, -0.05]} s={[W * 0.85, 0.9, 0.06]} c="#111418" e="#1d3350" />
+        </>
+      );
+    case "bookshelf":
+      return (
+        <>
+          <B p={[0, H / 2, -0.05]} s={[W * 0.96, H, D * 0.8]} c={c} />
+          {[0.25, 0.5, 0.75].map((f, i) => (
+            <B
+              key={f}
+              p={[0, H * f, front - 0.2]}
+              s={[W * 0.8, H * 0.18, 0.12]}
+              c={["#b55d4c", "#4c7bb5", "#c9a640"][i] as string}
+            />
+          ))}
+        </>
+      );
+    case "plant": {
+      const water = num(o, "water") / 100;
+      const leaf = lerpColor("#9a7b45", "#3f8f45", water * 1.6 - 0.2);
+      const s = 0.75 + 0.35 * Math.min(1, water * 1.5);
+      return (
+        <>
+          <Cyl p={[0, 0.25, 0]} r={0.2} rt={0.26} h={0.5} c="#b5653d" />
+          <mesh
+            position={[0, 0.5 + 0.45 * s, 0]}
+            scale={[s, s * (0.7 + 0.3 * water), s]}
+            castShadow
+          >
+            <icosahedronGeometry args={[0.42, 1]} />
+            <meshStandardMaterial color={leaf} flatShading />
+          </mesh>
+          {water < 0.45 && (
+            <Html zIndexRange={[10, 0]} center position={[0, 2.1, 0]} className="obj-badge">
+              Thirsty
+            </Html>
+          )}
+        </>
+      );
+    }
+    case "bed": {
+      const folded = num(o, "folded");
+      return (
+        <>
+          <B p={[0, 0.2, 0]} s={[W * 0.95, 0.4, D * 0.95]} c="#8a6a4a" />
+          <B p={[0, 0.5, 0.05]} s={[W * 0.9, 0.2, D * 0.88]} c={c} />
+          <B p={[0, 0.66, -D / 2 + 0.35]} s={[W * 0.7, 0.14, 0.4]} c="#ffffff" />
+          <B p={[0, 0.62, 0.35]} s={[W * 0.92, 0.08, D * 0.55]} c="#8fa9c9" />
+          {folded > 0 && <B p={[0.4, 0.75, 0.5]} s={[0.4, 0.1 * folded, 0.3]} c="#d77a9a" />}
+        </>
+      );
+    }
+    case "basket": {
+      const fill = num(o, "fill") / 100;
+      return (
+        <>
+          <Cyl p={[0, H / 2, 0]} r={0.3} rt={0.36} h={H} c={c} />
+          <mesh position={[0, H * Math.max(0.15, fill) - 0.05, 0]} castShadow>
+            <sphereGeometry args={[0.3, 12, 8]} />
+            <meshStandardMaterial color="#c97a8f" flatShading />
+          </mesh>
+        </>
+      );
+    }
+    case "toilet": {
+      const dirt = num(o, "dirt") / 100;
+      const col = lerpColor(c, "#a89a6a", dirt * 0.7);
+      return (
+        <>
+          <B p={[0, 0.3, 0.05]} s={[0.45, 0.6, 0.6]} c={col} />
+          <B p={[0, 0.75, -0.3]} s={[0.55, 0.6, 0.25]} c={col} />
+        </>
+      );
+    }
+    case "bathtub":
+      return (
+        <>
+          <B p={[0, H / 2, 0]} s={[W * 0.96, H, D * 0.9]} c={c} />
+          <B p={[0, H - 0.04, 0]} s={[W * 0.8, 0.06, D * 0.65]} c="#bfe0ee" />
+        </>
+      );
+    case "door":
+      return (
+        <>
+          <B p={[0, H / 2, D / 2 - 0.1]} s={[W * 0.95, H, 0.08]} c={c} o={0.9} />
+          <B p={[W * 0.3, H * 0.48, D / 2 - 0.02]} s={[0.06, 0.06, 0.08]} c="#d9b866" />
+          {num(o, "trashOut") > 0 && (
+            <Html
+              zIndexRange={[10, 0]}
+              center
+              position={[0, H + 0.4, 0]}
+              className="obj-badge muted"
+            >
+              {num(o, "trashOut")} bag{num(o, "trashOut") > 1 ? "s" : ""} out
+            </Html>
+          )}
+        </>
+      );
+    case "dock":
+      return (
+        <>
+          <Cyl p={[0, 0.02, 0]} r={0.42} h={0.04} c="#24323a" />
+          <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.3, 0.38, 32]} />
+            <meshStandardMaterial color={c} emissive={c} emissiveIntensity={0.6} />
+          </mesh>
+        </>
+      );
+    default:
+      return <B p={[0, H / 2, 0]} s={[W * 0.9, H, D * 0.9]} c={c} />;
+  }
+}
+
+export function ObjectMesh(props: {
+  o: WorldObject;
+  t: number;
+  highlight?: "select" | "ghost-ok" | "ghost-bad" | null;
+  onClick?: (e: ThreeEvent<MouseEvent>) => void;
+}) {
+  const { o } = props;
+  const t = CATALOG[o.type];
+  if (!t) return null;
+  const { w, d } = footprintSize(o.type, o.rot);
+  const H = t.h * M;
+  const inner = model(o, t.w, t.d, H, props.t);
+  const ghost = props.highlight === "ghost-ok" || props.highlight === "ghost-bad";
+  return (
+    <group position={[o.x + w / 2, 0, o.y + d / 2]}>
+      <group rotation={[0, (o.rot * Math.PI) / 2, 0]} onClick={props.onClick}>
+        {inner}
+      </group>
+      {props.highlight && (
+        <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[w, d]} />
+          <meshBasicMaterial
+            color={props.highlight === "ghost-bad" ? "#ff5a5a" : ghost ? "#4ade80" : "#ffd166"}
+            transparent
+            opacity={0.45}
+          />
+        </mesh>
+      )}
+    </group>
+  );
+}
