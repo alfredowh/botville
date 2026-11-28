@@ -9,6 +9,19 @@ import { RobotMesh } from "./RobotMesh";
 
 const WALL_H = 0.7;
 
+/** Fit the home into the space between the side panels, on load and on resize. */
+function CameraFit({ w, h }: { w: number; h: number }) {
+  const { camera, size } = useThree();
+  useEffect(() => {
+    const reserved = size.width > 1100 ? 648 : size.width > 760 ? 548 : 24;
+    const avail = Math.max(240, size.width - reserved);
+    const zoom = Math.min(avail / ((w + h) * 0.76), (size.height - 110) / ((w + h) * 0.6));
+    camera.zoom = Math.max(15, zoom);
+    camera.updateProjectionMatrix();
+  }, [camera, size.width, size.height, w, h]);
+  return null;
+}
+
 function Driver() {
   const { camera, size } = useThree();
   useFrame(() => store.frame(performance.now()));
@@ -161,6 +174,7 @@ export function Scene() {
   return (
     <Canvas shadows dpr={[1, 2]} onPointerMissed={() => store.set({ menu: null })}>
       <Driver />
+      <CameraFit w={L.width} h={L.height} />
       <OrthographicCamera
         makeDefault
         position={[L.width / 2 + 14, 18, L.height / 2 + 16]}
