@@ -1,0 +1,2489 @@
+{
+ "meta": {
+  "version": "0.1.0",
+  "commit": "d5de517",
+  "date": "2026-11-28T21:48:00.680Z",
+  "node": "v26.13.1",
+  "layout": "Starter apartment",
+  "seeds": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "day": "07:00-23:00, autonomous"
+ },
+ "summaries": [
+  {
+   "fleet": [
+    "rover",
+    "humanoid",
+    "sweeper"
+   ],
+   "label": "Rover + Humanoid + Sweeper",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 93.57726704517523,
+    "std": 0.04596779364142001
+   },
+   "minComfort": {
+    "mean": 71.05768958333184,
+    "std": 1.8298153732550015
+   },
+   "servedPct": {
+    "mean": 100,
+    "std": 0
+   },
+   "tasksDone": {
+    "mean": 36.2,
+    "std": 3.3928028399998595
+   },
+   "tasksFailed": {
+    "mean": 0.1,
+    "std": 0.31622776601683794
+   },
+   "utilization": {
+    "mean": 0.01637355324074074,
+    "std": 0.0009558064437600543
+   },
+   "blockedSec": {
+    "mean": 21.5,
+    "std": 1.5811388300841898
+   },
+   "uncovered": []
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "humanoid",
+    "sweeper"
+   ],
+   "label": "2x Humanoid + Sweeper",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 93.56733300602825,
+    "std": 0.056317382698783225
+   },
+   "minComfort": {
+    "mean": 70.58368555555917,
+    "std": 1.3272809410770896
+   },
+   "servedPct": {
+    "mean": 100,
+    "std": 0
+   },
+   "tasksDone": {
+    "mean": 35.7,
+    "std": 2.9832867780352594
+   },
+   "tasksFailed": {
+    "mean": 0.2,
+    "std": 0.42163702135578396
+   },
+   "utilization": {
+    "mean": 0.015973813657407406,
+    "std": 0.0008469142605020535
+   },
+   "blockedSec": {
+    "mean": 24.8,
+    "std": 3.7947331922020555
+   },
+   "uncovered": []
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "sweeper"
+   ],
+   "label": "Humanoid + Sweeper",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 93.56158371559965,
+    "std": 0.05379501104742613
+   },
+   "minComfort": {
+    "mean": 70.58437777778138,
+    "std": 1.3282075272050806
+   },
+   "servedPct": {
+    "mean": 100,
+    "std": 0
+   },
+   "tasksDone": {
+    "mean": 35.4,
+    "std": 2.756809750418044
+   },
+   "tasksFailed": {
+    "mean": 0.2,
+    "std": 0.42163702135578396
+   },
+   "utilization": {
+    "mean": 0.023837673611111113,
+    "std": 0.0013240812351336478
+   },
+   "blockedSec": {
+    "mean": 0,
+    "std": 0
+   },
+   "uncovered": []
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid"
+   ],
+   "label": "Rover + Humanoid",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 87.25294531737677,
+    "std": 0.04595718107502606
+   },
+   "minComfort": {
+    "mean": 63.58251666666774,
+    "std": 1.3293528399510974
+   },
+   "servedPct": {
+    "mean": 100,
+    "std": 0
+   },
+   "tasksDone": {
+    "mean": 29.2,
+    "std": 3.3928028399998595
+   },
+   "tasksFailed": {
+    "mean": 0.1,
+    "std": 0.31622776601683794
+   },
+   "utilization": {
+    "mean": 0.013815538194444445,
+    "std": 0.0014305335789263182
+   },
+   "blockedSec": {
+    "mean": 21,
+    "std": 0
+   },
+   "uncovered": [
+    "vacuumRoom"
+   ]
+  },
+  {
+   "fleet": [
+    "humanoid"
+   ],
+   "label": "Humanoid",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 87.23771757428513,
+    "std": 0.053795011047416276
+   },
+   "minComfort": {
+    "mean": 63.253611111119355,
+    "std": 1.6035919918770014
+   },
+   "servedPct": {
+    "mean": 100,
+    "std": 0
+   },
+   "tasksDone": {
+    "mean": 28.4,
+    "std": 2.756809750418044
+   },
+   "tasksFailed": {
+    "mean": 0.2,
+    "std": 0.42163702135578396
+   },
+   "utilization": {
+    "mean": 0.02635763888888889,
+    "std": 0.0026474459531511487
+   },
+   "blockedSec": {
+    "mean": 0,
+    "std": 0
+   },
+   "uncovered": [
+    "vacuumRoom"
+   ]
+  },
+  {
+   "fleet": [
+    "rover",
+    "sweeper"
+   ],
+   "label": "Rover + Sweeper",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 78.21795375572272,
+    "std": 0.06923552521496608
+   },
+   "minComfort": {
+    "mean": 44.370236111130446,
+    "std": 5.736170436903987
+   },
+   "servedPct": {
+    "mean": 100,
+    "std": 0
+   },
+   "tasksDone": {
+    "mean": 24.8,
+    "std": 2.6997942308422114
+   },
+   "tasksFailed": {
+    "mean": 0.1,
+    "std": 0.31622776601683794
+   },
+   "utilization": {
+    "mean": 0.018489583333333337,
+    "std": 0.0008595704364145258
+   },
+   "blockedSec": {
+    "mean": 0,
+    "std": 0
+   },
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry"
+   ]
+  },
+  {
+   "fleet": [
+    "rover"
+   ],
+   "label": "Rover",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 71.89398909699776,
+    "std": 0.06923031773632704
+   },
+   "minComfort": {
+    "mean": 35.07866666668873,
+    "std": 5.741150865159956
+   },
+   "servedPct": {
+    "mean": 100,
+    "std": 0
+   },
+   "tasksDone": {
+    "mean": 17.8,
+    "std": 2.6997942308422114
+   },
+   "tasksFailed": {
+    "mean": 0.1,
+    "std": 0.31622776601683794
+   },
+   "utilization": {
+    "mean": 0.01563498263888889,
+    "std": 0.0017166639027807033
+   },
+   "blockedSec": {
+    "mean": 0,
+    "std": 0
+   },
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry",
+    "vacuumRoom"
+   ]
+  },
+  {
+   "fleet": [
+    "sweeper"
+   ],
+   "label": "Sweeper",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 63.09890309814462,
+    "std": 0.37803701956964486
+   },
+   "minComfort": {
+    "mean": 26.712819444460006,
+    "std": 3.1156342758739974
+   },
+   "servedPct": {
+    "mean": 0,
+    "std": 0
+   },
+   "tasksDone": {
+    "mean": 7,
+    "std": 0
+   },
+   "tasksFailed": {
+    "mean": 0,
+    "std": 0
+   },
+   "utilization": {
+    "mean": 0.021215277777777774,
+    "std": 3.657118196434064e-18
+   },
+   "blockedSec": {
+    "mean": 0,
+    "std": 0
+   },
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet"
+   ]
+  },
+  {
+   "fleet": [],
+   "label": "No robots",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 56.77522025668175,
+    "std": 0.3780370195696378
+   },
+   "minComfort": {
+    "mean": 17.48633333335254,
+    "std": 3.2566734030739006
+   },
+   "servedPct": {
+    "mean": 0,
+    "std": 0
+   },
+   "tasksDone": {
+    "mean": 0,
+    "std": 0
+   },
+   "tasksFailed": {
+    "mean": 0,
+    "std": 0
+   },
+   "utilization": {
+    "mean": 0,
+    "std": 0
+   },
+   "blockedSec": {
+    "mean": 0,
+    "std": 0
+   },
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet",
+    "vacuumRoom"
+   ]
+  }
+ ],
+ "runs": [
+  {
+   "fleet": [],
+   "seed": 1,
+   "avgComfort": 57.34129725980348,
+   "minComfort": 16.465333333353737,
+   "endComfort": 32.78666666670451,
+   "tasksDone": 0,
+   "tasksFailed": 0,
+   "requests": 6,
+   "served": 0,
+   "expired": 6,
+   "meanServeMin": null,
+   "utilization": 0,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 179.92686799999998
+  },
+  {
+   "fleet": [],
+   "seed": 2,
+   "avgComfort": 56.34233784252982,
+   "minComfort": 15.961000000022786,
+   "endComfort": 32.78666666670451,
+   "tasksDone": 0,
+   "tasksFailed": 0,
+   "requests": 12,
+   "served": 0,
+   "expired": 12,
+   "meanServeMin": null,
+   "utilization": 0,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 136.171133
+  },
+  {
+   "fleet": [],
+   "seed": 3,
+   "avgComfort": 56.34233784252985,
+   "minComfort": 18.453000000010956,
+   "endComfort": 32.78666666670451,
+   "tasksDone": 0,
+   "tasksFailed": 0,
+   "requests": 12,
+   "served": 0,
+   "expired": 12,
+   "meanServeMin": null,
+   "utilization": 0,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 142.52410100000003
+  },
+  {
+   "fleet": [],
+   "seed": 4,
+   "avgComfort": 56.84181755116667,
+   "minComfort": 15.189666666693103,
+   "endComfort": 32.78666666670451,
+   "tasksDone": 0,
+   "tasksFailed": 0,
+   "requests": 9,
+   "served": 0,
+   "expired": 9,
+   "meanServeMin": null,
+   "utilization": 0,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 135.61813399999994
+  },
+  {
+   "fleet": [],
+   "seed": 5,
+   "avgComfort": 56.841817551166656,
+   "minComfort": 15.872000000023212,
+   "endComfort": 32.78666666670451,
+   "tasksDone": 0,
+   "tasksFailed": 0,
+   "requests": 9,
+   "served": 0,
+   "expired": 9,
+   "meanServeMin": null,
+   "utilization": 0,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 142.15478899999994
+  },
+  {
+   "fleet": [],
+   "seed": 6,
+   "avgComfort": 57.17480402359122,
+   "minComfort": 18.631000000010122,
+   "endComfort": 32.78666666670451,
+   "tasksDone": 0,
+   "tasksFailed": 0,
+   "requests": 7,
+   "served": 0,
+   "expired": 7,
+   "meanServeMin": null,
+   "utilization": 0,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 153.94522899999993
+  },
+  {
+   "fleet": [],
+   "seed": 7,
+   "avgComfort": 56.50883107874209,
+   "minComfort": 15.723666666690583,
+   "endComfort": 32.78666666670451,
+   "tasksDone": 0,
+   "tasksFailed": 0,
+   "requests": 11,
+   "served": 0,
+   "expired": 11,
+   "meanServeMin": null,
+   "utilization": 0,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 136.03647899999987
+  },
+  {
+   "fleet": [],
+   "seed": 8,
+   "avgComfort": 56.34233784252983,
+   "minComfort": 17.85966666668045,
+   "endComfort": 32.78666666670451,
+   "tasksDone": 0,
+   "tasksFailed": 0,
+   "requests": 12,
+   "served": 0,
+   "expired": 12,
+   "meanServeMin": null,
+   "utilization": 0,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 134.48633800000016
+  },
+  {
+   "fleet": [],
+   "seed": 9,
+   "avgComfort": 56.84181755116664,
+   "minComfort": 14.774333333361756,
+   "endComfort": 32.78666666670451,
+   "tasksDone": 0,
+   "tasksFailed": 0,
+   "requests": 9,
+   "served": 0,
+   "expired": 9,
+   "meanServeMin": null,
+   "utilization": 0,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 142.65339400000016
+  },
+  {
+   "fleet": [],
+   "seed": 10,
+   "avgComfort": 57.17480402359119,
+   "minComfort": 25.93366666667868,
+   "endComfort": 32.78666666670451,
+   "tasksDone": 0,
+   "tasksFailed": 0,
+   "requests": 7,
+   "served": 0,
+   "expired": 7,
+   "meanServeMin": null,
+   "utilization": 0,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 130.06888099999992
+  },
+  {
+   "fleet": [
+    "rover"
+   ],
+   "seed": 1,
+   "avgComfort": 71.92144299918299,
+   "minComfort": 33.442222222240794,
+   "endComfort": 51.96225000005329,
+   "tasksDone": 17,
+   "tasksFailed": 0,
+   "requests": 9,
+   "served": 9,
+   "expired": 0,
+   "meanServeMin": 0.6263888888888889,
+   "utilization": 0.015269097222222222,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 564.459413
+  },
+  {
+   "fleet": [
+    "rover"
+   ],
+   "seed": 2,
+   "avgComfort": 71.94485611052534,
+   "minComfort": 35.92222222222292,
+   "endComfort": 51.96225000005329,
+   "tasksDone": 14,
+   "tasksFailed": 0,
+   "requests": 6,
+   "served": 6,
+   "expired": 0,
+   "meanServeMin": 0.6590277777777778,
+   "utilization": 0.013368055555555555,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 529.430758
+  },
+  {
+   "fleet": [
+    "rover"
+   ],
+   "seed": 3,
+   "avgComfort": 71.75755121978652,
+   "minComfort": 30.590222222262998,
+   "endComfort": 51.96225000005329,
+   "tasksDone": 22,
+   "tasksFailed": 1,
+   "requests": 13,
+   "served": 13,
+   "expired": 0,
+   "meanServeMin": 0.7538461538461539,
+   "utilization": 0.018246527777777778,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 507.1021609999998
+  },
+  {
+   "fleet": [
+    "rover"
+   ],
+   "seed": 4,
+   "avgComfort": 71.87981969012992,
+   "minComfort": 32.615555555580556,
+   "endComfort": 51.96225000005329,
+   "tasksDone": 18,
+   "tasksFailed": 0,
+   "requests": 10,
+   "served": 10,
+   "expired": 0,
+   "meanServeMin": 0.65125,
+   "utilization": 0.01594184027777778,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 498.5917260000001
+  },
+  {
+   "fleet": [
+    "rover"
+   ],
+   "seed": 5,
+   "avgComfort": 71.92465215631098,
+   "minComfort": 36.708444444440644,
+   "endComfort": 51.963138888942176,
+   "tasksDone": 16,
+   "tasksFailed": 0,
+   "requests": 8,
+   "served": 8,
+   "expired": 0,
+   "meanServeMin": 0.6203125,
+   "utilization": 0.014392361111111111,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 479.0168829999998
+  },
+  {
+   "fleet": [
+    "rover"
+   ],
+   "seed": 6,
+   "avgComfort": 71.90063134465645,
+   "minComfort": 36.29422222222078,
+   "endComfort": 51.96225000005329,
+   "tasksDone": 20,
+   "tasksFailed": 0,
+   "requests": 12,
+   "served": 12,
+   "expired": 0,
+   "meanServeMin": 0.63125,
+   "utilization": 0.017039930555555555,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 495.87376200000017
+  },
+  {
+   "fleet": [
+    "rover"
+   ],
+   "seed": 7,
+   "avgComfort": 71.94225465370953,
+   "minComfort": 32.07822222225142,
+   "endComfort": 51.96225000005329,
+   "tasksDone": 16,
+   "tasksFailed": 0,
+   "requests": 8,
+   "served": 8,
+   "expired": 0,
+   "meanServeMin": 0.6130208333333333,
+   "utilization": 0.014348958333333333,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 501.1858119999997
+  },
+  {
+   "fleet": [
+    "rover"
+   ],
+   "seed": 8,
+   "avgComfort": 71.8830288472579,
+   "minComfort": 31.335111111146098,
+   "endComfort": 51.963138888942176,
+   "tasksDone": 17,
+   "tasksFailed": 0,
+   "requests": 9,
+   "served": 9,
+   "expired": 0,
+   "meanServeMin": 0.6412037037037037,
+   "utilization": 0.015208333333333334,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 486.40577399999984
+  },
+  {
+   "fleet": [
+    "rover"
+   ],
+   "seed": 9,
+   "avgComfort": 71.98647941957839,
+   "minComfort": 50.17688888893288,
+   "endComfort": 51.96225000005329,
+   "tasksDone": 16,
+   "tasksFailed": 0,
+   "requests": 8,
+   "served": 8,
+   "expired": 0,
+   "meanServeMin": 0.6171875,
+   "utilization": 0.014244791666666666,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 479.97789999999986
+  },
+  {
+   "fleet": [
+    "rover"
+   ],
+   "seed": 10,
+   "avgComfort": 71.7991745288396,
+   "minComfort": 31.62355555558829,
+   "endComfort": 51.96225000005329,
+   "tasksDone": 22,
+   "tasksFailed": 0,
+   "requests": 14,
+   "served": 14,
+   "expired": 0,
+   "meanServeMin": 0.6261904761904762,
+   "utilization": 0.018289930555555556,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry",
+    "vacuumRoom"
+   ],
+   "runtimeMs": 504.0033650000005
+  },
+  {
+   "fleet": [
+    "humanoid"
+   ],
+   "seed": 1,
+   "avgComfort": 87.26751997340634,
+   "minComfort": 61.97625000000914,
+   "endComfort": 84.75947222222916,
+   "tasksDone": 28,
+   "tasksFailed": 0,
+   "requests": 9,
+   "served": 9,
+   "expired": 0,
+   "meanServeMin": 0.700925925925926,
+   "utilization": 0.024765625,
+   "blockedSec": 0,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 426.6479610000006
+  },
+  {
+   "fleet": [
+    "humanoid"
+   ],
+   "seed": 2,
+   "avgComfort": 87.17543129263409,
+   "minComfort": 62.10605555556401,
+   "endComfort": 84.7719166666736,
+   "tasksDone": 30,
+   "tasksFailed": 0,
+   "requests": 11,
+   "served": 11,
+   "expired": 0,
+   "meanServeMin": 1.0083333333333333,
+   "utilization": 0.03145833333333333,
+   "blockedSec": 0,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 415.04078799999934
+  },
+  {
+   "fleet": [
+    "humanoid"
+   ],
+   "seed": 3,
+   "avgComfort": 87.23049187767279,
+   "minComfort": 61.667361111121735,
+   "endComfort": 84.75858333334028,
+   "tasksDone": 29,
+   "tasksFailed": 1,
+   "requests": 10,
+   "served": 10,
+   "expired": 0,
+   "meanServeMin": 0.69875,
+   "utilization": 0.025186631944444444,
+   "blockedSec": 0,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 420.36720700000023
+  },
+  {
+   "fleet": [
+    "humanoid"
+   ],
+   "seed": 4,
+   "avgComfort": 87.28010446294275,
+   "minComfort": 62.29802777778538,
+   "endComfort": 84.77194444445139,
+   "tasksDone": 24,
+   "tasksFailed": 0,
+   "requests": 5,
+   "served": 5,
+   "expired": 0,
+   "meanServeMin": 0.7133333333333333,
+   "utilization": 0.02359375,
+   "blockedSec": 0,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 420.86075400000027
+  },
+  {
+   "fleet": [
+    "humanoid"
+   ],
+   "seed": 5,
+   "avgComfort": 87.20447730951462,
+   "minComfort": 62.664694444450284,
+   "endComfort": 84.75858333334028,
+   "tasksDone": 33,
+   "tasksFailed": 0,
+   "requests": 14,
+   "served": 14,
+   "expired": 0,
+   "meanServeMin": 0.7202380952380952,
+   "utilization": 0.028229166666666666,
+   "blockedSec": 0,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 415.4294979999995
+  },
+  {
+   "fleet": [
+    "humanoid"
+   ],
+   "seed": 6,
+   "avgComfort": 87.20447730951462,
+   "minComfort": 63.88202777778099,
+   "endComfort": 84.75858333334028,
+   "tasksDone": 29,
+   "tasksFailed": 1,
+   "requests": 11,
+   "served": 11,
+   "expired": 0,
+   "meanServeMin": 0.7375,
+   "utilization": 0.02769097222222222,
+   "blockedSec": 0,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 422.4165920000014
+  },
+  {
+   "fleet": [
+    "humanoid"
+   ],
+   "seed": 7,
+   "avgComfort": 87.31799497051591,
+   "minComfort": 65.16227777779395,
+   "endComfort": 84.77347222222916,
+   "tasksDone": 26,
+   "tasksFailed": 0,
+   "requests": 7,
+   "served": 7,
+   "expired": 0,
+   "meanServeMin": 0.7041666666666667,
+   "utilization": 0.025381944444444443,
+   "blockedSec": 0,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 422.2439460000005
+  },
+  {
+   "fleet": [
+    "humanoid"
+   ],
+   "seed": 8,
+   "avgComfort": 87.16285400046155,
+   "minComfort": 62.723361111116674,
+   "endComfort": 84.75858333334028,
+   "tasksDone": 31,
+   "tasksFailed": 0,
+   "requests": 12,
+   "served": 12,
+   "expired": 0,
+   "meanServeMin": 0.711111111111111,
+   "utilization": 0.02814236111111111,
+   "blockedSec": 0,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 422.4318550000007
+  },
+  {
+   "fleet": [
+    "humanoid"
+   ],
+   "seed": 9,
+   "avgComfort": 87.30853558214731,
+   "minComfort": 66.7313611111243,
+   "endComfort": 84.75858333334028,
+   "tasksDone": 25,
+   "tasksFailed": 0,
+   "requests": 6,
+   "served": 6,
+   "expired": 0,
+   "meanServeMin": 0.7173611111111111,
+   "utilization": 0.022365451388888888,
+   "blockedSec": 0,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 415.6678300000003
+  },
+  {
+   "fleet": [
+    "humanoid"
+   ],
+   "seed": 10,
+   "avgComfort": 87.22528896404116,
+   "minComfort": 63.324694444447125,
+   "endComfort": 84.75858333334028,
+   "tasksDone": 29,
+   "tasksFailed": 0,
+   "requests": 10,
+   "served": 10,
+   "expired": 0,
+   "meanServeMin": 0.7241666666666667,
+   "utilization": 0.026762152777777777,
+   "blockedSec": 0,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 407.8766799999994
+  },
+  {
+   "fleet": [
+    "sweeper"
+   ],
+   "seed": 1,
+   "avgComfort": 63.66498010126636,
+   "minComfort": 25.75602500001768,
+   "endComfort": 41.66402500003558,
+   "tasksDone": 7,
+   "tasksFailed": 0,
+   "requests": 6,
+   "served": 0,
+   "expired": 6,
+   "meanServeMin": null,
+   "utilization": 0.021215277777777777,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet"
+   ],
+   "runtimeMs": 473.55173900000045
+  },
+  {
+   "fleet": [
+    "sweeper"
+   ],
+   "seed": 2,
+   "avgComfort": 62.66602068399269,
+   "minComfort": 25.19502500002002,
+   "endComfort": 41.66402500003558,
+   "tasksDone": 7,
+   "tasksFailed": 0,
+   "requests": 12,
+   "served": 0,
+   "expired": 12,
+   "meanServeMin": null,
+   "utilization": 0.021215277777777777,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet"
+   ],
+   "runtimeMs": 443.44966600000043
+  },
+  {
+   "fleet": [
+    "sweeper"
+   ],
+   "seed": 3,
+   "avgComfort": 62.666020683992684,
+   "minComfort": 27.967025000008427,
+   "endComfort": 41.66402500003558,
+   "tasksDone": 7,
+   "tasksFailed": 0,
+   "requests": 12,
+   "served": 0,
+   "expired": 12,
+   "meanServeMin": null,
+   "utilization": 0.021215277777777777,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet"
+   ],
+   "runtimeMs": 446.7639449999988
+  },
+  {
+   "fleet": [
+    "sweeper"
+   ],
+   "seed": 4,
+   "avgComfort": 63.16550039262952,
+   "minComfort": 24.337025000023615,
+   "endComfort": 41.66402500003558,
+   "tasksDone": 7,
+   "tasksFailed": 0,
+   "requests": 9,
+   "served": 0,
+   "expired": 9,
+   "meanServeMin": null,
+   "utilization": 0.021215277777777777,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet"
+   ],
+   "runtimeMs": 451.4312429999991
+  },
+  {
+   "fleet": [
+    "sweeper"
+   ],
+   "seed": 5,
+   "avgComfort": 63.16550039262952,
+   "minComfort": 25.09602500002044,
+   "endComfort": 41.66402500003558,
+   "tasksDone": 7,
+   "tasksFailed": 0,
+   "requests": 9,
+   "served": 0,
+   "expired": 9,
+   "meanServeMin": null,
+   "utilization": 0.021215277777777777,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet"
+   ],
+   "runtimeMs": 440.69542999999976
+  },
+  {
+   "fleet": [
+    "sweeper"
+   ],
+   "seed": 6,
+   "avgComfort": 63.498486865054076,
+   "minComfort": 28.16502500000758,
+   "endComfort": 41.66402500003558,
+   "tasksDone": 7,
+   "tasksFailed": 0,
+   "requests": 7,
+   "served": 0,
+   "expired": 7,
+   "meanServeMin": null,
+   "utilization": 0.021215277777777777,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet"
+   ],
+   "runtimeMs": 447.0624150000003
+  },
+  {
+   "fleet": [
+    "sweeper"
+   ],
+   "seed": 7,
+   "avgComfort": 62.83251392020496,
+   "minComfort": 24.931025000021133,
+   "endComfort": 41.66402500003558,
+   "tasksDone": 7,
+   "tasksFailed": 0,
+   "requests": 11,
+   "served": 0,
+   "expired": 11,
+   "meanServeMin": null,
+   "utilization": 0.021215277777777777,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet"
+   ],
+   "runtimeMs": 459.6243340000001
+  },
+  {
+   "fleet": [
+    "sweeper"
+   ],
+   "seed": 8,
+   "avgComfort": 62.666020683992684,
+   "minComfort": 27.307025000011187,
+   "endComfort": 41.66402500003558,
+   "tasksDone": 7,
+   "tasksFailed": 0,
+   "requests": 12,
+   "served": 0,
+   "expired": 12,
+   "meanServeMin": null,
+   "utilization": 0.021215277777777777,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet"
+   ],
+   "runtimeMs": 457.91851000000133
+  },
+  {
+   "fleet": [
+    "sweeper"
+   ],
+   "seed": 9,
+   "avgComfort": 63.16550039262952,
+   "minComfort": 23.87502500002554,
+   "endComfort": 41.66402500003558,
+   "tasksDone": 7,
+   "tasksFailed": 0,
+   "requests": 9,
+   "served": 0,
+   "expired": 9,
+   "meanServeMin": null,
+   "utilization": 0.021215277777777777,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet"
+   ],
+   "runtimeMs": 445.6976249999989
+  },
+  {
+   "fleet": [
+    "sweeper"
+   ],
+   "seed": 10,
+   "avgComfort": 63.498486865054076,
+   "minComfort": 34.49896944444446,
+   "endComfort": 41.66402500003558,
+   "tasksDone": 7,
+   "tasksFailed": 0,
+   "requests": 7,
+   "served": 0,
+   "expired": 7,
+   "meanServeMin": null,
+   "utilization": 0.021215277777777777,
+   "blockedSec": 0,
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "loadLaundry",
+    "foldLaundry",
+    "cleanToilet"
+   ],
+   "runtimeMs": 443.1811379999999
+  },
+  {
+   "fleet": [
+    "rover",
+    "sweeper"
+   ],
+   "seed": 1,
+   "avgComfort": 78.24531316071169,
+   "minComfort": 42.76312500001589,
+   "endComfort": 60.83981944449547,
+   "tasksDone": 24,
+   "tasksFailed": 0,
+   "requests": 9,
+   "served": 9,
+   "expired": 0,
+   "meanServeMin": 0.6263888888888889,
+   "utilization": 0.018287760416666667,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry"
+   ],
+   "runtimeMs": 481.03993999999875
+  },
+  {
+   "fleet": [
+    "rover",
+    "sweeper"
+   ],
+   "seed": 2,
+   "avgComfort": 78.26879046300103,
+   "minComfort": 45.44312499999814,
+   "endComfort": 60.83981944449547,
+   "tasksDone": 21,
+   "tasksFailed": 0,
+   "requests": 6,
+   "served": 6,
+   "expired": 0,
+   "meanServeMin": 0.6590277777777778,
+   "utilization": 0.017348090277777777,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry"
+   ],
+   "runtimeMs": 484.3748770000002
+  },
+  {
+   "fleet": [
+    "rover",
+    "sweeper"
+   ],
+   "seed": 3,
+   "avgComfort": 78.08148557226221,
+   "minComfort": 39.681125000037895,
+   "endComfort": 60.83981944449547,
+   "tasksDone": 29,
+   "tasksFailed": 1,
+   "requests": 13,
+   "served": 13,
+   "expired": 0,
+   "meanServeMin": 0.7538461538461539,
+   "utilization": 0.019787326388888887,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry"
+   ],
+   "runtimeMs": 494.31759500000226
+  },
+  {
+   "fleet": [
+    "rover",
+    "sweeper"
+   ],
+   "seed": 4,
+   "avgComfort": 78.20387646041887,
+   "minComfort": 41.869791666688926,
+   "endComfort": 60.83981944449547,
+   "tasksDone": 25,
+   "tasksFailed": 0,
+   "requests": 10,
+   "served": 10,
+   "expired": 0,
+   "meanServeMin": 0.65125,
+   "utilization": 0.018665364583333333,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry"
+   ],
+   "runtimeMs": 471.9629700000005
+  },
+  {
+   "fleet": [
+    "rover",
+    "sweeper"
+   ],
+   "seed": 5,
+   "avgComfort": 78.24858650878663,
+   "minComfort": 46.29268055554918,
+   "endComfort": 60.840708333384356,
+   "tasksDone": 23,
+   "tasksFailed": 0,
+   "requests": 8,
+   "served": 8,
+   "expired": 0,
+   "meanServeMin": 0.6203125,
+   "utilization": 0.017860243055555555,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry"
+   ],
+   "runtimeMs": 467.5805760000003
+  },
+  {
+   "fleet": [
+    "rover",
+    "sweeper"
+   ],
+   "seed": 6,
+   "avgComfort": 78.2246881149454,
+   "minComfort": 45.84512499999601,
+   "endComfort": 60.83981944449547,
+   "tasksDone": 27,
+   "tasksFailed": 0,
+   "requests": 12,
+   "served": 12,
+   "expired": 0,
+   "meanServeMin": 0.63125,
+   "utilization": 0.01921440972222222,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry"
+   ],
+   "runtimeMs": 485.0888019999984
+  },
+  {
+   "fleet": [
+    "rover",
+    "sweeper"
+   ],
+   "seed": 7,
+   "avgComfort": 78.26631142399849,
+   "minComfort": 41.28912500002642,
+   "endComfort": 60.83981944449547,
+   "tasksDone": 23,
+   "tasksFailed": 0,
+   "requests": 8,
+   "served": 8,
+   "expired": 0,
+   "meanServeMin": 0.6130208333333333,
+   "utilization": 0.01786892361111111,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry"
+   ],
+   "runtimeMs": 475.45289400000183
+  },
+  {
+   "fleet": [
+    "rover",
+    "sweeper"
+   ],
+   "seed": 8,
+   "avgComfort": 78.20696319973355,
+   "minComfort": 40.486013888921036,
+   "endComfort": 60.840708333384356,
+   "tasksDone": 24,
+   "tasksFailed": 0,
+   "requests": 9,
+   "served": 9,
+   "expired": 0,
+   "meanServeMin": 0.6412037037037037,
+   "utilization": 0.018268229166666667,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry"
+   ],
+   "runtimeMs": 475.3239199999989
+  },
+  {
+   "fleet": [
+    "rover",
+    "sweeper"
+   ],
+   "seed": 9,
+   "avgComfort": 78.31041377205409,
+   "minComfort": 59.23445833337443,
+   "endComfort": 60.83981944449547,
+   "tasksDone": 23,
+   "tasksFailed": 0,
+   "requests": 8,
+   "served": 8,
+   "expired": 0,
+   "meanServeMin": 0.6171875,
+   "utilization": 0.01778645833333333,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry"
+   ],
+   "runtimeMs": 483.48292199999923
+  },
+  {
+   "fleet": [
+    "rover",
+    "sweeper"
+   ],
+   "seed": 10,
+   "avgComfort": 78.12310888131528,
+   "minComfort": 40.79779166669659,
+   "endComfort": 60.83981944449547,
+   "tasksDone": 29,
+   "tasksFailed": 0,
+   "requests": 14,
+   "served": 14,
+   "expired": 0,
+   "meanServeMin": 0.6261904761904762,
+   "utilization": 0.01980902777777778,
+   "blockedSec": 0,
+   "uncovered": [
+    "putAwayDishes",
+    "takeOutTrash",
+    "foldLaundry"
+   ],
+   "runtimeMs": 476.74628700000176
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 1,
+   "avgComfort": 93.59138611472093,
+   "minComfort": 70.06498611111493,
+   "endComfort": 93.63704166667134,
+   "tasksDone": 35,
+   "tasksFailed": 0,
+   "requests": 9,
+   "served": 9,
+   "expired": 0,
+   "meanServeMin": 0.700925925925926,
+   "utilization": 0.023042534722222223,
+   "blockedSec": 0,
+   "uncovered": [],
+   "runtimeMs": 423.50853899999856
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 2,
+   "avgComfort": 93.49929743394854,
+   "minComfort": 71.29029166667232,
+   "endComfort": 93.64948611111579,
+   "tasksDone": 37,
+   "tasksFailed": 0,
+   "requests": 11,
+   "served": 11,
+   "expired": 0,
+   "meanServeMin": 1.0083333333333333,
+   "utilization": 0.02638888888888889,
+   "blockedSec": 0,
+   "uncovered": [],
+   "runtimeMs": 421.23667600000044
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 3,
+   "avgComfort": 93.55435801898736,
+   "minComfort": 68.95898611111875,
+   "endComfort": 93.63615277778244,
+   "tasksDone": 36,
+   "tasksFailed": 1,
+   "requests": 10,
+   "served": 10,
+   "expired": 0,
+   "meanServeMin": 0.69875,
+   "utilization": 0.023253038194444443,
+   "blockedSec": 0,
+   "uncovered": [],
+   "runtimeMs": 414.06461099999797
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 4,
+   "avgComfort": 93.60397060425731,
+   "minComfort": 70.67065277777988,
+   "endComfort": 93.64951388889357,
+   "tasksDone": 31,
+   "tasksFailed": 0,
+   "requests": 5,
+   "served": 5,
+   "expired": 0,
+   "meanServeMin": 0.7133333333333333,
+   "utilization": 0.02245659722222222,
+   "blockedSec": 0,
+   "uncovered": [],
+   "runtimeMs": 415.90359700000045
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 5,
+   "avgComfort": 93.52834345082918,
+   "minComfort": 69.2486527777844,
+   "endComfort": 93.63615277778244,
+   "tasksDone": 40,
+   "tasksFailed": 0,
+   "requests": 14,
+   "served": 14,
+   "expired": 0,
+   "meanServeMin": 0.7202380952380952,
+   "utilization": 0.024774305555555556,
+   "blockedSec": 0,
+   "uncovered": [],
+   "runtimeMs": 424.0965720000022
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 6,
+   "avgComfort": 93.52834345082918,
+   "minComfort": 70.275652777781,
+   "endComfort": 93.63615277778244,
+   "tasksDone": 36,
+   "tasksFailed": 1,
+   "requests": 11,
+   "served": 11,
+   "expired": 0,
+   "meanServeMin": 0.7375,
+   "utilization": 0.024505208333333334,
+   "blockedSec": 0,
+   "uncovered": [],
+   "runtimeMs": 423.99875299999985
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 7,
+   "avgComfort": 93.64186111183047,
+   "minComfort": 72.75798611110922,
+   "endComfort": 93.65104166667135,
+   "tasksDone": 33,
+   "tasksFailed": 0,
+   "requests": 7,
+   "served": 7,
+   "expired": 0,
+   "meanServeMin": 0.7041666666666667,
+   "utilization": 0.023342013888888888,
+   "blockedSec": 0,
+   "uncovered": [],
+   "runtimeMs": 422.10573999999906
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 8,
+   "avgComfort": 93.48672014177612,
+   "minComfort": 70.03865277778168,
+   "endComfort": 93.63615277778244,
+   "tasksDone": 38,
+   "tasksFailed": 0,
+   "requests": 12,
+   "served": 12,
+   "expired": 0,
+   "meanServeMin": 0.711111111111111,
+   "utilization": 0.02473090277777778,
+   "blockedSec": 0,
+   "uncovered": [],
+   "runtimeMs": 415.5520050000014
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 9,
+   "avgComfort": 93.63240172346185,
+   "minComfort": 69.74898611111598,
+   "endComfort": 93.63615277778244,
+   "tasksDone": 32,
+   "tasksFailed": 0,
+   "requests": 6,
+   "served": 6,
+   "expired": 0,
+   "meanServeMin": 0.7173611111111111,
+   "utilization": 0.021842447916666667,
+   "blockedSec": 0,
+   "uncovered": [],
+   "runtimeMs": 431.31520100000125
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 10,
+   "avgComfort": 93.54915510535572,
+   "minComfort": 72.78893055555567,
+   "endComfort": 93.63615277778244,
+   "tasksDone": 36,
+   "tasksFailed": 0,
+   "requests": 10,
+   "served": 10,
+   "expired": 0,
+   "meanServeMin": 0.7241666666666667,
+   "utilization": 0.02404079861111111,
+   "blockedSec": 0,
+   "uncovered": [],
+   "runtimeMs": 421.7752739999996
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid"
+   ],
+   "seed": 1,
+   "avgComfort": 87.24440967163741,
+   "minComfort": 62.65019444445029,
+   "endComfort": 84.77558333334028,
+   "tasksDone": 32,
+   "tasksFailed": 0,
+   "requests": 13,
+   "served": 13,
+   "expired": 0,
+   "meanServeMin": 0.6230769230769231,
+   "utilization": 0.01568359375,
+   "blockedSec": 21,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 491.0787459999992
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid"
+   ],
+   "seed": 2,
+   "avgComfort": 87.19716704243172,
+   "minComfort": 62.57550000000628,
+   "endComfort": 84.75958333334027,
+   "tasksDone": 33,
+   "tasksFailed": 0,
+   "requests": 14,
+   "served": 14,
+   "expired": 0,
+   "meanServeMin": 0.6529761904761905,
+   "utilization": 0.014819878472222221,
+   "blockedSec": 21,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 477.536669000001
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid"
+   ],
+   "seed": 3,
+   "avgComfort": 87.27781220372201,
+   "minComfort": 64.23283333333691,
+   "endComfort": 84.75958333334027,
+   "tasksDone": 25,
+   "tasksFailed": 1,
+   "requests": 7,
+   "served": 7,
+   "expired": 0,
+   "meanServeMin": 0.6398809523809524,
+   "utilization": 0.012352430555555556,
+   "blockedSec": 21,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 500.23460700000214
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid"
+   ],
+   "seed": 4,
+   "avgComfort": 87.21277578332662,
+   "minComfort": 63.367500000002686,
+   "endComfort": 84.75958333334027,
+   "tasksDone": 30,
+   "tasksFailed": 0,
+   "requests": 11,
+   "served": 11,
+   "expired": 0,
+   "meanServeMin": 0.6424242424242425,
+   "utilization": 0.013908420138888888,
+   "blockedSec": 21,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 473.4902000000002
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid"
+   ],
+   "seed": 5,
+   "avgComfort": 87.23193250664723,
+   "minComfort": 62.78297222222743,
+   "endComfort": 84.77636111111806,
+   "tasksDone": 33,
+   "tasksFailed": 0,
+   "requests": 14,
+   "served": 14,
+   "expired": 0,
+   "meanServeMin": 0.6410714285714286,
+   "utilization": 0.01587673611111111,
+   "blockedSec": 21,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 481.4740509999974
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid"
+   ],
+   "seed": 6,
+   "avgComfort": 87.19716704243172,
+   "minComfort": 62.32616666667414,
+   "endComfort": 84.75958333334027,
+   "tasksDone": 33,
+   "tasksFailed": 0,
+   "requests": 14,
+   "served": 14,
+   "expired": 0,
+   "meanServeMin": 0.6827380952380953,
+   "utilization": 0.01464626736111111,
+   "blockedSec": 21,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 469.525873999999
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid"
+   ],
+   "seed": 7,
+   "avgComfort": 87.25931006474642,
+   "minComfort": 64.10083333333677,
+   "endComfort": 84.75958333334027,
+   "tasksDone": 28,
+   "tasksFailed": 0,
+   "requests": 9,
+   "served": 9,
+   "expired": 0,
+   "meanServeMin": 0.6189814814814815,
+   "utilization": 0.013869357638888889,
+   "blockedSec": 21,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 472.14665199999945
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid"
+   ],
+   "seed": 8,
+   "avgComfort": 87.26220346282713,
+   "minComfort": 64.64350000000401,
+   "endComfort": 84.75958333334027,
+   "tasksDone": 27,
+   "tasksFailed": 0,
+   "requests": 8,
+   "served": 8,
+   "expired": 0,
+   "meanServeMin": 0.65,
+   "utilization": 0.012699652777777778,
+   "blockedSec": 21,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 477.27758299999914
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid"
+   ],
+   "seed": 9,
+   "avgComfort": 87.32463842640671,
+   "minComfort": 62.57550000000628,
+   "endComfort": 84.75958333334027,
+   "tasksDone": 25,
+   "tasksFailed": 0,
+   "requests": 6,
+   "served": 6,
+   "expired": 0,
+   "meanServeMin": 0.6493055555555556,
+   "utilization": 0.012022569444444443,
+   "blockedSec": 21,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 502.0889559999996
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid"
+   ],
+   "seed": 10,
+   "avgComfort": 87.3220369695909,
+   "minComfort": 66.57016666663277,
+   "endComfort": 84.75958333334027,
+   "tasksDone": 26,
+   "tasksFailed": 0,
+   "requests": 7,
+   "served": 7,
+   "expired": 0,
+   "meanServeMin": 0.6267857142857143,
+   "utilization": 0.012276475694444445,
+   "blockedSec": 21,
+   "uncovered": [
+    "vacuumRoom"
+   ],
+   "runtimeMs": 468.92807000000175
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 1,
+   "avgComfort": 93.56872282681671,
+   "minComfort": 71.40805555555404,
+   "endComfort": 93.65376111111578,
+   "tasksDone": 39,
+   "tasksFailed": 0,
+   "requests": 13,
+   "served": 13,
+   "expired": 0,
+   "meanServeMin": 0.6230769230769231,
+   "utilization": 0.017601273148148147,
+   "blockedSec": 21,
+   "uncovered": [],
+   "runtimeMs": 468.5180130000008
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 2,
+   "avgComfort": 93.521506262763,
+   "minComfort": 70.56540277778018,
+   "endComfort": 93.63776111111578,
+   "tasksDone": 40,
+   "tasksFailed": 0,
+   "requests": 14,
+   "served": 14,
+   "expired": 0,
+   "meanServeMin": 0.6529761904761905,
+   "utilization": 0.017026909722222223,
+   "blockedSec": 21,
+   "uncovered": [],
+   "runtimeMs": 463.4040180000011
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 3,
+   "avgComfort": 93.60215142405332,
+   "minComfort": 69.24873611111774,
+   "endComfort": 93.63776111111578,
+   "tasksDone": 32,
+   "tasksFailed": 1,
+   "requests": 7,
+   "served": 7,
+   "expired": 0,
+   "meanServeMin": 0.6398809523809524,
+   "utilization": 0.015381944444444443,
+   "blockedSec": 21,
+   "uncovered": [],
+   "runtimeMs": 459.1985399999976
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 4,
+   "avgComfort": 93.53727956748027,
+   "minComfort": 68.90666666667448,
+   "endComfort": 93.63776111111578,
+   "tasksDone": 37,
+   "tasksFailed": 0,
+   "requests": 11,
+   "served": 11,
+   "expired": 0,
+   "meanServeMin": 0.6424242424242425,
+   "utilization": 0.016446759259259258,
+   "blockedSec": 21,
+   "uncovered": [],
+   "runtimeMs": 464.279770000001
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 5,
+   "avgComfort": 93.55627172697847,
+   "minComfort": 72.12115000000253,
+   "endComfort": 93.65453888889355,
+   "tasksDone": 40,
+   "tasksFailed": 0,
+   "requests": 14,
+   "served": 14,
+   "expired": 0,
+   "meanServeMin": 0.6410714285714286,
+   "utilization": 0.01773148148148148,
+   "blockedSec": 21,
+   "uncovered": [],
+   "runtimeMs": 470.4618870000013
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 6,
+   "avgComfort": 93.52136768267667,
+   "minComfort": 69.92297083333938,
+   "endComfort": 93.63777777778245,
+   "tasksDone": 40,
+   "tasksFailed": 0,
+   "requests": 14,
+   "served": 14,
+   "expired": 0,
+   "meanServeMin": 0.6827380952380953,
+   "utilization": 0.016987847222222224,
+   "blockedSec": 26,
+   "uncovered": [],
+   "runtimeMs": 464.1884599999976
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 7,
+   "avgComfort": 93.58340894948977,
+   "minComfort": 72.0023333333307,
+   "endComfort": 93.63788611111579,
+   "tasksDone": 35,
+   "tasksFailed": 0,
+   "requests": 9,
+   "served": 9,
+   "expired": 0,
+   "meanServeMin": 0.6189814814814815,
+   "utilization": 0.01642505787037037,
+   "blockedSec": 21,
+   "uncovered": [],
+   "runtimeMs": 450.7976439999984
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 8,
+   "avgComfort": 93.58654268315841,
+   "minComfort": 71.51606944444252,
+   "endComfort": 93.63776111111578,
+   "tasksDone": 34,
+   "tasksFailed": 0,
+   "requests": 8,
+   "served": 8,
+   "expired": 0,
+   "meanServeMin": 0.65,
+   "utilization": 0.015613425925925926,
+   "blockedSec": 21,
+   "uncovered": [],
+   "runtimeMs": 472.0251539999954
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 9,
+   "avgComfort": 93.64897764673802,
+   "minComfort": 69.74906944444932,
+   "endComfort": 93.63776111111578,
+   "tasksDone": 32,
+   "tasksFailed": 0,
+   "requests": 6,
+   "served": 6,
+   "expired": 0,
+   "meanServeMin": 0.6493055555555556,
+   "utilization": 0.015162037037037036,
+   "blockedSec": 21,
+   "uncovered": [],
+   "runtimeMs": 459.1823169999989
+  },
+  {
+   "fleet": [
+    "rover",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 10,
+   "avgComfort": 93.64644168159766,
+   "minComfort": 75.13644166662748,
+   "endComfort": 93.63802500000466,
+   "tasksDone": 33,
+   "tasksFailed": 0,
+   "requests": 7,
+   "served": 7,
+   "expired": 0,
+   "meanServeMin": 0.6267857142857143,
+   "utilization": 0.015358796296296296,
+   "blockedSec": 21,
+   "uncovered": [],
+   "runtimeMs": 460.07110600000306
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 1,
+   "avgComfort": 93.5936485335458,
+   "minComfort": 70.06505555555938,
+   "endComfort": 93.63330277778245,
+   "tasksDone": 35,
+   "tasksFailed": 0,
+   "requests": 9,
+   "served": 9,
+   "expired": 0,
+   "meanServeMin": 0.700925925925926,
+   "utilization": 0.015575810185185184,
+   "blockedSec": 32,
+   "uncovered": [],
+   "runtimeMs": 465.655150999999
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 2,
+   "avgComfort": 93.56462671021366,
+   "minComfort": 71.28655277778347,
+   "endComfort": 93.64574722222689,
+   "tasksDone": 37,
+   "tasksFailed": 0,
+   "requests": 11,
+   "served": 11,
+   "expired": 0,
+   "meanServeMin": 0.7299242424242425,
+   "utilization": 0.017233796296296296,
+   "blockedSec": 23,
+   "uncovered": [],
+   "runtimeMs": 492.1751839999997
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 3,
+   "avgComfort": 93.55691434462234,
+   "minComfort": 68.95905555556318,
+   "endComfort": 93.63241388889357,
+   "tasksDone": 36,
+   "tasksFailed": 1,
+   "requests": 10,
+   "served": 10,
+   "expired": 0,
+   "meanServeMin": 0.69875,
+   "utilization": 0.0156640625,
+   "blockedSec": 23,
+   "uncovered": [],
+   "runtimeMs": 473.13217100000475
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 4,
+   "avgComfort": 93.6065269298923,
+   "minComfort": 70.67072222222433,
+   "endComfort": 93.64577500000468,
+   "tasksDone": 31,
+   "tasksFailed": 0,
+   "requests": 5,
+   "served": 5,
+   "expired": 0,
+   "meanServeMin": 0.7133333333333333,
+   "utilization": 0.01513310185185185,
+   "blockedSec": 23,
+   "uncovered": [],
+   "runtimeMs": 485.7987910000011
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 5,
+   "avgComfort": 93.53089977646417,
+   "minComfort": 69.24872222222885,
+   "endComfort": 93.63241388889357,
+   "tasksDone": 40,
+   "tasksFailed": 0,
+   "requests": 14,
+   "served": 14,
+   "expired": 0,
+   "meanServeMin": 0.7202380952380952,
+   "utilization": 0.01667824074074074,
+   "blockedSec": 23,
+   "uncovered": [],
+   "runtimeMs": 467.3495519999997
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 6,
+   "avgComfort": 93.4892764674111,
+   "minComfort": 70.27572222222544,
+   "endComfort": 93.63241388889357,
+   "tasksDone": 39,
+   "tasksFailed": 1,
+   "requests": 14,
+   "served": 14,
+   "expired": 0,
+   "meanServeMin": 0.736904761904762,
+   "utilization": 0.016780960648148147,
+   "blockedSec": 23,
+   "uncovered": [],
+   "runtimeMs": 463.9219619999931
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 7,
+   "avgComfort": 93.65578618240696,
+   "minComfort": 72.75805555555365,
+   "endComfort": 93.63358611111579,
+   "tasksDone": 33,
+   "tasksFailed": 0,
+   "requests": 7,
+   "served": 7,
+   "expired": 0,
+   "meanServeMin": 0.7041666666666667,
+   "utilization": 0.015127314814814816,
+   "blockedSec": 32,
+   "uncovered": [],
+   "runtimeMs": 461.76582999999664
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 8,
+   "avgComfort": 93.48898163563864,
+   "minComfort": 70.03872222222613,
+   "endComfort": 93.63241388889357,
+   "tasksDone": 38,
+   "tasksFailed": 0,
+   "requests": 12,
+   "served": 12,
+   "expired": 0,
+   "meanServeMin": 0.711111111111111,
+   "utilization": 0.016631944444444446,
+   "blockedSec": 23,
+   "uncovered": [],
+   "runtimeMs": 466.35579499999585
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 9,
+   "avgComfort": 93.63495804909685,
+   "minComfort": 69.74905555556042,
+   "endComfort": 93.63241388889357,
+   "tasksDone": 32,
+   "tasksFailed": 0,
+   "requests": 6,
+   "served": 6,
+   "expired": 0,
+   "meanServeMin": 0.7173611111111111,
+   "utilization": 0.01472366898148148,
+   "blockedSec": 23,
+   "uncovered": [],
+   "runtimeMs": 458.01897100000497
+  },
+  {
+   "fleet": [
+    "humanoid",
+    "humanoid",
+    "sweeper"
+   ],
+   "seed": 10,
+   "avgComfort": 93.55171143099071,
+   "minComfort": 72.78519166666682,
+   "endComfort": 93.63241388889357,
+   "tasksDone": 36,
+   "tasksFailed": 0,
+   "requests": 10,
+   "served": 10,
+   "expired": 0,
+   "meanServeMin": 0.7241666666666667,
+   "utilization": 0.016189236111111113,
+   "blockedSec": 23,
+   "uncovered": [],
+   "runtimeMs": 461.0086300000039
+  }
+ ]
+}
