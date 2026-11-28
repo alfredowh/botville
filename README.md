@@ -6,7 +6,7 @@
 
 Click the fridge and the robot shows what it can do and **why it can't**: _"Can't reach Wardrobe at 1.8 m (max 1.3 m)"_. Robots pick household jobs themselves, plan collision-free paths around each other, and you can interrupt them at any time. Build mode lets you redesign the home; the fleet planner tells you which robots it actually needs.
 
-Live demo: coming with the first deployed release · [demo video (mp4)](docs/images/demo.mp4)
+**[▶ Play it in your browser](https://alfredowh.github.io/botville/)** · [demo video (mp4)](docs/images/demo.mp4) · [v0.1.0 release](https://github.com/alfredowh/botville/releases/tag/v0.1.0)
 
 ## Headline result
 
