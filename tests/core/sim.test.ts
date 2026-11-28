@@ -86,6 +86,12 @@ describe("simulation", () => {
     expect(fleet.tasksDone).toBeGreaterThan(20);
   });
 
+  it("does not loop on jobs a fleet cannot finish", () => {
+    // the rover cannot reach the cabinet, so clean dishes stay in the dishwasher all day
+    const r = runDay(layout, ["rover"], 1);
+    expect(r.tasksFailed).toBeLessThan(5);
+  });
+
   it("serves a drink request end to end", () => {
     const sim = new Simulation(layout, { seed: 1, fleet: ["rover"], autonomy: false });
     const sofa = sim.objectsOfType("sofa")[0];

@@ -136,8 +136,13 @@ export function candidates(sim: Simulation): Candidate[] {
   const tables = sim.objectsOfType("table");
   const tablesDirty = tables.some((t) => num(t, "dirty") > 0);
 
-  for (const t of tables)
-    if (num(t, "dirty") > 0) add("clearTable", t.id, 0.4 + num(t, "dirty") / 8);
+  // only offer clearing when some dishwasher can take dishes, otherwise the job cannot succeed
+  const loadable = sim
+    .objectsOfType("dishwasher")
+    .some((d) => !d.state.running && num(d, "clean") === 0);
+  if (loadable)
+    for (const t of tables)
+      if (num(t, "dirty") > 0) add("clearTable", t.id, 0.4 + num(t, "dirty") / 8);
   for (const dw of sim.objectsOfType("dishwasher")) {
     const load = num(dw, "load");
     if (!dw.state.running && load > 0 && !carryingDirty && !clearing && (load >= 4 || !tablesDirty))
