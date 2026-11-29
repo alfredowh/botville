@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { formatUsd } from "../../core/benchmark";
 import { CATALOG, type ObjectType } from "../../core/catalog";
 import { ROBOT_SPECS } from "../../core/robots";
 import { starterApartment, validateLayout } from "../../core/scenario";
@@ -196,13 +197,28 @@ export function BuildPanel() {
                     <td>Skills</td>
                     <td>{s.capabilities.join(", ")}</td>
                   </tr>
+                  <tr>
+                    <td>Work time*</td>
+                    <td>{s.workFactor}× a person</td>
+                    <td>Battery*</td>
+                    <td>
+                      {+(s.batteryMin / 60).toFixed(1)} h, charge {Math.round(s.chargeMin)} min
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Price*</td>
+                    <td>{formatUsd(s.price)}</td>
+                    <td />
+                    <td />
+                  </tr>
                 </tbody>
               </table>
             </div>
           ))}
           <p className="small muted">
-            *Assumed per-attempt success rate of a manipulation skill. All specs are illustrative
-            archetypes, not vendor data.
+            *Assumptions: per-attempt success rate of a manipulation skill, time for a chore
+            relative to a person, battery runtime while working, and purchase price. All specs are
+            illustrative archetypes, not vendor data.
           </p>
         </div>
       )}

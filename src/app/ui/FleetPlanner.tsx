@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { BENCH_FLEETS, type FleetSummary, fleetLabel, TASK_TITLES } from "../../core/benchmark";
+import {
+  BENCH_FLEETS,
+  COMFORT_TARGET,
+  type FleetSummary,
+  fleetLabel,
+  formatUsd,
+  meetsTarget,
+  ON_TIME_TARGET,
+  rankFleets,
+  TASK_TITLES,
+} from "../../core/benchmark";
 import { store, useStore } from "../store";
 
 const SEEDS = [1, 2, 3];
@@ -26,11 +36,7 @@ export function FleetPlanner() {
     w.onmessage = (e) => {
       if (e.data.type === "progress") setProgress({ done: e.data.done, total: e.data.total });
       else {
-        setRows(
-          (e.data.summaries as FleetSummary[]).sort(
-            (a, b) => b.avgComfort.mean - a.avgComfort.mean,
-          ),
-        );
+        setRows(rankFleets(e.data.summaries as FleetSummary[]));
         setProgress(null);
         w.terminate();
       }
@@ -43,7 +49,8 @@ export function FleetPlanner() {
     store.set({ planner: false });
   };
 
-  const best = rows?.[0]?.avgComfort.mean ?? 100;
+  const best = Math.max(1, ...(rows ?? []).map((r) => r.avgComfort.mean));
+  const pick = rows?.find((r) => meetsTarget(r));
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: backdrop click closes the dialog; Esc and the close button also work
     <div className="modal-bg" onClick={close} onKeyDown={(e) => e.key === "Escape" && close()}>
@@ -59,7 +66,9 @@ export function FleetPlanner() {
         <p>
           Which robots should <b>this home</b> get? Each fleet runs one full simulated day (07:00 to
           23:00) on your current floor plan, {SEEDS.length} times with different random seeds.
-          Robots work autonomously.
+          Robots work autonomously, charge at their docks, and may interrupt a job for an urgent
+          request. Fleets are ranked by the <b>cheapest fleet</b> that keeps comfort at{" "}
+          {COMFORT_TARGET}+ and serves {ON_TIME_TARGET}% of drink requests on time.
         </p>
         {!rows && !progress && (
           <button type="button" className="btn primary" onClick={run}>
@@ -76,14 +85,27 @@ export function FleetPlanner() {
         )}
         {rows && (
           <>
+            <p className="pick">
+              {pick ? (
+                <>
+                  Recommended: <b>{pick.label}</b> ({formatUsd(pick.cost)}, comfort{" "}
+                  {pick.avgComfort.mean.toFixed(1)}, {pick.servedPct.mean.toFixed(0)}% drinks on
+                  time)
+                </>
+              ) : (
+                <>No fleet in this list meets both targets on this home.</>
+              )}
+            </p>
             <table className="results">
               <thead>
                 <tr>
                   <th>Fleet</th>
+                  <th>Cost*</th>
                   <th>Avg comfort</th>
                   <th>Worst moment</th>
                   <th>Drinks on time</th>
-                  <th>Robot busy</th>
+                  <th>Busiest robot</th>
+                  <th>Charging</th>
                   <th>Jobs it can't do</th>
                   <th />
                 </tr>
@@ -93,8 +115,10 @@ export function FleetPlanner() {
                   <tr key={r.label} className={fleetLabel(current) === r.label ? "current" : ""}>
                     <td>
                       <b>{r.label}</b>
+                      {r === pick && <span className="tag good">best value</span>}
                       {fleetLabel(current) === r.label && <span className="tag">current</span>}
                     </td>
+                    <td>{formatUsd(r.cost)}</td>
                     <td>
                       <span className="bar-cell">
                         <span
@@ -105,7 +129,10 @@ export function FleetPlanner() {
                     </td>
                     <td>{r.minComfort.mean.toFixed(0)}</td>
                     <td>{r.fleet.length ? `${r.servedPct.mean.toFixed(0)}%` : "–"}</td>
-                    <td>{r.fleet.length ? `${(r.utilization.mean * 100).toFixed(0)}%` : "–"}</td>
+                    <td>{r.fleet.length ? `${(r.maxUtilization.mean * 100).toFixed(0)}%` : "–"}</td>
+                    <td title="Minutes charging below 60%, when the robot can't take jobs">
+                      {r.fleet.length ? `${r.unavailableMin.mean.toFixed(0)} min` : "–"}
+                    </td>
                     <td className="small">
                       {r.uncovered.length === 0 ? (
                         <span className="good">none</span>
@@ -139,9 +166,9 @@ export function FleetPlanner() {
         )}
         <p className="small muted">
           Comfort is 100 minus a weighted mess index (dishes, floors, plants, trash, laundry,
-          bathroom, unanswered requests). Robot speeds, payloads and success rates are illustrative
-          assumptions; the low-level skills are assumed to work as modelled. Use this to compare
-          fleets on <i>your</i> layout, not to predict a real product.
+          bathroom, unanswered requests). *Robot prices, speeds, battery runtimes, payloads and
+          success rates are illustrative assumptions; the low-level skills are assumed to work as
+          modelled. Use this to compare fleets on <i>your</i> layout, not to predict a real product.
         </p>
       </div>
     </div>

@@ -39,10 +39,16 @@ export interface RobotSpec {
   /** metres, highest shelf it can reach */
   reach: number;
   capabilities: Capability[];
-  /** multiplier on skill duration (1 = nominal) */
-  dexterity: number;
+  /** ASSUMED time multiplier vs. a person doing the same skill (3 = three times slower) */
+  workFactor: number;
   /** ASSUMED per-attempt success probability of a manipulation skill */
   successRate: number;
+  /** ASSUMED minutes of active work (moving or working) on a full battery */
+  batteryMin: number;
+  /** ASSUMED minutes to charge from empty to full at a dock */
+  chargeMin: number;
+  /** ASSUMED purchase price in USD, for comparing fleets */
+  price: number;
   color: string;
 }
 

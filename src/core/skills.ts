@@ -10,9 +10,9 @@ export interface Skill {
   id: string;
   label: string;
   objectType: string;
-  /** nominal seconds */
+  /** seconds a person needs for one attempt (calibration in docs/assumptions.md) */
   duration: number;
-  /** manipulation skills scale with dexterity and can fail (then retry) */
+  /** manipulation skills can fail (then retry) */
   manip: boolean;
   needs?: Capability[];
   /** item this skill picks up (static payload check) */
@@ -92,7 +92,7 @@ const SKILL_LIST: Skill[] = [
     id: "takeDrink",
     label: "Take a drink",
     objectType: "fridge",
-    duration: 4,
+    duration: 5,
     manip: true,
     picks: "drink",
     pre: ({ obj, robot }) => {
@@ -109,7 +109,7 @@ const SKILL_LIST: Skill[] = [
     id: "pickDishes",
     label: "Pick up dishes",
     objectType: "table",
-    duration: 4,
+    duration: 8,
     manip: true,
     picks: "dishDirty",
     pre: ({ obj, robot }) =>
@@ -124,7 +124,7 @@ const SKILL_LIST: Skill[] = [
     id: "loadDishes",
     label: "Load dishes",
     objectType: "dishwasher",
-    duration: 5,
+    duration: 15,
     manip: true,
     pre: ({ obj, robot }) => {
       if (holds(robot, "dishDirty") === 0) return "Not holding dirty dishes";
@@ -140,7 +140,7 @@ const SKILL_LIST: Skill[] = [
     id: "startDishwasher",
     label: "Start",
     objectType: "dishwasher",
-    duration: 3,
+    duration: 10,
     manip: true,
     pre: ({ obj }) => {
       if (b(obj, "running")) return "Already running";
@@ -156,7 +156,7 @@ const SKILL_LIST: Skill[] = [
     id: "unloadDishes",
     label: "Unload clean dishes",
     objectType: "dishwasher",
-    duration: 6,
+    duration: 30,
     manip: true,
     picks: "dishClean",
     pre: ({ obj, robot }) => {
@@ -174,7 +174,7 @@ const SKILL_LIST: Skill[] = [
     id: "putAwayDishes",
     label: "Put dishes away",
     objectType: "cabinet",
-    duration: 6,
+    duration: 30,
     manip: true,
     pre: ({ robot }) => (holds(robot, "dishClean") ? null : "Not holding clean dishes"),
     apply: ({ obj, robot }) => {
@@ -185,7 +185,7 @@ const SKILL_LIST: Skill[] = [
     id: "fillWater",
     label: "Fill watering can",
     objectType: "sink",
-    duration: 8,
+    duration: 30,
     manip: true,
     picks: "water",
     pre: ({ robot }) => handsReason(robot, "water"),
@@ -195,7 +195,7 @@ const SKILL_LIST: Skill[] = [
     id: "pourWater",
     label: "Empty watering can",
     objectType: "sink",
-    duration: 3,
+    duration: 10,
     manip: true,
     pre: ({ robot }) => (holds(robot, "water") ? null : "Not holding water"),
     apply: ({ robot }) => {
@@ -206,7 +206,7 @@ const SKILL_LIST: Skill[] = [
     id: "waterPlant",
     label: "Water",
     objectType: "plant",
-    duration: 6,
+    duration: 30,
     manip: true,
     pre: ({ robot }) => (holds(robot, "water") ? null : "Needs a filled watering can"),
     apply: ({ obj, robot }) => {
@@ -218,7 +218,7 @@ const SKILL_LIST: Skill[] = [
     id: "takeTrash",
     label: "Take trash bag",
     objectType: "trashbin",
-    duration: 5,
+    duration: 60,
     manip: true,
     picks: "trash",
     pre: ({ obj, robot }) => (n(obj, "fill") < 10 ? "Nearly empty" : handsReason(robot, "trash")),
@@ -231,7 +231,7 @@ const SKILL_LIST: Skill[] = [
     id: "dropTrash",
     label: "Put trash outside",
     objectType: "door",
-    duration: 3,
+    duration: 120,
     manip: true,
     pre: ({ robot }) => (holds(robot, "trash") ? null : "Not holding trash"),
     apply: ({ obj, robot }) => {
@@ -242,7 +242,7 @@ const SKILL_LIST: Skill[] = [
     id: "returnTrash",
     label: "Put trash bag back",
     objectType: "trashbin",
-    duration: 3,
+    duration: 10,
     manip: true,
     pre: ({ robot }) => (holds(robot, "trash") ? null : "Not holding trash"),
     apply: ({ obj, robot }) => {
@@ -253,7 +253,7 @@ const SKILL_LIST: Skill[] = [
     id: "pickLaundry",
     label: "Pick up laundry",
     objectType: "basket",
-    duration: 6,
+    duration: 30,
     manip: true,
     picks: "laundryDirty",
     pre: ({ obj, robot }) =>
@@ -267,7 +267,7 @@ const SKILL_LIST: Skill[] = [
     id: "returnLaundry",
     label: "Put laundry back",
     objectType: "basket",
-    duration: 3,
+    duration: 10,
     manip: true,
     pre: ({ robot }) => (holds(robot, "laundryDirty") ? null : "Not holding dirty laundry"),
     apply: ({ obj, robot }) => {
@@ -278,7 +278,7 @@ const SKILL_LIST: Skill[] = [
     id: "loadWasher",
     label: "Load laundry",
     objectType: "washer",
-    duration: 6,
+    duration: 60,
     manip: true,
     pre: ({ obj, robot }) => {
       if (holds(robot, "laundryDirty") === 0) return "Not holding dirty laundry";
@@ -294,7 +294,7 @@ const SKILL_LIST: Skill[] = [
     id: "startWasher",
     label: "Start",
     objectType: "washer",
-    duration: 3,
+    duration: 20,
     manip: true,
     pre: ({ obj }) => {
       if (b(obj, "running")) return "Already running";
@@ -310,7 +310,7 @@ const SKILL_LIST: Skill[] = [
     id: "unloadWasher",
     label: "Unload laundry",
     objectType: "washer",
-    duration: 8,
+    duration: 60,
     manip: true,
     picks: "laundryClean",
     pre: ({ obj, robot }) => {
@@ -327,7 +327,7 @@ const SKILL_LIST: Skill[] = [
     id: "returnCleanLaundry",
     label: "Put laundry back in",
     objectType: "washer",
-    duration: 4,
+    duration: 20,
     manip: true,
     pre: ({ robot }) => (holds(robot, "laundryClean") ? null : "Not holding clean laundry"),
     apply: ({ obj, robot }) => {
@@ -338,7 +338,7 @@ const SKILL_LIST: Skill[] = [
     id: "foldLaundry",
     label: "Fold laundry",
     objectType: "bed",
-    duration: 90,
+    duration: 600,
     manip: true,
     needs: ["bimanual"],
     pre: ({ robot }) => (holds(robot, "laundryClean") ? null : "Not holding clean laundry"),
@@ -351,7 +351,7 @@ const SKILL_LIST: Skill[] = [
     id: "leaveFolded",
     label: "Leave folded laundry here",
     objectType: "bed",
-    duration: 3,
+    duration: 10,
     manip: true,
     pre: ({ robot }) => (holds(robot, "laundryFolded") ? null : "Not holding folded laundry"),
     apply: ({ obj, robot }) => {
@@ -362,7 +362,7 @@ const SKILL_LIST: Skill[] = [
     id: "putAwayClothes",
     label: "Put clothes away",
     objectType: "wardrobe",
-    duration: 10,
+    duration: 120,
     manip: true,
     pre: ({ robot }) => (holds(robot, "laundryFolded") ? null : "Not holding folded laundry"),
     apply: ({ obj, robot }) => {
@@ -373,7 +373,7 @@ const SKILL_LIST: Skill[] = [
     id: "serveDrink",
     label: "Serve a drink",
     objectType: "sofa",
-    duration: 4,
+    duration: 5,
     manip: true,
     pre: ({ robot }) => (holds(robot, "drink") ? null : "Not holding a drink"),
     apply: ({ obj, robot, sim }) => {
@@ -386,7 +386,7 @@ const SKILL_LIST: Skill[] = [
     id: "returnDishes",
     label: "Put dirty dishes back",
     objectType: "table",
-    duration: 3,
+    duration: 8,
     manip: true,
     pre: ({ robot }) => (holds(robot, "dishDirty") ? null : "Not holding dirty dishes"),
     apply: ({ obj, robot }) => {
@@ -397,7 +397,7 @@ const SKILL_LIST: Skill[] = [
     id: "returnCleanDishes",
     label: "Put clean dishes back",
     objectType: "dishwasher",
-    duration: 4,
+    duration: 15,
     manip: true,
     pre: ({ obj, robot }) => {
       if (!holds(robot, "dishClean")) return "Not holding clean dishes";
@@ -412,7 +412,7 @@ const SKILL_LIST: Skill[] = [
     id: "cleanToilet",
     label: "Clean",
     objectType: "toilet",
-    duration: 120,
+    duration: 300,
     manip: true,
     pre: ({ obj }) => (n(obj, "dirt") < 5 ? "Already clean" : null),
     apply: ({ obj }) => {
@@ -447,7 +447,7 @@ export function staticBlocker(spec: RobotSpec, skill: Skill): string | null {
   return null;
 }
 
-/** Wall-clock seconds this robot needs for one attempt. */
+/** Seconds this robot needs for one attempt: the person time times its work factor. */
 export function skillDuration(spec: RobotSpec, skill: Skill): number {
-  return skill.duration * (skill.manip ? spec.dexterity : 1);
+  return skill.duration * spec.workFactor;
 }

@@ -30,7 +30,7 @@
 - static requirements, checked once per embodiment: arms, two arms, reach height, payload of the item it picks up;
 - a runtime precondition with a human-readable reason ("Fridge is closed", "Hands full");
 - an effect on world and robot state;
-- a nominal duration (scaled by embodiment dexterity) and, for manipulation, an **assumed** per-attempt success rate. A failed attempt costs time and is retried up to 3 times.
+- the time a **person** needs for one attempt, multiplied by the embodiment's work factor (how many times slower than a person the robot is, an assumption), and, for manipulation, an **assumed** per-attempt success rate. A failed attempt costs time and is retried up to 3 times. The person times are calibrated against time-use data ([assumptions](assumptions.md)).
 
 This is the seam for future backends: a physics rollout or a real robot can implement the same contract.
 
@@ -40,6 +40,10 @@ This is the seam for future backends: a physics rollout or a real robot can impl
 
 **Allocation.** Once per simulated second, idle autonomous robots are matched to open, unclaimed, statically feasible jobs by greedy maximization of `priority × urgency / (1 + travel_time / 120 s)`. Robots holding items get a stow job first. Idle robots return to their dock. Failed jobs cool down for 60 s.
 
+**Batteries.** Each robot drains its battery while moving or working (100% over its assumed runtime) and at a tenth of that rate while standing; it charges while waiting at its own dock. Policy: an idle robot below 30% goes to charge until 95%; a charging robot above 60% counts as free for jobs; a robot below 10% drops its job and goes to charge (logged as a low-battery stop). A robot without a dock eventually runs flat and stops.
+
+**Preemption.** After the normal assignment, an urgent job nobody idle took (a resident's drink request, priority 3) may interrupt the cheapest suitable robot: one running a lower-priority auto job (including stowing or charging above 30%) with a free hand, chosen by travel time plus a quarter of the work in progress it would throw away. The interrupted job is not stored: its need persists, so the allocator offers it again later, and items in hand are stowed. A switch in the Home panel (and `SimOptions.preempt`) turns this off; the benchmark compares both.
+
 **Motion.** Prioritized cooperative A* in space-time (Silver 2005). Each robot reserves the cells it occupies over time, both cells during a move, and parks at its goal indefinitely. Planners route around reservations, so robots never share a cell or swap. Goals parked on by others are pruned before searching. When blocked, a robot asks idle robots on its path to step aside; after 2 minutes blocked the job fails.
 
 **Interruption.** A user command either replaces the queue (the robot stops at the next cell boundary, cancels the current job and releases its claims) or is appended. Items in hand stay in hand and are stowed later.
@@ -48,7 +52,7 @@ This is the seam for future backends: a physics rollout or a real robot can impl
 
 ## Performance
 
-One simulated day with three robots runs in about 0.5 s in Node. The fleet planner runs 9 fleets × 3 days in a Web Worker.
+One simulated day with three robots runs in about 0.6 s in Node. The fleet planner runs 12 fleets × 3 days in a Web Worker and ranks them by the cheapest fleet that meets the comfort and on-time targets.
 
 ## Extension points
 

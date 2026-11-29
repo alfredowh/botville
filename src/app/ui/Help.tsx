@@ -14,7 +14,7 @@ export function Help() {
         <p>
           Design a home, deploy a robot fleet into it, and supervise the robots at the level of{" "}
           <i>jobs</i>, not motor control. Each robot type has real limits: reach, payload, number of
-          arms, speed.
+          arms, speed, how much slower than a person it works, and a battery it charges at its dock.
         </p>
         <ol className="steps">
           <li>
@@ -32,7 +32,8 @@ export function Help() {
           </li>
           <li>
             <b>Plan.</b> The <b>Fleet planner</b> simulates whole days for different fleets on your
-            layout.
+            layout and recommends the cheapest one that keeps the home tidy and serves drinks on
+            time.
           </li>
         </ol>
         <p className="small muted">

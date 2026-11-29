@@ -1,5 +1,5 @@
 import { clock } from "../../core/needs";
-import type { RobotState } from "../../core/sim";
+import { LOW_BATTERY, RESUME_BATTERY, type RobotState } from "../../core/sim";
 import { SPEEDS, store, useStore } from "../store";
 import { hhmm, ITEM_LABEL, NEED_LABEL, robotStatus } from "./describe";
 
@@ -69,6 +69,23 @@ export function TopBar() {
   );
 }
 
+function BatteryRow({ r }: { r: RobotState }) {
+  const level = r.battery < LOW_BATTERY ? "low" : r.battery < RESUME_BATTERY ? "mid" : "high";
+  return (
+    <div className="battery-row small">
+      <span
+        className={`battery ${level}`}
+        title={`Battery: ${Math.round(r.spec.batteryMin)} min of work when full, ${Math.round(r.spec.chargeMin)} min to charge (assumed)`}
+      >
+        <span style={{ width: `${Math.round(r.battery)}%` }} />
+      </span>
+      <span>{Math.round(r.battery)}%</span>
+      {r.charging && <span className="muted">charging</span>}
+      {!r.dockId && <span className="warn">No dock: add one in Build mode</span>}
+    </div>
+  );
+}
+
 function RobotCard({ r, selected }: { r: RobotState; selected: boolean }) {
   const { sim, ui } = useStore();
   const progress =
@@ -105,7 +122,8 @@ function RobotCard({ r, selected }: { r: RobotState; selected: boolean }) {
           <span>Auto</span>
         </label>
       </div>
-      <div className={`status ${r.phase}`}>{robotStatus(sim, r)}</div>
+      <div className={`status ${r.flat ? "blocked" : r.phase}`}>{robotStatus(sim, r)}</div>
+      <BatteryRow r={r} />
       {progress !== null && (
         <div className="progress">
           <span style={{ width: `${Math.round(Math.max(0, Math.min(1, progress)) * 100)}%` }} />
@@ -148,6 +166,7 @@ function RobotCard({ r, selected }: { r: RobotState; selected: boolean }) {
         <span>{r.stats.tasksDone} done</span>
         {r.stats.tasksFailed > 0 && <span>{r.stats.tasksFailed} failed</span>}
         {r.stats.retries > 0 && <span>{r.stats.retries} retries</span>}
+        {r.stats.lowBattery > 0 && <span>{r.stats.lowBattery} low-battery stops</span>}
         {ui.mode === "build" && (
           <button
             type="button"
@@ -241,11 +260,26 @@ export function HomePanel() {
       </div>
       <div className="row small muted kpis">
         <span>
-          Drinks served {m.requestsServed}/{m.requests}
+          Drinks on time {m.requestsServed}/{m.requests}
         </span>
         <span>Jobs done {m.tasksDone}</span>
         {m.tasksFailed > 0 && <span>Failed {m.tasksFailed}</span>}
+        {m.preemptions > 0 && <span>Interrupted {m.preemptions}</span>}
       </div>
+      <label
+        className="switch small"
+        title="When a resident asks for a drink and no robot is free, a robot may drop a lower-priority job (it is picked up again later)"
+      >
+        <input
+          type="checkbox"
+          checked={sim.preempt}
+          onChange={(e) => {
+            sim.preempt = e.target.checked;
+            store.notify();
+          }}
+        />
+        <span>Urgent requests can interrupt other jobs</span>
+      </label>
       <h4>Activity</h4>
       <ul className="log">
         {events.map((e, i) => (

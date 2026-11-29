@@ -5,7 +5,7 @@ import { distanceField, planPath, Reservations, STEP, type TimedCell } from "./p
 import { Rng } from "./rng";
 import { ROBOT_SPECS } from "./robots";
 import { freshLayout } from "./scenario";
-import { SKILLS, type Skill, skillDuration, skillsFor, staticBlocker } from "./skills";
+import { freeHands, SKILLS, type Skill, skillDuration, skillsFor, staticBlocker } from "./skills";
 import { compositeTasksFor, type Step, TASKS, type TaskInstance, taskBlocker } from "./tasks";
 import type { Cell, Item, Layout, LogEvent, RobotSpec, Rot, WorldObject } from "./types";
 
@@ -19,6 +19,12 @@ export interface RobotStats {
   tasksDone: number;
   tasksFailed: number;
   retries: number;
+  /** seconds spent charging at the dock */
+  charging: number;
+  /** jobs dropped because the battery ran low */
+  lowBattery: number;
+  /** seconds charging below RESUME_BATTERY, i.e. not available for jobs */
+  unavailable: number;
 }
 
 export interface RobotState {
@@ -32,6 +38,12 @@ export interface RobotState {
   queue: TaskInstance[];
   step: Step | null;
   phase: "idle" | "moving" | "working" | "blocked";
+  /** 0..100 % */
+  battery: number;
+  /** charging at its dock this tick */
+  charging: boolean;
+  /** battery ran empty away from a dock: the robot cannot move any more */
+  flat: boolean;
   /** step index at which current work ends; -1 = not working */
   workEnd: number;
   workTotal: number;
@@ -57,6 +69,12 @@ export interface Metrics {
   serveTimes: number[];
   tasksDone: number;
   tasksFailed: number;
+  /** auto jobs interrupted for an urgent request */
+  preemptions: number;
+  /** jobs dropped because a battery ran low */
+  lowBatteryAborts: number;
+  /** robots whose battery ran empty away from a dock */
+  ranFlat: number;
   series: Sample[];
 }
 
@@ -72,13 +90,23 @@ export interface SimOptions {
   seed?: number;
   fleet?: string[];
   autonomy?: boolean;
+  /** urgent requests may interrupt lower-priority auto jobs (default true) */
+  preempt?: boolean;
+  /** robot specs by id that extend or override ROBOT_SPECS (reference person, sensitivity runs) */
+  specs?: Record<string, RobotSpec>;
 }
 
-const BACKGROUND = new Set(["dock", "stow"]);
+const BACKGROUND = new Set(["dock", "stow", "charge"]);
 const MAX_LOG = 400;
 const RETRY_LIMIT = 3;
 const BLOCKED_LIMIT = 120; // retries, one per second
 const FAIL_COOLDOWN = 60; // seconds before the allocator retries a job that just failed
+/** Battery policy (percent). */
+export const LOW_BATTERY = 30; // an idle robot below this goes to charge
+export const CRITICAL_BATTERY = 10; // a working robot below this drops its job to charge
+export const RESUME_BATTERY = 60; // a charging robot above this may leave for a job
+const IDLE_DRAIN = 0.1; // standby drain as a fraction of the active drain
+const URGENT_PRIORITY = 3; // jobs at or above this priority may preempt others
 
 const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y;
 
@@ -104,8 +132,13 @@ export class Simulation {
     serveTimes: [],
     tasksDone: 0,
     tasksFailed: 0,
+    preemptions: 0,
+    lowBatteryAborts: 0,
+    ranFlat: 0,
     series: [],
   };
+  /** urgent requests may interrupt lower-priority auto jobs */
+  preempt: boolean;
   nextRequestAt = Number.POSITIVE_INFINITY;
   /** bumped on layout or fleet changes so the UI can rebuild */
   revision = 0;
@@ -113,8 +146,11 @@ export class Simulation {
   private objCounter = 0;
   private robotCounter = 0;
   private failedUntil = new Map<string, number>();
+  private extraSpecs: Record<string, RobotSpec>;
 
   constructor(layout: Layout, opts: SimOptions = {}) {
+    this.preempt = opts.preempt ?? true;
+    this.extraSpecs = opts.specs ?? {};
     this.layout = structuredClone(layout);
     this.grid = new Grid(this.layout);
     this.res = new Reservations(this.layout.width);
@@ -225,9 +261,19 @@ export class Simulation {
     });
   }
 
+  /** Free for a new job: nothing to do, docking, or charging with enough battery to leave. */
   isIdle(r: RobotState): boolean {
+    if (r.flat) return false;
     const t = r.queue[0];
-    return !t || (t.source === "auto" && t.def === "dock");
+    if (!t) return true;
+    if (t.source !== "auto") return false;
+    return t.def === "dock" || (t.def === "charge" && r.battery >= RESUME_BATTERY);
+  }
+
+  /** Standing on (or next to) its own dock. */
+  atDock(r: RobotState): boolean {
+    const dock = r.dockId ? this.obj(r.dockId) : undefined;
+    return !!dock && this.grid.accessCells(dock).some((c) => same(c, r.cell));
   }
 
   log(e: Omit<LogEvent, "t">): void {
@@ -247,6 +293,7 @@ export class Simulation {
     if (this.tick % 4 === 0) this.allocate();
     for (const r of this.robots) {
       this.runRobot(r);
+      this.energy(r);
       if (r.phase === "blocked") r.stats.blocked += STEP;
       if (r.queue.length > 0 && !BACKGROUND.has(r.queue[0]?.def ?? "")) r.stats.busy += STEP;
       else r.stats.idle += STEP;
@@ -265,8 +312,37 @@ export class Simulation {
     this.metrics.series.push({ t: this.time, comfort: c.score, parts: c.parts });
   }
 
+  /** Drain the battery while active, charge it while waiting at the dock. */
+  private energy(r: RobotState): void {
+    const s = r.spec;
+    const front = r.queue[0]?.def;
+    const waiting = !front || front === "dock" || front === "charge";
+    r.charging = waiting && r.path === null && r.battery < 100 && this.atDock(r);
+    if (r.charging) {
+      r.battery = Math.min(100, r.battery + (100 / (s.chargeMin * 60)) * STEP);
+      r.stats.charging += STEP;
+      if (r.battery < RESUME_BATTERY) r.stats.unavailable += STEP;
+      if (r.flat && r.battery >= LOW_BATTERY) r.flat = false;
+      return;
+    }
+    if (r.flat) return;
+    const active = r.phase === "moving" || r.phase === "working";
+    r.battery -= (100 / (s.batteryMin * 60)) * (active ? 1 : IDLE_DRAIN) * STEP;
+    if (r.battery <= 0) {
+      r.battery = 0;
+      r.flat = true;
+      this.metrics.ranFlat++;
+      this.clearQueue(r, true);
+      this.log({ kind: "event", robot: r.id, msg: `${r.label}: battery empty, stopped` });
+    }
+  }
+
   private runRobot(r: RobotState): void {
     this.advanceMotion(r);
+    if (r.flat) {
+      r.phase = "idle";
+      return;
+    }
     for (let guard = 0; guard < 8; guard++) {
       if (!r.step) {
         const task = r.queue[0];
@@ -489,10 +565,17 @@ export class Simulation {
   // ---------------------------------------------------------------- allocation
 
   private allocate(): void {
+    this.batteryCheck();
     const idle = this.robots.filter((r) => r.autonomy && this.isIdle(r));
-    if (idle.length === 0) return;
+    if (idle.length === 0 && !this.preempt) return;
     const free: RobotState[] = [];
     for (const r of idle) {
+      if (r.battery < LOW_BATTERY && r.queue[0]?.def !== "charge") {
+        if (r.dockId) {
+          this.assign(r, this.makeTask("charge", r.dockId, "auto"));
+          continue;
+        }
+      }
       if (r.holding.length > 0) {
         if ((this.failedUntil.get(`stow:${r.id}`) ?? 0) <= this.time)
           this.assign(r, this.makeTask("stow", r.id, "auto"));
@@ -529,12 +612,69 @@ export class Simulation {
       taken.add(p.r.id);
       this.assign(p.r, this.makeTask(p.def, p.target, "auto"));
     }
+    if (this.preempt) this.preemptFor(cands.filter((c) => !this.claims.has(c.key)));
     for (const r of free) {
       if (taken.has(r.id) || r.queue.length > 0) continue;
       this.ensureDock(r);
       const dock = r.dockId ? this.obj(r.dockId) : undefined;
       if (dock && !this.grid.accessCells(dock).some((c) => same(c, r.cell)))
         r.queue.push(this.makeTask("dock", dock.id, "auto"));
+    }
+  }
+
+  /** A robot whose battery is critical drops what it is doing and goes to charge. */
+  private batteryCheck(): void {
+    for (const r of this.robots) {
+      if (r.flat || r.battery >= CRITICAL_BATTERY || !r.dockId) continue;
+      const front = r.queue[0];
+      if (front?.def === "charge") continue;
+      if (front && !BACKGROUND.has(front.def)) {
+        r.stats.lowBattery++;
+        this.metrics.lowBatteryAborts++;
+        this.log({
+          kind: "task_fail",
+          robot: r.id,
+          msg: `${front.label}: battery low, going to charge`,
+        });
+        if (front.key) this.failedUntil.set(front.key, this.time + FAIL_COOLDOWN);
+      }
+      this.clearQueue(r, false);
+      r.queue.push(this.makeTask("charge", r.dockId, "auto"));
+    }
+  }
+
+  /** Urgent jobs nobody idle could take may interrupt a lower-priority auto job. The
+   * interrupted job is not lost: its need persists and the allocator offers it again. */
+  private preemptFor(cands: ReturnType<typeof candidates>): void {
+    for (const c of cands) {
+      const def = TASKS[c.def];
+      if (!def || def.priority < URGENT_PRIORITY || this.claims.has(c.key)) continue;
+      const o = this.obj(c.target);
+      if (!o) continue;
+      const cells = this.grid.accessCells(o);
+      let best: RobotState | undefined;
+      let bestCost = Number.POSITIVE_INFINITY;
+      for (const r of this.robots) {
+        const t = r.queue[0];
+        if (!r.autonomy || r.flat || r.battery < LOW_BATTERY || !t || t.source !== "auto") continue;
+        // any auto job below the urgent one, including stowing and charging (battery >= LOW)
+        if ((TASKS[t.def]?.priority ?? 0) >= def.priority) continue;
+        if (freeHands(r) <= 0 || taskBlocker(r.spec, def)) continue;
+        const d = this.minDist(distanceField(this.grid, r.cell), cells);
+        if (d < 0) continue;
+        // travel time plus a share of the work in progress that would be thrown away
+        const lost = r.workEnd >= 0 ? (this.tick - (r.workEnd - r.workTotal)) * STEP : 0;
+        const cost = d / r.spec.speed + 0.25 * lost;
+        if (cost < bestCost) {
+          best = r;
+          bestCost = cost;
+        }
+      }
+      if (!best) continue;
+      const urgent = this.makeTask(c.def, c.target, "auto");
+      this.metrics.preemptions++;
+      this.cancelTask(best.id, 0, `Interrupted for "${urgent.label}"`);
+      this.assign(best, urgent);
     }
   }
 
@@ -677,6 +817,7 @@ export class Simulation {
     const r = this.robot(robotId);
     const d = TASKS[def];
     if (!r || !d) return "Unknown robot or task";
+    if (r.flat) return "Battery empty";
     const blocker =
       def === "skill" ? staticBlocker(r.spec, SKILLS[arg ?? ""] as Skill) : taskBlocker(r.spec, d);
     if (blocker) return blocker;
@@ -708,7 +849,7 @@ export class Simulation {
   // ---------------------------------------------------------------- fleet
 
   addRobot(specId: string): RobotState | string {
-    const spec = ROBOT_SPECS[specId];
+    const spec = this.extraSpecs[specId] ?? ROBOT_SPECS[specId];
     if (!spec) return `Unknown robot type ${specId}`;
     const id = `${specId}-${++this.robotCounter}`;
     const r: RobotState = {
@@ -727,9 +868,23 @@ export class Simulation {
       attempts: 0,
       retryAt: 0,
       blockedCount: 0,
+      battery: 100,
+      charging: false,
+      flat: false,
       autonomy: true,
       dockId: null,
-      stats: { busy: 0, idle: 0, blocked: 0, cells: 0, tasksDone: 0, tasksFailed: 0, retries: 0 },
+      stats: {
+        busy: 0,
+        idle: 0,
+        blocked: 0,
+        cells: 0,
+        tasksDone: 0,
+        tasksFailed: 0,
+        retries: 0,
+        charging: 0,
+        lowBattery: 0,
+        unavailable: 0,
+      },
     };
     this.ensureDockFor(r);
     const start = this.spawnCell(r);

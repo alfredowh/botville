@@ -2,7 +2,7 @@ import { Html } from "@react-three/drei";
 import { type ThreeEvent, useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group } from "three";
-import { type RobotState, robotPose } from "../../core/sim";
+import { LOW_BATTERY, type RobotState, robotPose } from "../../core/sim";
 import type { ItemKind } from "../../core/types";
 import { store } from "../store";
 
@@ -177,6 +177,11 @@ export function RobotMesh({
           </span>
         )}
         {r.phase === "blocked" && <span className="warn">waiting</span>}
+        {r.flat && <span className="warn">battery empty</span>}
+        {!r.flat && r.charging && <span className="muted">⚡{Math.round(r.battery)}%</span>}
+        {!r.flat && !r.charging && r.battery < LOW_BATTERY && (
+          <span className="warn">{Math.round(r.battery)}%</span>
+        )}
       </Html>
     </group>
   );

@@ -925,3 +925,67 @@ h4 {
     right: 12px;
   }
 }
+
+.battery-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.battery {
+  position: relative;
+  display: inline-block;
+  width: 30px;
+  height: 11px;
+  border: 1.5px solid var(--muted);
+  border-radius: 3px;
+  padding: 1px;
+}
+
+.battery::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  top: 3px;
+  width: 2px;
+  height: 3px;
+  background: var(--muted);
+  border-radius: 0 1px 1px 0;
+}
+
+.battery span {
+  display: block;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--good);
+}
+
+.battery.mid span {
+  background: var(--ok);
+}
+
+.battery.low span {
+  background: var(--bad);
+}
+
+.battery-row .warn {
+  color: var(--bad);
+}
+
+.robot-tag .muted {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.tag.good {
+  background: var(--good);
+  color: #fff;
+}
+
+.pick {
+  margin: 4px 0 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(51, 182, 121, 0.12);
+}

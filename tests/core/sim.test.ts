@@ -62,8 +62,8 @@ describe("embodiment feasibility", () => {
 
 describe("simulation", () => {
   it("is deterministic for a given seed", () => {
-    const a = runDay(layout, ["rover", "humanoid", "sweeper"], 7, 4 * 3600);
-    const b = runDay(layout, ["rover", "humanoid", "sweeper"], 7, 4 * 3600);
+    const a = runDay(layout, ["rover", "humanoid", "sweeper"], 7, { seconds: 4 * 3600 });
+    const b = runDay(layout, ["rover", "humanoid", "sweeper"], 7, { seconds: 4 * 3600 });
     expect({ ...a, runtimeMs: 0 }).toEqual({ ...b, runtimeMs: 0 });
   });
 

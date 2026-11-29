@@ -56,6 +56,10 @@ export interface TaskDef {
 }
 
 const DONE = { done: true } as const;
+/** seconds a person needs to vacuum one cell (0.36 m2, about 0.06 m2/s; docs/assumptions.md) */
+export const VACUUM_SEC_PER_CELL = 6;
+/** charge until this battery level, then the robot is free again */
+export const CHARGE_TO = 95;
 const S = (skill: string, obj: WorldObject): Step => ({ kind: "skill", skill, objectId: obj.id });
 const has = (t: TaskInstance, id: string) => t.completed.includes(id);
 const st = (o: WorldObject, k: string) => Number(o.state[k] ?? 0);
@@ -280,7 +284,7 @@ const DEFS: TaskDef[] = [
     skills: [],
     capabilities: ["vacuum"],
     next: (c) => {
-      const { sim, task } = c;
+      const { sim, task, robot } = c;
       if (!task.waypoints) task.waypoints = sim.vacuumWaypoints(task.target);
       const wps = task.waypoints;
       const i = task.completed.length;
@@ -292,7 +296,7 @@ const DEFS: TaskDef[] = [
         kind: "work",
         id: "vacuum",
         goals: [wps[i] as Cell],
-        seconds: (area * 5) / wps.length,
+        seconds: (area * VACUUM_SEC_PER_CELL * robot.spec.workFactor) / wps.length,
         label: "Vacuuming",
         effect: (s) => s.scaleDirt(task.target, (remaining - 1) / remaining),
       };
@@ -321,6 +325,31 @@ const DEFS: TaskDef[] = [
       const dock = c.sim.obj(c.task.target);
       if (!dock) return { fail: "Dock is gone" };
       return { kind: "goto", goals: c.sim.grid.accessCells(dock), label: "Docking" };
+    },
+  },
+  {
+    id: "charge",
+    label: () => "Charging",
+    need: "dock",
+    priority: 0,
+    skills: [],
+    next: (c) => {
+      const { sim, robot } = c;
+      if (robot.battery >= CHARGE_TO) return DONE;
+      const dock = robot.dockId ? sim.obj(robot.dockId) : undefined;
+      if (!dock) return { fail: "No dock to charge at" };
+      const cells = sim.grid.accessCells(dock);
+      if (!cells.some((g) => g.x === robot.cell.x && g.y === robot.cell.y))
+        return { kind: "goto", goals: cells, label: "Going to charge" };
+      // charging itself happens in Simulation.step() while the robot waits at its dock
+      return {
+        kind: "work",
+        id: "charge",
+        goals: cells,
+        seconds: 30,
+        label: "Charging",
+        effect: () => {},
+      };
     },
   },
   {
