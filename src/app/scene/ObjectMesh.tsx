@@ -4,11 +4,12 @@ import type { ReactNode } from "react";
 import { CATALOG } from "../../core/catalog";
 import { footprintSize } from "../../core/grid";
 import { REQUEST_DEADLINE } from "../../core/needs";
+import { CELL_M, SLOT_INSET_M, slotCounts } from "../../core/slots";
 import type { WorldObject } from "../../core/types";
 
-/** Vertical scale (units per metre). Heights are compressed relative to the 0.6 m grid so tall
- * furniture does not hide the rooms, a common stylisation in top-down life sims. */
-export const M = 1.3;
+/** Vertical scale (scene units per metre). One grid cell (0.6 m) is one unit, so true scale is
+ * 1 / 0.6: furniture and the measured G1 are drawn at their real proportions. */
+export const M = 1 / CELL_M;
 
 type V3 = [number, number, number];
 
@@ -65,28 +66,33 @@ function Light({ on, p }: { on: boolean; p: V3 }) {
   );
 }
 
-function Dishes({ n, y, w }: { n: number; y: number; w: number }) {
+/** Dirty dishes stacked on the table's four places (one per seat). Drawn unrotated, in the
+ * table's centred frame, because places are defined in grid space. */
+function TableDishes({ o, y, w, d }: { o: WorldObject; y: number; w: number; d: number }) {
+  const inset = SLOT_INSET_M / CELL_M;
+  const at: [number, number][] = [
+    [0, d / 2 - inset],
+    [0, -(d / 2 - inset)],
+    [-(w / 2 - inset), 0],
+    [w / 2 - inset, 0],
+  ];
   const out: ReactNode[] = [];
-  for (let i = 0; i < Math.min(n, 12); i++) {
-    const col = i % 4;
-    const row = Math.floor(i / 4);
-    out.push(
-      <Cyl
-        key={i}
-        p={[(col - 1.5) * (w / 4.5), y + 0.03, (row - 1) * 0.35]}
-        r={0.14}
-        h={0.05}
-        c="#f4f1ea"
-      />,
-      <Cyl
-        key={`f${i}`}
-        p={[(col - 1.5) * (w / 4.5), y + 0.06, (row - 1) * 0.35]}
-        r={0.07}
-        h={0.02}
-        c="#b0773c"
-      />,
-    );
-  }
+  slotCounts(o).forEach((n, k) => {
+    const [x, z] = at[k] ?? [0, 0];
+    for (let i = 0; i < Math.min(n, 4); i++) {
+      out.push(
+        <Cyl
+          key={`${k}-${i}`}
+          p={[x, y + 0.04 + i * 0.07, z]}
+          r={0.14}
+          rt={0.17}
+          h={0.07}
+          c="#f4f1ea"
+        />,
+        <Cyl key={`${k}-${i}f`} p={[x, y + 0.08 + i * 0.07, z]} r={0.08} h={0.01} c="#b0773c" />,
+      );
+    }
+  });
   return <>{out}</>;
 }
 
@@ -184,7 +190,6 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
           {legs.map((p) => (
             <B key={p.join()} p={p} s={[0.1, H, 0.1]} c="#7a5c3d" />
           ))}
-          <Dishes n={num(o, "dirty")} y={H} w={W} />
         </>
       );
     }
@@ -373,6 +378,7 @@ export function ObjectMesh(props: {
       <group rotation={[0, (o.rot * Math.PI) / 2, 0]} onClick={props.onClick}>
         {inner}
       </group>
+      {o.type === "table" && <TableDishes o={o} y={H} w={w} d={d} />}
       {props.highlight && (
         <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[w, d]} />

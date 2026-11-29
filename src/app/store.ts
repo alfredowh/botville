@@ -29,6 +29,8 @@ export interface UiState {
   planner: boolean;
   help: boolean;
   info: InfoTarget | null;
+  /** camera request: centre on this grid point (n changes on every request) */
+  focus: { x: number; y: number; zoom: number; n: number; azimuth?: number } | null;
   toast: string | null;
 }
 
@@ -53,6 +55,12 @@ function loadSave(): Save | null {
   }
 }
 
+/** `?seed=4` replays the same day (requests, failures) every time. */
+function urlSeed(): number | null {
+  const v = Number(new URLSearchParams(window.location.search).get("seed"));
+  return Number.isInteger(v) && v > 0 ? v : null;
+}
+
 function helpSeen(): boolean {
   try {
     return localStorage.getItem(HELP_KEY) === "1";
@@ -75,6 +83,7 @@ class Store {
     planner: false,
     help: !helpSeen(),
     info: null,
+    focus: null,
     toast: null,
   };
   private version = 0;
@@ -92,7 +101,11 @@ class Store {
   }
 
   private makeSim(layout: Layout, fleet: string[]): Simulation {
-    return new Simulation(layout, { seed: Date.now() % 100000, fleet, autonomy: true });
+    return new Simulation(layout, {
+      seed: urlSeed() ?? Date.now() % 100000,
+      fleet,
+      autonomy: true,
+    });
   }
 
   subscribe = (fn: () => void) => {
@@ -167,6 +180,14 @@ class Store {
       placing: null,
       buildSelected: null,
     });
+  }
+
+  /** Centre the camera on a robot and zoom in. */
+  focusRobot(id: string, azimuth?: number): void {
+    const r = this.sim.robot(id);
+    if (!r) return;
+    const n = (this.ui.focus?.n ?? 0) + 1;
+    this.set({ focus: { x: r.cell.x + 0.5, y: r.cell.y + 0.5, zoom: 95, n, azimuth } });
   }
 
   /** Select the next (or previous) robot, as Tab does. */

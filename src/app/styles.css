@@ -1175,6 +1175,36 @@ h4 {
   min-width: 0;
 }
 
+.help-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(226, 92, 75, 0.12);
+  font-size: 12px;
+}
+
+.help-ask span {
+  flex: 1;
+  min-width: 180px;
+}
+
+.measured {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.measured h3 {
+  margin: 0 0 4px;
+}
+
+.measured p {
+  margin: 4px 0;
+}
+
 /* phones and narrow windows */
 @media (max-width: 760px) {
   .hud-brand b,

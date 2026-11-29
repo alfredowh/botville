@@ -35,7 +35,7 @@ export function InfoButton({ onClick, label }: { onClick: () => void; label: str
 /** Round robot portrait; the ring around it is the battery. */
 function Portrait({ r, selected }: { r: RobotState; selected: boolean }) {
   const pct = Math.floor(r.battery);
-  const alert = r.flat || r.phase === "blocked" || !r.dockId;
+  const alert = r.flat || r.phase === "blocked" || !r.dockId || !!r.help;
   return (
     <button
       type="button"
@@ -43,8 +43,10 @@ function Portrait({ r, selected }: { r: RobotState; selected: boolean }) {
       style={{
         background: `conic-gradient(${batteryColor(r.battery)} ${pct}%, rgba(20,30,40,0.12) 0)`,
       }}
-      onClick={() => store.set({ selectedRobot: r.id, menu: null })}
-      title={`${r.label}: ${robotStatus(store.sim, r)} · battery ${pct}%`}
+      onClick={() =>
+        selected ? store.focusRobot(r.id) : store.set({ selectedRobot: r.id, menu: null })
+      }
+      title={`${r.label}: ${robotStatus(store.sim, r)} · battery ${pct}%${selected ? " · click to zoom to it" : ""}`}
       aria-label={r.label}
       aria-pressed={selected}
     >
@@ -56,7 +58,7 @@ function Portrait({ r, selected }: { r: RobotState; selected: boolean }) {
           <IconBolt size={10} />
         </span>
       )}
-      {alert && <span className="badge alert">!</span>}
+      {alert && <span className="badge alert">{r.help ? "?" : "!"}</span>}
       {!r.autonomy && <span className="badge manual">M</span>}
     </button>
   );
@@ -126,7 +128,34 @@ function RobotDetail({ r }: { r: RobotState }) {
           <span>Auto</span>
         </label>
       </div>
-      <div className={`status-line ${r.flat || r.phase === "blocked" ? "bad" : ""}`}>
+      {r.help && (
+        <div className="help-ask" role="alert">
+          <span>
+            <b>{r.label} needs help.</b> {r.help.reason}
+          </span>
+          <button
+            type="button"
+            className="btn small primary"
+            onClick={() => {
+              sim.answerHelp(r.id, "retry");
+              store.notify();
+            }}
+          >
+            Try again
+          </button>
+          <button
+            type="button"
+            className="btn small"
+            onClick={() => {
+              sim.answerHelp(r.id, "skip");
+              store.notify();
+            }}
+          >
+            Skip job
+          </button>
+        </div>
+      )}
+      <div className={`status-line ${r.flat || r.phase === "blocked" || r.help ? "bad" : ""}`}>
         {robotStatus(sim, r)}
         {r.holding.length > 0 && (
           <span className="holding">

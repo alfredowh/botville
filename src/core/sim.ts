@@ -1,11 +1,21 @@
-import { CATALOG } from "./catalog";
+import { CATALOG, ITEM_WEIGHT } from "./catalog";
 import { footprintCells, Grid } from "./grid";
+import {
+  type Bin,
+  contextFor,
+  drawOutcome,
+  modelFor,
+  type Outcome,
+  outcomeReason,
+  standPose,
+} from "./measured";
 import { candidates, comfort, REQUEST_DEADLINE, scheduleNextRequest, updateNeeds } from "./needs";
 import { distanceField, planPath, Reservations, STEP, type TimedCell } from "./pathfinding";
 import { Rng } from "./rng";
 import { ROBOT_SPECS } from "./robots";
 import { freshLayout } from "./scenario";
 import { freeHands, SKILLS, type Skill, skillDuration, skillsFor, staticBlocker } from "./skills";
+import { takeFromSlot } from "./slots";
 import { compositeTasksFor, type Step, TASKS, type TaskInstance, taskBlocker } from "./tasks";
 import type { Cell, Item, Layout, LogEvent, RobotSpec, Rot, WorldObject } from "./types";
 
@@ -44,6 +54,11 @@ export interface RobotState {
   charging: boolean;
   /** battery ran empty away from a dock: the robot cannot move any more */
   flat: boolean;
+  /** the robot gave up on a measured skill and asks the user what to do */
+  help: { reason: string; since: number } | null;
+  /** the measured attempt in progress: its outcome is drawn when it starts, so the clip that
+   * plays matches what will happen */
+  attempt: MeasuredAttempt | null;
   /** step index at which current work ends; -1 = not working */
   workEnd: number;
   workTotal: number;
@@ -53,6 +68,17 @@ export interface RobotState {
   autonomy: boolean;
   dockId: string | null;
   stats: RobotStats;
+}
+
+export interface MeasuredAttempt {
+  skill: string;
+  outcome: Outcome;
+  bin: Bin;
+  slot?: number;
+  clip?: string;
+  /** tick the attempt started and how many ticks it lasts */
+  start: number;
+  ticks: number;
 }
 
 export interface Sample {
@@ -75,6 +101,10 @@ export interface Metrics {
   lowBatteryAborts: number;
   /** robots whose battery ran empty away from a dock */
   ranFlat: number;
+  /** a robot asked the user for help after repeated measured failures */
+  helpRequests: number;
+  /** help requests nobody answered in time (the robot skipped the job) */
+  helpTimeouts: number;
   series: Sample[];
 }
 
@@ -107,6 +137,8 @@ export const CRITICAL_BATTERY = 10; // a working robot below this drops its job 
 export const RESUME_BATTERY = 60; // a charging robot above this may leave for a job
 const IDLE_DRAIN = 0.1; // standby drain as a fraction of the active drain
 const URGENT_PRIORITY = 3; // jobs at or above this priority may preempt others
+/** seconds a robot waits for an answer to a help request before it skips the job */
+export const HELP_TIMEOUT = 300;
 
 const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y;
 
@@ -135,6 +167,8 @@ export class Simulation {
     preemptions: 0,
     lowBatteryAborts: 0,
     ranFlat: 0,
+    helpRequests: 0,
+    helpTimeouts: 0,
     series: [],
   };
   /** urgent requests may interrupt lower-priority auto jobs */
@@ -263,7 +297,7 @@ export class Simulation {
 
   /** Free for a new job: nothing to do, docking, or charging with enough battery to leave. */
   isIdle(r: RobotState): boolean {
-    if (r.flat) return false;
+    if (r.flat || r.help) return false;
     const t = r.queue[0];
     if (!t) return true;
     if (t.source !== "auto") return false;
@@ -343,6 +377,14 @@ export class Simulation {
       r.phase = "idle";
       return;
     }
+    if (r.help) {
+      r.phase = "idle";
+      if (this.time - r.help.since >= HELP_TIMEOUT) {
+        this.metrics.helpTimeouts++;
+        this.answerHelp(r.id, "skip", "No answer: skipped");
+      }
+      return;
+    }
     for (let guard = 0; guard < 8; guard++) {
       if (!r.step) {
         const task = r.queue[0];
@@ -393,7 +435,7 @@ export class Simulation {
     if (step.kind === "skill") {
       obj = this.obj(step.objectId);
       if (!obj) return { fail: "Object no longer exists" };
-      goals = this.grid.accessCells(obj);
+      goals = step.cells?.length ? step.cells : this.grid.accessCells(obj);
       if (goals.length === 0)
         return { fail: `No free spot next to the ${CATALOG[obj.type]?.label ?? obj.type}` };
     } else {
@@ -423,7 +465,30 @@ export class Simulation {
         const why = skill.pre(ctx);
         if (why) return { fail: why };
         seconds = skillDuration(r.spec, skill);
+        r.attempt = null;
+        const model = modelFor(r.spec);
+        const m = model && obj ? contextFor(model, skill.id, obj, r.cell) : null;
+        if (m) {
+          // measured skill: outcome and duration come from the rollouts for this situation
+          if (!m.bin || m.bin.ok === 0) return { fail: `${skill.label}: out of reach (measured)` };
+          const outcome = drawOutcome(m.bin, this.rng);
+          seconds = m.bin.seconds?.p50 ?? seconds;
+          r.attempt = {
+            skill: skill.id,
+            outcome,
+            bin: m.bin,
+            slot: m.slot,
+            clip: m.bin.clips[outcome] ?? m.bin.clips.ok,
+            start: this.tick,
+            ticks: Math.max(1, Math.round(seconds / STEP)),
+          };
+        }
         if (obj) this.face(r, obj);
+        if (m && obj && model) {
+          // measured clips face the furniture edge square on, as in the rollouts
+          const pose = standPose(obj, r.cell, model.spec.standoffM);
+          r.heading = Math.atan2(pose.fx, pose.fy);
+        }
       } else {
         seconds = step.kind === "work" ? step.seconds : 0;
       }
@@ -441,6 +506,9 @@ export class Simulation {
     if (skill && ctx) {
       const why = skill.pre(ctx);
       if (why) return { fail: why };
+      const att = r.attempt;
+      r.attempt = null;
+      if (att && att.skill === skill.id) return this.finishMeasured(r, skill, ctx, att);
       if (skill.manip && this.rng.next() > r.spec.successRate) {
         r.attempts++;
         r.stats.retries++;
@@ -454,6 +522,56 @@ export class Simulation {
       step.effect(this);
     }
     return "done";
+  }
+
+  /** End of a measured attempt: apply it, retry, or ask for help after repeated failures. */
+  private finishMeasured(
+    r: RobotState,
+    skill: Skill,
+    ctx: { sim: Simulation; robot: RobotState; obj: WorldObject },
+    att: MeasuredAttempt,
+  ): "running" | "done" {
+    if (att.outcome === "ok") {
+      if (skill.id === "pickDishes" && att.slot !== undefined) {
+        const n = takeFromSlot(ctx.obj, att.slot, Math.max(1, freeHands(r)));
+        for (let i = 0; i < n; i++)
+          r.holding.push({ kind: "dishDirty", weight: ITEM_WEIGHT.dishDirty });
+      } else skill.apply(ctx);
+      return "done";
+    }
+    r.attempts++;
+    r.stats.retries++;
+    const why = outcomeReason(skill.id, att.outcome, att.bin);
+    this.log({ kind: "skill_retry", robot: r.id, msg: `${skill.label}: ${why}, retrying` });
+    if (r.attempts >= RETRY_LIMIT) {
+      const label = CATALOG[ctx.obj.type]?.label.toLowerCase() ?? ctx.obj.type;
+      this.requestHelp(
+        r,
+        `${skill.label} at the ${label}: ${why} ${RETRY_LIMIT} times (measured ${att.bin.ok}/${att.bin.n} here)`,
+      );
+    }
+    return "running";
+  }
+
+  private requestHelp(r: RobotState, reason: string): void {
+    r.help = { reason, since: this.time };
+    r.phase = "idle";
+    this.metrics.helpRequests++;
+    this.log({ kind: "help", robot: r.id, msg: `${r.label} needs help: ${reason}` });
+  }
+
+  /** The user's answer to a help request: try again from scratch, or give up on the job. */
+  answerHelp(robotId: string, answer: "retry" | "skip", note?: string): void {
+    const r = this.robot(robotId);
+    if (!r?.help) return;
+    r.help = null;
+    r.attempts = 0;
+    r.workEnd = -1;
+    if (answer === "retry") {
+      this.log({ kind: "event", robot: r.id, msg: `${r.label}: trying again` });
+      return;
+    }
+    this.finishTask(r, false, note ?? "Skipped after asking for help");
   }
 
   private face(r: RobotState, o: WorldObject): void {
@@ -730,6 +848,7 @@ export class Simulation {
     const t = r.queue.shift();
     r.step = null;
     r.workEnd = -1;
+    r.attempt = null;
     if (!t) return;
     if (t.key && this.claims.get(t.key) === r.id) this.claims.delete(t.key);
     if (BACKGROUND.has(t.def) && ok) return;
@@ -748,6 +867,8 @@ export class Simulation {
   }
 
   private clearQueue(r: RobotState, logIt: boolean): void {
+    r.help = null;
+    r.attempt = null;
     for (const t of r.queue) {
       if (t.key && this.claims.get(t.key) === r.id) this.claims.delete(t.key);
       if (logIt && !BACKGROUND.has(t.def))
@@ -838,6 +959,8 @@ export class Simulation {
     if (index === 0) {
       r.step = null;
       r.workEnd = -1;
+      r.help = null;
+      r.attempt = null;
       this.stopMotion(r);
     }
   }
@@ -871,6 +994,8 @@ export class Simulation {
       battery: 100,
       charging: false,
       flat: false,
+      help: null,
+      attempt: null,
       autonomy: true,
       dockId: null,
       stats: {

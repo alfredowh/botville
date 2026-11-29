@@ -1,4 +1,5 @@
 import type { Simulation } from "./sim";
+import { addToSlots } from "./slots";
 import type { WorldObject } from "./types";
 
 /** Household dynamics: needs build up over the day, meals create dishes, residents ask
@@ -91,7 +92,7 @@ export function updateNeeds(sim: Simulation, t0: number, dt: number): void {
 
 function meal(sim: Simulation): void {
   const table = sim.objectsOfType("table")[0];
-  if (table) table.state.dirty = num(table, "dirty") + 4;
+  if (table) addToSlots(table, 4);
   if ("kitchen" in sim.roomDirt)
     sim.roomDirt.kitchen = Math.min(100, (sim.roomDirt.kitchen ?? 0) + 12);
   for (const bin of sim.objectsOfType("trashbin"))

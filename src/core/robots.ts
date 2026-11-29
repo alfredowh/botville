@@ -1,3 +1,4 @@
+import { MODELS } from "./measured";
 import type { RobotSpec } from "./types";
 
 /** Generic embodiment archetypes. Numbers are illustrative assumptions, not vendor specs;
@@ -35,6 +36,23 @@ export const ROBOT_SPECS: Record<string, RobotSpec> = {
     chargeMin: 90,
     price: 60000,
     color: "#7b8cde",
+  },
+  g1: {
+    id: "g1",
+    name: "G1",
+    tagline: "Unitree G1 humanoid. Picking and shelving measured in simulation; the rest assumed.",
+    speed: 1.0,
+    hands: 2,
+    payload: 3,
+    reach: MODELS.g1?.spec.maxShelfH ?? 0,
+    capabilities: ["manipulate", "bimanual"],
+    workFactor: 4,
+    successRate: 0.9,
+    batteryMin: 120,
+    chargeMin: 90,
+    price: 40000,
+    color: "#9aa4b1",
+    measured: "g1",
   },
   sweeper: {
     id: "sweeper",

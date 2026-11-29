@@ -96,7 +96,7 @@ export const Logo = () => (
 export function RobotGlyph({ type, size = 26 }: { type: string; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="#fff">
-      {type === "humanoid" ? (
+      {type === "humanoid" || type === "g1" ? (
         <>
           <circle cx="12" cy="5.5" r="3" />
           <rect x="8" y="9.5" width="8" height="7" rx="2" />

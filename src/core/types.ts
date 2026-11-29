@@ -49,6 +49,9 @@ export interface RobotSpec {
   chargeMin: number;
   /** ASSUMED purchase price in USD, for comparing fleets */
   price: number;
+  /** id of a measured skill model (src/data/<id>/skills.json); measured skills use it instead of
+   * the assumed success rate */
+  measured?: string;
   color: string;
 }
 
@@ -106,6 +109,7 @@ export interface LogEvent {
     | "request_expired"
     | "event"
     | "blocked"
+    | "help"
     | "build";
   robot?: string;
   msg: string;

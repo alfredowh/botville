@@ -84,6 +84,18 @@ const sweep = SPEED_SCALES.map((k) => {
   return { scale: k, slower: humanoidFactor * k, summaries, cheapest: best?.label ?? null };
 });
 
+// G1 comparison pairs: archetype humanoid vs measured G1 in the same fleet
+const G1_PAIRS = [
+  [
+    ["humanoid", "sweeper"],
+    ["g1", "sweeper"],
+  ],
+  [
+    ["rover", "humanoid", "sweeper"],
+    ["rover", "g1", "sweeper"],
+  ],
+];
+
 // 4. preemption ablation
 const ABLATION_FLEETS = [["humanoid"], ["humanoid", "sweeper"], ["rover", "humanoid", "sweeper"]];
 const ablation = ABLATION_FLEETS.map((fleet) => ({
@@ -160,6 +172,18 @@ const md = [
   `| _Cheapest fleet meeting both targets_ | | ${sweep.map((w) => w.cheapest ?? "none").join(" | ")} |`,
   "",
   `Average comfort; bold = cheapest fleet meeting both targets (comfort ≥ ${COMFORT_TARGET}, drinks on time ≥ ${ON_TIME_TARGET}%) at that speed.`,
+  "",
+  "## Measured G1 vs the assumed humanoid",
+  "",
+  "Same fleets with the archetype humanoid (every skill assumed) or the G1, whose table picking and shelving come from simulated rollouts (`src/data/g1/skills.json`); its other skills are assumed. Help requests: the G1 failed a measured skill three times and asked; unanswered requests are skipped after 5 minutes.",
+  "",
+  "| Fleet | Cost | Avg comfort | Drinks on time | Help requests per day | Jobs no robot can do |",
+  "| --- | --- | --- | --- | --- | --- |",
+  ...G1_PAIRS.flat().map((f) => {
+    const s = ranked.find((x) => x.label === fleetLabel(f));
+    if (!s) return `| ${fleetLabel(f)} | – | – | – | – | – |`;
+    return `| ${s.label} | ${formatUsd(s.cost)} | ${pm(s.avgComfort)} | ${pct(s.servedPct.mean)} | ${s.helpRequests.mean.toFixed(1)} | ${s.uncovered.map((u) => TASK_TITLES[u] ?? u).join(", ") || "none"} |`;
+  }),
   "",
   `## Urgent requests may interrupt other jobs: on vs off (${seeds.length} seeds)`,
   "",

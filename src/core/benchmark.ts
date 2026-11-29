@@ -57,6 +57,8 @@ export interface DayResult {
   ranFlat: number;
   /** jobs interrupted for urgent requests */
   preemptions: number;
+  /** times a robot asked for help after repeated measured failures */
+  helpRequests: number;
   /** assumed purchase price of the fleet, USD */
   cost: number;
   /** seconds robots spent waiting for a clear path, fleet total */
@@ -141,6 +143,7 @@ export function runDay(
     lowBatteryAborts: m.lowBatteryAborts,
     ranFlat: m.ranFlat,
     preemptions: m.preemptions,
+    helpRequests: m.helpRequests,
     cost: fleetCost(fleet),
     blockedSec: sim.robots.reduce((s, r) => s + r.stats.blocked, 0),
     uncovered: uncoveredTasks(fleet, opts.specs),
@@ -163,6 +166,7 @@ export interface FleetSummary {
   lowBatteryAborts: { mean: number; std: number };
   ranFlat: { mean: number; std: number };
   preemptions: { mean: number; std: number };
+  helpRequests: { mean: number; std: number };
   blockedSec: { mean: number; std: number };
   cost: number;
   uncovered: string[];
@@ -200,6 +204,7 @@ export function summarize(results: DayResult[]): FleetSummary {
     lowBatteryAborts: stat(results.map((r) => r.lowBatteryAborts)),
     ranFlat: stat(results.map((r) => r.ranFlat)),
     preemptions: stat(results.map((r) => r.preemptions)),
+    helpRequests: stat(results.map((r) => r.helpRequests)),
     blockedSec: stat(results.map((r) => r.blockedSec)),
     cost: first.cost,
     uncovered: first.uncovered,
@@ -255,4 +260,8 @@ export const BENCH_FLEETS: string[][] = [
   ["rover", "humanoid", "sweeper"],
   ["humanoid", "humanoid", "sweeper"],
   ["rover", "rover", "humanoid", "sweeper"],
+  ["g1"],
+  ["g1", "sweeper"],
+  ["rover", "g1", "sweeper"],
+  ["g1", "g1", "sweeper"],
 ];

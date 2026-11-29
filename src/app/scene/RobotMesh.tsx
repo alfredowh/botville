@@ -5,6 +5,7 @@ import type { Group } from "three";
 import { LOW_BATTERY, type RobotState, robotPose } from "../../core/sim";
 import type { ItemKind } from "../../core/types";
 import { store } from "../store";
+import { G1Body } from "./G1Mesh";
 
 const ITEM_COLOR: Record<ItemKind, string> = {
   dishDirty: "#e9e4d8",
@@ -98,7 +99,8 @@ export function RobotMesh({
     r.phase === "working" && r.workEnd >= 0
       ? 1 - (r.workEnd - store.sim.tick) / Math.max(1, r.workTotal)
       : null;
-  const statusY = r.spec.id === "humanoid" ? 3.3 : r.spec.id === "rover" ? 2.5 : 0.9;
+  const statusY =
+    r.spec.id === "humanoid" ? 3.3 : r.spec.id === "g1" ? 2.7 : r.spec.id === "rover" ? 2.5 : 0.9;
 
   return (
     <group ref={root} onClick={onClick}>
@@ -149,6 +151,12 @@ export function RobotMesh({
           </group>
           <Held r={r} y={1.05} spread={0.4} />
         </group>
+      )}
+      {r.spec.id === "g1" && (
+        <>
+          <G1Body r={r} />
+          {!r.attempt && <Held r={r} y={1.35} spread={0.4} />}
+        </>
       )}
       {r.spec.id === "sweeper" && (
         <group ref={body}>

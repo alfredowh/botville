@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { CATALOG, REACH_HEIGHT } from "../../core/catalog";
-import { skillsFor } from "../../core/skills";
+import { modelFor } from "../../core/measured";
+import { SKILLS, skillsFor } from "../../core/skills";
 import { compositeTasksFor, type TaskInstance } from "../../core/tasks";
+import type { RobotSpec } from "../../core/types";
 import { type InfoTarget, store, useStore } from "../store";
 import { hhmm, NEED_LABEL, objectStatus, objLabel, robotStatus } from "./describe";
 import { IconClose } from "./icons";
@@ -29,6 +31,37 @@ function Sparkline({ values }: { values: number[] }) {
   );
 }
 
+/** What was measured for this robot, per skill, with the method stated. */
+function MeasuredSkills({ spec }: { spec: RobotSpec }) {
+  const model = modelFor(spec);
+  if (!model) return null;
+  return (
+    <div className="measured">
+      <h3>Measured in simulation</h3>
+      <p className="small muted">{model.generatedBy.method}</p>
+      {Object.entries(model.skills).map(([id, ms]) => {
+        const reached = ms.bins.filter((b) => b.ok > 0);
+        const n = ms.bins.reduce((a, b) => a + b.n, 0);
+        const ok = ms.bins.reduce((a, b) => a + b.ok, 0);
+        return (
+          <p key={id} className="small">
+            <b>{SKILLS[id]?.label ?? id}</b> ({ms.item}): {ok}/{n} rollouts succeeded over{" "}
+            {ms.bins.length} situations;{" "}
+            {id === "putAwayDishes"
+              ? `highest shelf reached ${Math.max(0, ...reached.map((b) => b.shelfH ?? 0)).toFixed(2)} m`
+              : `reaches up to ${Math.max(0, ...reached.map((b) => b.forwardM)).toFixed(2)} m in front`}
+            .
+          </p>
+        );
+      })}
+      <p className="small muted">
+        Robot model: Unitree G1 (BSD-3, unitree_rl_gym). Skills not listed use the assumed success
+        rate.
+      </p>
+    </div>
+  );
+}
+
 function RobotInfo({ id }: { id: string }) {
   const { sim } = useStore();
   const r = sim.robot(id);
@@ -42,6 +75,7 @@ function RobotInfo({ id }: { id: string }) {
         {!r.dockId && <span className="warn"> · no dock: it can't charge</span>}
       </p>
       <SpecTable s={r.spec} />
+      <MeasuredSkills spec={r.spec} />
       <p className="small">
         Today: {st.tasksDone} jobs done
         {st.tasksFailed > 0 && `, ${st.tasksFailed} failed`}

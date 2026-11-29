@@ -7,6 +7,7 @@
       "!**/node_modules",
       "!**/lab",
       "!**/.venv",
+      "!**/public/g1/clips",
       "!**/docs/results/*.json"
     ]
   },

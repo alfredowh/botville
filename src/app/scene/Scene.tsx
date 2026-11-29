@@ -23,6 +23,31 @@ function CameraFit({ w, h }: { w: number; h: number }) {
   return null;
 }
 
+/** Moves the camera when the UI asks to focus on something (keeps the viewing angle). */
+function FocusDriver() {
+  const { ui } = useStore();
+  const { camera, controls } = useThree() as unknown as {
+    camera: import("three").OrthographicCamera;
+    controls: { target: Vector3; update: () => void } | null;
+  };
+  const f = ui.focus;
+  useEffect(() => {
+    if (!f || !controls) return;
+    const offset = camera.position.clone().sub(controls.target);
+    if (f.azimuth !== undefined) {
+      // view from another side, same elevation and distance
+      const flat = Math.hypot(offset.x, offset.z);
+      offset.set(Math.sin(f.azimuth) * flat, offset.y, Math.cos(f.azimuth) * flat);
+    }
+    controls.target.set(f.x, 0, f.y);
+    camera.position.copy(controls.target).add(offset);
+    camera.zoom = f.zoom;
+    camera.updateProjectionMatrix();
+    controls.update();
+  }, [f, camera, controls]);
+  return null;
+}
+
 function Driver() {
   const { camera, size } = useThree();
   useFrame(() => store.frame(performance.now()));
@@ -183,7 +208,9 @@ export function Scene() {
         near={-100}
         far={200}
       />
+      <FocusDriver />
       <MapControls
+        makeDefault
         target={[L.width / 2, 0, L.height / 2]}
         enableDamping
         maxPolarAngle={1.2}

@@ -77,6 +77,7 @@ export function objectStatus(sim: Simulation, o: WorldObject): string[] {
 }
 
 export function robotStatus(sim: Simulation, r: RobotState): string {
+  if (r.help) return "Waiting for your answer";
   if (r.flat)
     return r.charging
       ? `Battery empty, charging (${Math.floor(r.battery)}%)`

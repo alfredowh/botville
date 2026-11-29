@@ -96,7 +96,7 @@ export const CATALOG: Record<string, ObjectType> = {
     h: 0.75,
     access: "all",
     color: "#b08a5e",
-    initial: { dirty: 0 },
+    initial: { dirty: 0, s0: 0, s1: 0, s2: 0, s3: 0 },
   },
   trashbin: {
     type: "trashbin",

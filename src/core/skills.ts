@@ -1,5 +1,7 @@
 import { CATALOG, ITEM_WEIGHT, REACH_HEIGHT } from "./catalog";
+import { maxReachM, modelFor, reachableSlots } from "./measured";
 import type { RobotState, Simulation } from "./sim";
+import { addToSlots, takeAny } from "./slots";
 import type { Capability, ItemKind, RobotSpec, WorldObject } from "./types";
 
 /** A primitive skill is one affordance an object offers (one entry in its click menu).
@@ -59,6 +61,20 @@ function drop(r: RobotState, kind: ItemKind): number {
   return before - r.holding.length;
 }
 
+/** A measured robot can pick only dishes it actually reaches (from where it stands, or from
+ * any side when it is elsewhere). */
+function measuredPickBlocker(sim: Simulation, r: RobotState, o: WorldObject): string | null {
+  const model = modelFor(r.spec);
+  if (!model?.skills.pickDishes) return null;
+  const here = sim.grid.accessCells(o).some((c) => c.x === r.cell.x && c.y === r.cell.y);
+  const cells = here ? [r.cell] : sim.grid.accessCells(o);
+  if (cells.some((c) => reachableSlots(model, o, c).length > 0)) return null;
+  const reach = maxReachM(model).toFixed(2);
+  return here
+    ? `No dish within reach from here (${r.spec.name} reaches ${reach} m, measured)`
+    : `No dish within reach from any side (${r.spec.name} reaches ${reach} m, measured)`;
+}
+
 const handsReason = (r: RobotState, kind: ItemKind): string | null => {
   if (freeHands(r) <= 0) return "Hands full";
   if (canTake(r, kind) <= 0) return "Over payload";
@@ -112,12 +128,12 @@ const SKILL_LIST: Skill[] = [
     duration: 8,
     manip: true,
     picks: "dishDirty",
-    pre: ({ obj, robot }) =>
-      n(obj, "dirty") <= 0 ? "No dirty dishes" : handsReason(robot, "dishDirty"),
+    pre: ({ obj, robot, sim }) => {
+      if (n(obj, "dirty") <= 0) return "No dirty dishes";
+      return handsReason(robot, "dishDirty") ?? measuredPickBlocker(sim, robot, obj);
+    },
     apply: ({ obj, robot }) => {
-      const k = Math.min(n(obj, "dirty"), canTake(robot, "dishDirty"));
-      obj.state.dirty = n(obj, "dirty") - k;
-      take(robot, "dishDirty", k);
+      take(robot, "dishDirty", takeAny(obj, canTake(robot, "dishDirty")));
     },
   },
   {
@@ -390,7 +406,7 @@ const SKILL_LIST: Skill[] = [
     manip: true,
     pre: ({ robot }) => (holds(robot, "dishDirty") ? null : "Not holding dirty dishes"),
     apply: ({ obj, robot }) => {
-      obj.state.dirty = n(obj, "dirty") + drop(robot, "dishDirty");
+      addToSlots(obj, drop(robot, "dishDirty"));
     },
   },
   {
@@ -437,7 +453,7 @@ export function staticBlocker(spec: RobotSpec, skill: Skill): string | null {
   const height = REACH_HEIGHT[skill.objectType];
   if (height !== undefined && spec.reach < height) {
     const label = CATALOG[skill.objectType]?.label ?? skill.objectType;
-    return `Can't reach ${label} at ${height} m (max ${spec.reach} m)`;
+    return `Can't reach ${label} at ${height} m (max ${spec.reach} m${spec.measured ? ", measured" : ""})`;
   }
   if (skill.picks) {
     const w = ITEM_WEIGHT[skill.picks];

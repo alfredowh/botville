@@ -1,11 +1,12 @@
 import { CATALOG } from "./catalog";
+import { measuredSkill, pickCells } from "./measured";
 import type { RobotState, Simulation } from "./sim";
 import { freeHands, SKILLS, staticBlocker } from "./skills";
 import type { Capability, Cell, ItemKind, WorldObject } from "./types";
 
 export type Step =
   | { kind: "goto"; goals: Cell[]; label: string }
-  | { kind: "skill"; skill: string; objectId: string }
+  | { kind: "skill"; skill: string; objectId: string; cells?: Cell[] }
   | {
       kind: "work";
       id: string;
@@ -98,6 +99,15 @@ const DEFS: TaskDef[] = [
       if (has(task, "returnDishes")) return { fail: "Dishwasher busy, dishes put back" };
       if (st(table, "dirty") > 0) {
         if (freeHands(robot) <= 0) return { fail: "Hands full" };
+        if (robot.spec.measured && measuredSkill(robot.spec, "pickDishes")) {
+          // a measured robot reaches only the dishes in front of it: go to a side that has some
+          const cells = pickCells(sim, robot, table);
+          if (cells.length === 0)
+            return holds(robot, "dishDirty")
+              ? DONE
+              : { fail: "No dish within reach from any side" };
+          return { kind: "skill", skill: "pickDishes", objectId: table.id, cells };
+        }
         return S("pickDishes", table);
       }
       return DONE;
