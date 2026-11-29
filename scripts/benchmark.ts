@@ -221,7 +221,7 @@ function costChart(): string {
     );
   parts.push(
     `<line x1="${L}" x2="${W - R}" y1="${y(COMFORT_TARGET)}" y2="${y(COMFORT_TARGET)}" stroke="${INK}" stroke-dasharray="4 4"/>`,
-    `<text x="${W - R}" y="${y(COMFORT_TARGET) - 6}" text-anchor="end" font-size="12" fill="${INK}">target ${COMFORT_TARGET}</text>`,
+    `<text x="${L + 6}" y="${y(COMFORT_TARGET) - 6}" font-size="12" fill="${INK}">target ${COMFORT_TARGET}</text>`,
   );
   if (none)
     parts.push(
@@ -239,18 +239,29 @@ function costChart(): string {
       `<circle cx="${x(p.cost)}" cy="${y(p.avgComfort.mean)}" r="${p === cheapest ? 7 : 5}" fill="${on ? BLUE : GRAY}" stroke="#fff" stroke-width="2"><title>${p.label}: ${formatUsd(p.cost)}, comfort ${p.avgComfort.mean.toFixed(1)}</title></circle>`,
     );
   }
-  // direct labels on the frontier, alternating sides to avoid collisions
-  fl.forEach((p, i) => {
-    const above = i % 2 === 0;
-    parts.push(
-      `<text x="${x(p.cost) + 8}" y="${y(p.avgComfort.mean) + (above ? -10 : 18)}" font-size="12" fill="${INK}"${p === cheapest ? ' font-weight="700"' : ""}>${p.label} (${p.avgComfort.mean.toFixed(1)})</text>`,
-    );
+  // direct labels on the frontier: right of the point on the left half, left of it on the
+  // right half; labels on the same side are nudged apart vertically
+  const labels = fl.map((p) => {
+    const right = x(p.cost) < (L + W - R) * 0.6;
+    return { p, right, x: x(p.cost) + (right ? 9 : -9), y: y(p.avgComfort.mean) + 4 };
   });
+  for (const side of [true, false]) {
+    const group = labels.filter((l) => l.right === side).sort((a, b) => b.y - a.y);
+    for (let i = 1; i < group.length; i++) {
+      const prev = group[i - 1] as (typeof group)[number];
+      const cur = group[i] as (typeof group)[number];
+      if (prev.y - cur.y < 15) cur.y = prev.y - 15;
+    }
+  }
+  for (const l of labels)
+    parts.push(
+      `<text x="${l.x}" y="${l.y}" text-anchor="${l.right ? "start" : "end"}" font-size="12" fill="${INK}"${l.p === cheapest ? ' font-weight="700"' : ""}>${l.p.label} (${l.p.avgComfort.mean.toFixed(1)})</text>`,
+    );
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" ${font}>
 <title>Botville v${pkg.version}: average comfort vs fleet cost</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="20" y="26" font-size="16" font-weight="700" fill="${INK}">Home comfort vs fleet cost (starter apartment, ${seeds.length} seeds)</text>
-<text x="20" y="44" font-size="12" fill="${MUTED}">blue: best comfort for its price (frontier) · grey: dominated · bold: cheapest fleet meeting both targets (comfort ≥ ${COMFORT_TARGET}, drinks on time ≥ ${ON_TIME_TARGET}%)</text>
+<text x="20" y="44" font-size="12" fill="${MUTED}">blue: best comfort for its price · grey: a cheaper fleet does better · bold: cheapest fleet with comfort ≥ ${COMFORT_TARGET} and ≥ ${ON_TIME_TARGET}% drinks on time</text>
 ${parts.join("\n")}
 <text x="${(L + W - R) / 2}" y="${H - 22}" text-anchor="middle" font-size="12" fill="${MUTED}">assumed fleet price (log scale) · v${pkg.version} (${commit}) · all specs and prices are assumptions</text>
 </svg>
@@ -259,10 +270,10 @@ ${parts.join("\n")}
 
 // comfort vs robot slowness for a few fleets
 function speedChart(): string {
-  const W = 760;
+  const W = 820;
   const H = 420;
   const L = 64;
-  const R = 200;
+  const R = 250;
   const T = 56;
   const B = 56;
   const show = [
