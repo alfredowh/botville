@@ -22,9 +22,10 @@ export function Help() {
             meals, thirsty plants, drink requests, full bins.
           </li>
           <li>
-            <b>Command.</b> Select a robot, click furniture or floor, pick a job. It interrupts what
-            the robot was doing; <kbd>Shift</kbd>+click queues it instead. Greyed-out options tell
-            you why that robot can't.
+            <b>Command.</b> Pick a robot at the bottom (or press <kbd>Tab</kbd>), click furniture or
+            floor, and choose from the ring of actions. It interrupts what the robot was doing;{" "}
+            <kbd>Shift</kbd>+click queues it instead. Greyed-out actions tell you why that robot
+            can't.
           </li>
           <li>
             <b>Build.</b> Switch to <kbd>B</kbd>uild to move furniture, add or remove robots, and
@@ -37,9 +38,13 @@ export function Help() {
           </li>
         </ol>
         <p className="small muted">
-          Keys: <kbd>Space</kbd> pause · <kbd>1</kbd>–<kbd>5</kbd> speed · <kbd>B</kbd> build ·{" "}
-          <kbd>R</kbd> rotate · <kbd>Esc</kbd> close. Drag to pan, scroll to zoom, right-drag to
-          rotate.
+          Controls are at the bottom: robots on the left, what the selected robot is doing in the
+          middle, time and Live/Build on the right. Any ⓘ button explains more.
+        </p>
+        <p className="small muted">
+          Keys: <kbd>Space</kbd> pause · <kbd>1</kbd>–<kbd>5</kbd> speed · <kbd>Tab</kbd> next robot
+          · <kbd>B</kbd> build · <kbd>R</kbd> rotate · <kbd>Esc</kbd> close. Drag to pan, scroll to
+          zoom, right-drag to rotate.
         </p>
         <button type="button" className="btn primary" onClick={() => store.dismissHelp()}>
           Start

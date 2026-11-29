@@ -1,0 +1,220 @@
+import { clock } from "../../core/needs";
+import { LOW_BATTERY, RESUME_BATTERY, type RobotState } from "../../core/sim";
+import { store, useStore } from "../store";
+import { ITEM_LABEL, robotStatus } from "./describe";
+import {
+  IconBolt,
+  IconHammer,
+  IconHouse,
+  IconInfo,
+  IconPause,
+  IconPlay,
+  RobotGlyph,
+} from "./icons";
+
+const batteryColor = (b: number) =>
+  b < LOW_BATTERY ? "var(--bad)" : b < RESUME_BATTERY ? "var(--ok)" : "var(--good)";
+
+export function InfoButton({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      className="info-btn"
+      aria-label={label}
+      title={label}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+    >
+      <IconInfo />
+    </button>
+  );
+}
+
+/** Round robot portrait; the ring around it is the battery. */
+function Portrait({ r, selected }: { r: RobotState; selected: boolean }) {
+  const pct = Math.floor(r.battery);
+  const alert = r.flat || r.phase === "blocked" || !r.dockId;
+  return (
+    <button
+      type="button"
+      className={`portrait ${selected ? "sel" : ""}`}
+      style={{
+        background: `conic-gradient(${batteryColor(r.battery)} ${pct}%, rgba(20,30,40,0.12) 0)`,
+      }}
+      onClick={() => store.set({ selectedRobot: r.id, menu: null })}
+      title={`${r.label}: ${robotStatus(store.sim, r)} · battery ${pct}%`}
+      aria-label={r.label}
+      aria-pressed={selected}
+    >
+      <span className="face" style={{ background: r.spec.color }}>
+        <RobotGlyph type={r.spec.id} size={selected ? 30 : 24} />
+      </span>
+      {r.charging && r.battery < 99.5 && (
+        <span className="badge charge">
+          <IconBolt size={10} />
+        </span>
+      )}
+      {alert && <span className="badge alert">!</span>}
+      {!r.autonomy && <span className="badge manual">M</span>}
+    </button>
+  );
+}
+
+function Queue({ r }: { r: RobotState }) {
+  const { sim } = useStore();
+  const jobs = r.queue.map((t, i) => ({ t, i })).filter(({ t }) => t.def !== "dock");
+  if (jobs.length === 0)
+    return (
+      <div className="queue-tiles empty small muted">
+        {r.autonomy ? "Looking for work" : "Waiting for your command"}
+      </div>
+    );
+  const progress =
+    r.phase === "working" && r.workEnd >= 0
+      ? Math.max(0, Math.min(1, 1 - (r.workEnd - sim.tick) / Math.max(1, r.workTotal)))
+      : null;
+  return (
+    <ol className="queue-tiles">
+      {jobs.map(({ t, i }) => (
+        <li key={t.uid} className={i === 0 ? "current" : ""} title={t.label}>
+          <span className={`src ${t.source}`}>{t.source === "user" ? "you" : "auto"}</span>
+          <span className="lbl">{t.label}</span>
+          {i === 0 && progress !== null && (
+            <span className="tile-progress">
+              <span style={{ width: `${Math.round(progress * 100)}%` }} />
+            </span>
+          )}
+          <button
+            type="button"
+            className="x"
+            aria-label={`Cancel ${t.label}`}
+            onClick={() => {
+              sim.cancelTask(r.id, i);
+              store.notify();
+            }}
+          >
+            ×
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function RobotDetail({ r }: { r: RobotState }) {
+  const { sim } = useStore();
+  return (
+    <div className="detail">
+      <div className="row">
+        <b className="name">{r.label}</b>
+        <InfoButton
+          label={`About ${r.label}`}
+          onClick={() => store.set({ info: { kind: "robot", id: r.id } })}
+        />
+        <span className="spacer" />
+        <label className="switch small" title="Pick household jobs automatically when idle">
+          <input
+            type="checkbox"
+            checked={r.autonomy}
+            onChange={(e) => {
+              sim.setAutonomy(r.id, e.target.checked);
+              store.notify();
+            }}
+          />
+          <span>Auto</span>
+        </label>
+      </div>
+      <div className={`status-line ${r.flat || r.phase === "blocked" ? "bad" : ""}`}>
+        {robotStatus(sim, r)}
+        {r.holding.length > 0 && (
+          <span className="holding">
+            {" · holding "}
+            {r.holding.map((h) => ITEM_LABEL[h.kind]).join(", ")}
+          </span>
+        )}
+      </div>
+      <Queue r={r} />
+    </div>
+  );
+}
+
+const SPEED_BUTTONS: { speed: number; n: 1 | 2 | 3; covers: number[]; label: string }[] = [
+  { speed: 3, n: 1, covers: [1, 3], label: "Normal" },
+  { speed: 10, n: 2, covers: [10, 30], label: "Fast" },
+  { speed: 100, n: 3, covers: [100], label: "Fastest" },
+];
+
+function TimeControls() {
+  const { sim, ui } = useStore();
+  const live = ui.mode === "live";
+  return (
+    <div className="time">
+      <div className="clock">{clock(sim.time)}</div>
+      <div className="speeds">
+        <button
+          type="button"
+          className={ui.speed === 0 ? "on" : ""}
+          onClick={() => store.set({ speed: 0 })}
+          title="Pause (Space)"
+          aria-label="Pause"
+        >
+          <IconPause />
+        </button>
+        {SPEED_BUTTONS.map((b) => (
+          <button
+            type="button"
+            key={b.speed}
+            className={b.covers.includes(ui.speed) ? "on" : ""}
+            onClick={() => store.set({ speed: b.speed })}
+            title={`${b.label} (${b.speed}× real time)`}
+            aria-label={b.label}
+          >
+            <IconPlay n={b.n} />
+          </button>
+        ))}
+      </div>
+      <div className="speed-note small muted">{ui.speed === 0 ? "paused" : `${ui.speed}×`}</div>
+      <div className="modes">
+        <button
+          type="button"
+          className={live ? "on" : ""}
+          onClick={() => store.set({ mode: "live", placing: null, buildSelected: null })}
+          title="Live mode"
+        >
+          <IconHouse /> <span className="btn-text">Live</span>
+        </button>
+        <button
+          type="button"
+          className={live ? "" : "on"}
+          onClick={() => store.set({ mode: "build", menu: null })}
+          title="Build mode (B)"
+        >
+          <IconHammer /> <span className="btn-text">Build</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** The control bar at the bottom: who (portraits), what they do (detail, queue), when (time). */
+export function BottomBar() {
+  const { sim, ui } = useStore();
+  const r = ui.selectedRobot ? sim.robot(ui.selectedRobot) : undefined;
+  return (
+    <div className="hud-bottom panel">
+      <div className="portraits" role="toolbar" aria-label="Robots (Tab to switch)">
+        {sim.robots.map((q) => (
+          <Portrait key={q.id} r={q} selected={q.id === r?.id} />
+        ))}
+      </div>
+      {r ? (
+        <RobotDetail r={r} />
+      ) : (
+        <div className="detail small muted">No robots yet. Add some in Build mode.</div>
+      )}
+      <TimeControls />
+    </div>
+  );
+}

@@ -3,7 +3,7 @@
 ```
  browser
  ┌───────────────────────────────────────────────────────────────────────┐
- │ src/app   UI (React)  ── click menus, roster, build mode, planner      │
+ │ src/app   UI (React)  ── bottom bar, action ring, info popups, planner │
  │           scene (three.js / r3f)  ── renders state, never mutates it  │
  │           store  ── game loop: fixed-step sim, interpolated rendering │
  │           benchWorker  ── full-day simulations off the main thread   │
@@ -42,7 +42,7 @@ This is the seam for future backends: a physics rollout or a real robot can impl
 
 **Batteries.** Each robot drains its battery while moving or working (100% over its assumed runtime) and at a tenth of that rate while standing; it charges while waiting at its own dock. Policy: an idle robot below 30% goes to charge until 95%; a charging robot above 60% counts as free for jobs; a robot below 10% drops its job and goes to charge (logged as a low-battery stop). A robot without a dock eventually runs flat and stops.
 
-**Preemption.** After the normal assignment, an urgent job nobody idle took (a resident's drink request, priority 3) may interrupt the cheapest suitable robot: one running a lower-priority auto job (including stowing or charging above 30%) with a free hand, chosen by travel time plus a quarter of the work in progress it would throw away. The interrupted job is not stored: its need persists, so the allocator offers it again later, and items in hand are stowed. A switch in the Home panel (and `SimOptions.preempt`) turns this off; the benchmark compares both.
+**Preemption.** After the normal assignment, an urgent job nobody idle took (a resident's drink request, priority 3) may interrupt the cheapest suitable robot: one running a lower-priority auto job (including stowing or charging above 30%) with a free hand, chosen by travel time plus a quarter of the work in progress it would throw away. The interrupted job is not stored: its need persists, so the allocator offers it again later, and items in hand are stowed. A switch in the home details popup (and `SimOptions.preempt`) turns this off; the benchmark compares both.
 
 **Motion.** Prioritized cooperative A* in space-time (Silver 2005). Each robot reserves the cells it occupies over time, both cells during a move, and parks at its goal indefinitely. Planners route around reservations, so robots never share a cell or swap. Goals parked on by others are pruned before searching. When blocked, a robot asks idle robots on its path to step aside; after 2 minutes blocked the job fails.
 

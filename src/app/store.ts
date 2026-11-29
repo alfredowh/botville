@@ -10,6 +10,13 @@ export type MenuTarget =
   | { kind: "object"; id: string; sx: number; sy: number }
   | { kind: "floor"; cell: Cell; sx: number; sy: number };
 
+/** What the info popup explains. */
+export type InfoTarget =
+  | { kind: "robot"; id: string }
+  | { kind: "object"; id: string }
+  | { kind: "home" }
+  | { kind: "log" };
+
 export interface UiState {
   mode: Mode;
   speed: number;
@@ -21,6 +28,7 @@ export interface UiState {
   hover: Cell | null;
   planner: boolean;
   help: boolean;
+  info: InfoTarget | null;
   toast: string | null;
 }
 
@@ -66,6 +74,7 @@ class Store {
     hover: null,
     planner: false,
     help: !helpSeen(),
+    info: null,
     toast: null,
   };
   private version = 0;
@@ -154,9 +163,19 @@ class Store {
     this.set({
       selectedRobot: this.sim.robots[0]?.id ?? null,
       menu: null,
+      info: null,
       placing: null,
       buildSelected: null,
     });
+  }
+
+  /** Select the next (or previous) robot, as Tab does. */
+  cycleRobot(dir: 1 | -1 = 1): void {
+    const rs = this.sim.robots;
+    if (rs.length === 0) return;
+    const i = rs.findIndex((r) => r.id === this.ui.selectedRobot);
+    const next = rs[(i + dir + rs.length) % rs.length];
+    this.set({ selectedRobot: next?.id ?? null, menu: null });
   }
 
   dismissHelp(): void {

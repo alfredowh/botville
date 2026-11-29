@@ -4,7 +4,7 @@
 
 ![After breakfast in Botville: a drink request interrupts the humanoid clearing the table, the sweeper vacuums, battery bars on every robot](docs/images/demo.gif)
 
-Click the fridge and the robot shows what it can do and **why it can't**: _"Can't reach Wardrobe at 1.8 m (max 1.3 m)"_. Robots pick household jobs themselves, plan collision-free paths around each other, and you can interrupt them at any time. Build mode lets you redesign the home; the fleet planner tells you which robots it actually needs.
+Pick a robot in the bottom bar, click the fridge, and a ring of actions shows what it can do and **why it can't**: _"Can't reach Wardrobe at 1.8 m (max 1.3 m)"_. Robots pick household jobs themselves, plan collision-free paths around each other, and you can interrupt them at any time. Build mode lets you redesign the home; the fleet planner tells you which robots it actually needs.
 
 **[▶ Play it in your browser](https://alfredowh.github.io/botville/)** · [demo video (mp4)](docs/images/demo.mp4) · [releases](https://github.com/alfredowh/botville/releases) · [roadmap](docs/roadmap.md)
 

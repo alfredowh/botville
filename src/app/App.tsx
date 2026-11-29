@@ -2,11 +2,13 @@ import { useEffect } from "react";
 import type { Rot } from "../core/types";
 import { Scene } from "./scene/Scene";
 import { SPEEDS, store, useStore } from "./store";
+import { BottomBar } from "./ui/BottomBar";
 import { BuildPanel } from "./ui/BuildPanel";
-import { ContextMenu } from "./ui/ContextMenu";
 import { FleetPlanner } from "./ui/FleetPlanner";
 import { Help } from "./ui/Help";
-import { HomePanel, RobotPanel, TopBar } from "./ui/panels";
+import { InfoPopup } from "./ui/InfoPopup";
+import { RadialMenu } from "./ui/RadialMenu";
+import { TopHud } from "./ui/TopHud";
 
 function useKeys() {
   useEffect(() => {
@@ -15,7 +17,8 @@ function useKeys() {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const ui = store.ui;
       if (e.key === "Escape") {
-        if (ui.planner) store.set({ planner: false });
+        if (ui.info) store.set({ info: null });
+        else if (ui.planner) store.set({ planner: false });
         else if (ui.help) store.dismissHelp();
         else store.set({ menu: null, placing: null });
       } else if (e.key === " ") {
@@ -24,6 +27,9 @@ function useKeys() {
           lastSpeed = ui.speed;
           store.set({ speed: 0 });
         } else store.set({ speed: lastSpeed });
+      } else if (e.key === "Tab" && ui.mode === "live") {
+        e.preventDefault();
+        store.cycleRobot(e.shiftKey ? -1 : 1);
       } else if (/^[1-5]$/.test(e.key)) {
         store.set({ speed: SPEEDS[Number(e.key)] ?? 3 });
       } else if (e.key === "b" || e.key === "B") {
@@ -56,11 +62,10 @@ export function App() {
       <div className="stage">
         <Scene />
       </div>
-      <TopBar />
-      <RobotPanel />
-      <HomePanel />
-      {ui.mode === "build" && <BuildPanel />}
-      <ContextMenu />
+      <TopHud />
+      {ui.mode === "build" ? <BuildPanel /> : <BottomBar />}
+      <RadialMenu key={ui.menu ? `${ui.menu.sx},${ui.menu.sy}` : "none"} />
+      <InfoPopup />
       {ui.planner && <FleetPlanner />}
       {ui.help && <Help />}
       {ui.toast && <div className="toast">{ui.toast}</div>}

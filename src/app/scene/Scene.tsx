@@ -13,9 +13,10 @@ const WALL_H = 0.7;
 function CameraFit({ w, h }: { w: number; h: number }) {
   const { camera, size } = useThree();
   useEffect(() => {
-    const reserved = size.width > 1100 ? 648 : size.width > 760 ? 548 : 24;
-    const avail = Math.max(240, size.width - reserved);
-    const zoom = Math.min(avail / ((w + h) * 0.76), (size.height - 110) / ((w + h) * 0.6));
+    // the HUD leaves the full width and the height between the top widgets and the bottom bar
+    const reservedH = size.width > 760 ? 230 : 300;
+    const avail = Math.max(240, size.width - 48);
+    const zoom = Math.min(avail / ((w + h) * 0.76), (size.height - reservedH) / ((w + h) * 0.6));
     camera.zoom = Math.max(15, zoom);
     camera.updateProjectionMatrix();
   }, [camera, size.width, size.height, w, h]);
