@@ -112,6 +112,8 @@ A G1 at Botville's dining table in MuJoCo, with a whole-body reach check:
 **Benchmark / figure:** fleet ranking across the preset homes (does the best fleet depend on the home?).
 **Done when:** a home built on a phone can be shared and opened elsewhere with identical results for the same seed.
 
+**Outcome (2026-11-29, [benchmark](results/benchmark-v0.4.0.md)):** wall editing, three preset homes and share links work end to end, checked on desktop and at phone width (a shared link reproduces the home exactly; the same seed gives the same day). Humanoid + Sweeper is the cheapest fleet meeting the targets in all three homes. Not done: room painting, resizing the lot, touch-specific controls, and a much smaller first load (three.js dominates; the panels now load on demand).
+
 ## v0.5: A living home
 
 **Goal:** human-aware robots, and a scene that feels alive.

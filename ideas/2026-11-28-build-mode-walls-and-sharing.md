@@ -8,4 +8,4 @@
 
 **Sketch.** Edge-wall editing on the existing `WallEdge` model; `#h=<base64(deflate(layout))>` for links.
 
-**Status.** planned for v0.4 (accounts part: v1.0)
+**Status.** done in v0.4 (walls and share links; room painting, lot resizing and accounts not yet)

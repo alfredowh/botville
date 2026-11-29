@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0] - 2026-11-29
+
+Your home, shareable: draw walls, start from a preset home, and share a home as a link.
+
+- **Wall editing:** a Walls tool in build mode; click a line between two cells to build or remove a wall (never the outer walls or through furniture). Botville warns when furniture or rooms become unreachable.
+- **Preset homes:** starter apartment, studio and family house, in a new Homes tab; loading one keeps your robots.
+- **Share links:** "Copy share link" puts the floor plan, furniture and robots into the URL (deflated in the hash, nothing uploaded); opening it loads that home.
+- **Fix:** the measured G1 no longer retries a table it cannot reach from any side; jobs can now say whether a robot can make progress.
+- **Lighter first load:** the planner, build panel and help load on first use.
+- **Benchmark:** the same six fleets in all three homes, with a chart.
+
 ## [0.3.0] - 2026-11-29
 
 A real robot, measured: the Unitree G1 model does Botville's own chores with outcomes from physics rollouts.

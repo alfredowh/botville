@@ -447,9 +447,9 @@ function homesChart(): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" ${font}>
 <title>Botville v${pkg.version}: comfort per home</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
-<text x="20" y="26" font-size="16" font-weight="700" fill="${INK}">Same fleets, three homes: average comfort (dots overlap where homes score the same)</text>
+<text x="20" y="26" font-size="16" font-weight="700" fill="${INK}">Same fleets, three homes: average comfort</text>
 ${parts.join("\n")}
-<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="${MUTED}">average comfort · dashed: target ${COMFORT_TARGET} · ${homeSeeds.length} seeds · v${pkg.version} (${commit})</text>
+<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="${MUTED}">dots overlap where homes score the same · dashed: target ${COMFORT_TARGET} · ${homeSeeds.length} seeds · v${pkg.version} (${commit})</text>
 </svg>
 `;
 }

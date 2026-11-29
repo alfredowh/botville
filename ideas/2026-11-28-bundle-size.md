@@ -6,4 +6,4 @@
 
 **Why it matters.** Faster first paint for people clicking a LinkedIn link on mobile.
 
-**Status.** planned for v0.4
+**Status.** partly done in v0.4: planner, build panel and help load on first use (about 14 kB); three.js still dominates the 375 kB first load

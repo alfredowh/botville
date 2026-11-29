@@ -4,11 +4,15 @@
 
 ![After breakfast in Botville: a drink request interrupts the humanoid clearing the table, the sweeper vacuums, battery bars on every robot](docs/images/demo.gif)
 
-Pick a robot in the bottom bar, click the fridge, and a ring of actions shows what it can do and **why it can't**: _"Can't reach Wardrobe at 1.8 m (max 1.3 m)"_. Robots pick household jobs themselves, plan collision-free paths around each other, and you can interrupt them at any time. Build mode lets you redesign the home; the fleet planner tells you which robots it actually needs.
+Pick a robot in the bottom bar, click the fridge, and a ring of actions shows what it can do and **why it can't**: _"Can't reach Wardrobe at 1.8 m (max 1.3 m)"_. Robots pick household jobs themselves, plan collision-free paths around each other, and you can interrupt them at any time. Build mode lets you redesign the home, walls included, and share it as a link; the fleet planner tells you which robots it actually needs.
 
 **[▶ Play it in your browser](https://alfredowh.github.io/botville/)** · [demo video (mp4)](docs/images/demo.mp4) · [releases](https://github.com/alfredowh/botville/releases) · [roadmap](docs/roadmap.md)
 
 ## Headline results
+
+**v0.4: your home, shareable.** Draw walls, load a studio or a family house, and share a home as a link (the floor plan travels in the URL; nothing is uploaded). The fleet answer holds across homes: **Humanoid + Sweeper is the cheapest fleet that meets the targets in all three** (91.4 to 92.0 comfort), and the measured G1 stays near 78 everywhere.
+
+![Load the family house, build a wall, copy the share link, open it](docs/images/homes-demo.gif)
 
 **v0.3: a real robot, measured.** A Unitree G1 model picks bowls and shelves them in MuJoCo physics (20 rollouts per situation), and Botville plays those rollouts in your home. Measured, **a G1 plus a sweeper keeps the starter apartment at 77.8 comfort, against 91.8 with an assumed full-size humanoid**: the G1 reaches shelves only up to 1.3 m (measured; the cabinet is at 1.6 m) and is assumed to carry 3 kg, so dishes, trash and laundry stay put. Where it can reach, it picks a bowl 12 to 18 times out of 20, and asks you for help after three misses.
 
@@ -18,7 +22,7 @@ Pick a robot in the bottom bar, click the fridge, and a ring of actions shows wh
 
 ![Home comfort vs fleet cost](docs/images/fleet-benchmark.svg)
 
-10 simulated days per fleet, logged in [`docs/results/benchmark-v0.3.0.md`](docs/results/benchmark-v0.3.0.md). Archetype specs, batteries and prices are assumptions ([assumptions](docs/assumptions.md)); the G1's two measured skills come from [`measure/g1`](measure/g1/README.md), with the simplifications listed there.
+10 simulated days per fleet (5 per home in the comparison across homes), logged in [`docs/results/benchmark-v0.4.0.md`](docs/results/benchmark-v0.4.0.md). Archetype specs, batteries and prices are assumptions ([assumptions](docs/assumptions.md)); the G1's two measured skills come from [`measure/g1`](measure/g1/README.md), with the simplifications listed there.
 
 ## How it works
 
@@ -45,4 +49,4 @@ npm run bench      # re-run the fleet benchmark
 
 ## Limitations
 
-Grid world (one cell ~ 0.6 m), one home, residents who don't move yet. Only two G1 skills are measured (legs kinematic, weld grasp, right hand); every other skill is a dice roll against an assumed rate. Next: shareable homes and preset layouts (v0.4, see the [roadmap](docs/roadmap.md)). The G1 model is BSD-3 from Unitree's `unitree_rl_gym`; Botville is not affiliated with Unitree.
+Grid world (one cell ~ 0.6 m), three preset homes plus your own, residents who don't move yet. Only two G1 skills are measured (legs kinematic, weld grasp, right hand); every other skill is a dice roll against an assumed rate. Next: residents who move around and robots that work around them (v0.5, see the [roadmap](docs/roadmap.md)). The G1 model is BSD-3 from Unitree's `unitree_rl_gym`; Botville is not affiliated with Unitree.

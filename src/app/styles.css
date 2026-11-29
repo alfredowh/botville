@@ -1224,6 +1224,14 @@ h4 {
   background: #f7f8f9;
 }
 
+/* HUD panels sit above the in-scene labels (drei Html uses z-index 0..10) */
+.hud-bottom,
+.hud-brand,
+.hud-right,
+.build {
+  z-index: 20;
+}
+
 /* phones and narrow windows */
 @media (max-width: 760px) {
   .hud-brand b,

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 420" font-family="Inter, system-ui, sans-serif">
-<title>Botville v0.3.0: comfort vs robot speed</title>
+<title>Botville v0.4.0: comfort vs robot speed</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="20" y="26" font-size="16" font-weight="700" fill="#1d2730">How fast must robots be? Average comfort by robot slowness</text>
 <text x="20" y="44" font-size="12" fill="#6a7682">time a robot needs for a chore, relative to a person (default 4×) · 5 seeds per point</text>
@@ -38,5 +38,5 @@
 <circle cx="584" cy="133.77701179589383" r="4" fill="#eb6834"/><text x="594" y="137.77701179589383" font-size="12" fill="#1d2730">Rover + Humanoid + Sweeper</text>
 <circle cx="584" cy="153.3895503745728" r="4" fill="#eda100"/><text x="594" y="157.3895503745728" font-size="12" fill="#1d2730">2x Rover + Humanoid + Sweeper</text>
 <circle cx="584" cy="209.59446722308252" r="4" fill="#2a78d6"/><text x="594" y="213.59446722308252" font-size="12" fill="#1d2730">Humanoid + Sweeper</text>
-<text x="317" y="402" text-anchor="middle" font-size="12" fill="#6a7682">robot work time vs a person · v0.3.0 (51108d4) · specs are assumptions</text>
+<text x="317" y="402" text-anchor="middle" font-size="12" fill="#6a7682">robot work time vs a person · v0.4.0 (c98bd0e) · specs are assumptions</text>
 </svg>

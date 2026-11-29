@@ -8,4 +8,4 @@
 
 **Sketch.** More scenario builders next to `starterApartment()`; benchmark loops over homes; README figure per home.
 
-**Status.** planned for v0.4
+**Status.** done in v0.4

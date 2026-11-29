@@ -48,6 +48,8 @@ This is the seam for other backends, and v0.3 uses it: for a robot with a **meas
 
 **Motion.** Prioritized cooperative A* in space-time (Silver 2005). Each robot reserves the cells it occupies over time, both cells during a move, and parks at its goal indefinitely. Planners route around reservations, so robots never share a cell or swap. Goals parked on by others are pruned before searching. When blocked, a robot asks idle robots on its path to step aside; after 2 minutes blocked the job fails.
 
+**Build mode and sharing.** Furniture, walls (any inner cell edge; never the outer walls or through furniture) and robots are edited through the public `Simulation` API, which rebuilds the immutable `Grid` and warns about furniture or rooms robots can no longer reach. Three preset homes live in `core/scenario.ts`. A share link carries the layout and fleet as deflated JSON in the URL hash (`app/share.ts`), so it works on any static host and nothing is uploaded.
+
 **Interruption.** A user command either replaces the queue (the robot stops at the next cell boundary, cancels the current job and releases its claims) or is appended. Items in hand stay in hand and are stowed later.
 
 **Determinism.** Fixed tick (0.25 s), seeded RNG, no wall-clock in the core, so a full day with the same seed and layout reproduces exactly (a unit test checks this).
