@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0] - 2026-11-29
+
+A real robot, measured: the Unitree G1 model does Botville's own chores with outcomes from physics rollouts.
+
+- **Measured G1:** a new robot whose table picking and shelving come from MuJoCo rollouts (`measure/g1`, 20 per situation, 1.5 cm perception noise; legs kinematic, weld grasp, right hand). Its other skills are assumed like the archetypes. Measured reach: shelves up to 1.3 m, so it cannot use the 1.6 m tall cabinet.
+- **Failures with causes:** a G1 attempt can miss the bowl rim or press its wrist into the table, with the rate measured for that spot; the log says which.
+- **Replay in the home:** the recorded joint motion of a rollout with the same outcome plays on the G1 model; a walk cycle plays while it moves.
+- **Help requests:** after three failed measured attempts the robot asks you to try again or skip the job (skipped after 5 minutes without an answer); the benchmark counts them.
+- **Dish places:** the table has four places, one per seat; the G1 only picks dishes it reaches and walks to the side nearest them.
+- **True scale:** furniture is drawn at its real height, matching the G1.
+- **Camera:** click the selected robot's portrait again to zoom to it; `?seed=` replays the same day.
+- **Benchmark:** G1 fleets and a G1 vs assumed humanoid comparison.
+
 ## [0.2.0] - 2026-11-29
 
 Realistic fleet operations: robot speed, batteries and urgent requests now decide which fleet a home needs.

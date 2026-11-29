@@ -8,21 +8,24 @@ Pick a robot in the bottom bar, click the fridge, and a ring of actions shows wh
 
 **[▶ Play it in your browser](https://alfredowh.github.io/botville/)** · [demo video (mp4)](docs/images/demo.mp4) · [releases](https://github.com/alfredowh/botville/releases) · [roadmap](docs/roadmap.md)
 
-## Headline result
+## Headline results
 
-With chore times calibrated to US time-use data, robots that need **4× a person's time** and batteries, **a humanoid plus a floor sweeper ($61k) is the cheapest fleet that keeps the starter apartment tidy (comfort 91.8) and serves 96% of drink requests on time**, but only because urgent requests may interrupt other jobs: without that, on-time drinks drop to 77%. If robots are **6× slower** than a person, that fleet falls to 84.8 and adding a $25k one-arm rover becomes necessary (92.1).
+**v0.3: a real robot, measured.** A Unitree G1 model picks bowls and shelves them in MuJoCo physics (20 rollouts per situation), and Botville plays those rollouts in your home. Measured, **a G1 plus a sweeper keeps the starter apartment at 77.8 comfort, against 91.8 with an assumed full-size humanoid**: the G1 reaches shelves only up to 1.3 m (measured; the cabinet is at 1.6 m) and is assumed to carry 3 kg, so dishes, trash and laundry stay put. Where it can reach, it picks a bowl 12 to 18 times out of 20, and asks you for help after three misses.
+
+![The measured G1 clears the table, misses the rim three times, asks for help and tries again](docs/images/g1-demo.gif)
+
+**v0.2: fleet operations.** With chore times calibrated to US time-use data, robots that need **4× a person's time** and batteries, a humanoid plus a floor sweeper ($61k) is the cheapest fleet that keeps the home tidy (91.8) and serves 96% of drink requests on time, thanks to letting urgent requests interrupt other jobs (77% without). At 6× slower, a $25k rover becomes necessary.
 
 ![Home comfort vs fleet cost](docs/images/fleet-benchmark.svg)
 
-![Average comfort by robot slowness](docs/images/speed-sensitivity.svg)
-
-10 simulated days per fleet (5 for the speed sweep), logged in [`docs/results/benchmark-v0.2.0.md`](docs/results/benchmark-v0.2.0.md). Robot speeds, batteries, prices and success rates are illustrative assumptions, not vendor data ([assumptions](docs/assumptions.md)).
+10 simulated days per fleet, logged in [`docs/results/benchmark-v0.3.0.md`](docs/results/benchmark-v0.3.0.md). Archetype specs, batteries and prices are assumptions ([assumptions](docs/assumptions.md)); the G1's two measured skills come from [`measure/g1`](measure/g1/README.md), with the simplifications listed there.
 
 ## How it works
 
 ![Rover menu on the wardrobe explaining the reach limit](docs/images/hero.png)
 
-- **Objects advertise affordances.** The click menu _is_ the robot skill API: preconditions, effects, duration and an assumed success rate per embodiment.
+- **Objects advertise affordances.** The click menu _is_ the robot skill API: preconditions, effects, duration and a success rate per embodiment, assumed or measured.
+- **Measured skills.** For the G1, picking and shelving outcomes come from physics rollouts looked up by where the dish is; the recorded motion plays in the scene.
 - **Jobs, not joints.** Multi-step jobs ("bring a drink to the sofa": open fridge, take drink, close fridge, serve) re-plan after every step.
 - **Autonomy.** Household needs (meals, dust, thirsty plants, laundry, trash, drink requests) create jobs; an allocator assigns them across the fleet.
 - **Fleet operations.** Robots work at a calibrated multiple of a person's time, drain batteries and charge at their docks; urgent requests may interrupt lower-priority jobs. The planner recommends the cheapest fleet that meets comfort and on-time targets.
@@ -42,4 +45,4 @@ npm run bench      # re-run the fleet benchmark
 
 ## Limitations
 
-Grid world (one cell ~ 0.6 m), one home, residents who don't move yet, and symbolic skills: a failure is a dice roll against an assumed rate, not a physical cause. Next: a Unitree G1 measured in physics doing Botville's own chores (v0.3, see the [roadmap](docs/roadmap.md)).
+Grid world (one cell ~ 0.6 m), one home, residents who don't move yet. Only two G1 skills are measured (legs kinematic, weld grasp, right hand); every other skill is a dice roll against an assumed rate. Next: shareable homes and preset layouts (v0.4, see the [roadmap](docs/roadmap.md)). The G1 model is BSD-3 from Unitree's `unitree_rl_gym`; Botville is not affiliated with Unitree.

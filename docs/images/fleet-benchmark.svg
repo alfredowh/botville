@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" font-family="Inter, system-ui, sans-serif">
-<title>Botville v0.2.0: average comfort vs fleet cost</title>
+<title>Botville v0.3.0: average comfort vs fleet cost</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="20" y="26" font-size="16" font-weight="700" fill="#1d2730">Home comfort vs fleet cost (starter apartment, 10 seeds)</text>
 <text x="20" y="44" font-size="12" fill="#6a7682">blue: best comfort for the price · bold: cheapest fleet with comfort ≥ 90 and ≥ 95% drinks on time</text>
@@ -28,9 +28,13 @@
 <circle cx="646.8614380574636" cy="140.99683672101347" r="5" fill="#9aa3ab" stroke="#fff" stroke-width="2"><title>2x Humanoid: $120k, comfort 86.7</title></circle>
 <circle cx="613.3146783027971" cy="142.46667722974271" r="5" fill="#9aa3ab" stroke="#fff" stroke-width="2"><title>Rover + Humanoid: $85k, comfort 86.5</title></circle>
 <circle cx="579.4307190287318" cy="149.01037115967057" r="5" fill="#2a78d6" stroke="#fff" stroke-width="2"><title>Humanoid: $60k, comfort 85.5</title></circle>
+<circle cx="588.1112989629435" cy="197.45695864961874" r="5" fill="#9aa3ab" stroke="#fff" stroke-width="2"><title>Rover + G1 + Sweeper: $66k, comfort 77.9</title></circle>
 <circle cx="562.8545547149105" cy="197.47052818135626" r="5" fill="#9aa3ab" stroke="#fff" stroke-width="2"><title>2x Rover + Sweeper: $51k, comfort 77.9</title></circle>
 <circle cx="496.57059117265" cy="197.67863601810015" r="5" fill="#2a78d6" stroke="#fff" stroke-width="2"><title>Rover + Sweeper: $26k, comfort 77.9</title></circle>
+<circle cx="608.1438883071359" cy="197.769500842242" r="5" fill="#9aa3ab" stroke="#fff" stroke-width="2"><title>2x G1 + Sweeper: $81k, comfort 77.8</title></circle>
+<circle cx="541.434670464087" cy="198.12674721708262" r="5" fill="#9aa3ab" stroke="#fff" stroke-width="2"><title>G1 + Sweeper: $41k, comfort 77.8</title></circle>
 <circle cx="494.263400885332" cy="238.16182593136864" r="5" fill="#2a78d6" stroke="#fff" stroke-width="2"><title>Rover: $25k, comfort 71.5</title></circle>
+<circle cx="539.9862770002592" cy="238.61000548507417" r="5" fill="#9aa3ab" stroke="#fff" stroke-width="2"><title>G1: $40k, comfort 71.5</title></circle>
 <circle cx="131.4307190287317" cy="292.1563779165085" r="5" fill="#2a78d6" stroke="#fff" stroke-width="2"><title>Sweeper: $600, comfort 63.1</title></circle>
 <text x="140.4307190287317" y="296.1563779165085" text-anchor="start" font-size="12" fill="#1d2730">Sweeper (63.1)</text>
 <text x="485.263400885332" y="242.16182593136864" text-anchor="end" font-size="12" fill="#1d2730">Rover (71.5)</text>
@@ -39,5 +43,5 @@
 <text x="571.3987067560437" y="112.52752809035319" text-anchor="end" font-size="12" fill="#1d2730" font-weight="700">Humanoid + Sweeper (91.8)</text>
 <text x="604.9989622304779" y="97.52752809035319" text-anchor="end" font-size="12" fill="#1d2730">Rover + Humanoid + Sweeper (92.8)</text>
 <text x="638.3466358909212" y="82.52752809035319" text-anchor="end" font-size="12" fill="#1d2730">2x Humanoid + Sweeper (93.0)</text>
-<text x="400" y="418" text-anchor="middle" font-size="12" fill="#6a7682">assumed fleet price (log scale) · v0.2.0 (98a4640) · all specs and prices are assumptions</text>
+<text x="400" y="418" text-anchor="middle" font-size="12" fill="#6a7682">assumed fleet price (log scale) · v0.3.0 (51108d4) · all specs and prices are assumptions</text>
 </svg>

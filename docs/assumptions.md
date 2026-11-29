@@ -27,6 +27,15 @@ Botville models what a fleet can do in a home, not how motors move. Every number
 - **Battery.** Runtime while active; standing drains a tenth of that. Values are typical of the class (small humanoids around 2 h, mobile manipulators longer, robot vacuums 2 to 3 h with slow charging), not of a product.
 - **Price.** Order-of-magnitude list prices for the class: a full-size general-purpose humanoid, a one-arm mobile manipulator, a mid-range robot vacuum. Used only to compare fleets.
 
+## The measured G1 (v0.3)
+
+The G1 is a real robot model (Unitree G1, 29 joints and Dex3 hands, from `unitree_rl_gym`), not an archetype. Two of its skills are **measured**, the rest assumed like the archetypes.
+
+- **Measured:** picking a bowl from the dining table and placing it on a shelf, in MuJoCo with 20 seeded rollouts per situation (`measure/g1/README.md`). Botville looks up the situation in the home: how far in front and to the side the dish is from where the robot stands, or how high the shelf is. The outcome (ok, missed the rim, hit the furniture, out of reach) and the motion time come from those rollouts.
+- **Simplifications of the rollouts:** legs kinematic (no balance), weld grasp assist (no slip), right hand only (dishes on its left use the mirrored result), motion time only (no perception or planning time), a bowl rather than a flat plate (the Dex3 cannot pinch a plate lying on a table).
+- **Assumed for the G1:** walking 0.6 m/s, 3 kg total payload, 2 h battery and 1.5 h charge, $40k with dexterous hands, 4× a person's time and 90% success for the skills that are not measured.
+- **Reach** is the highest shelf with any measured success (1.3 m); Botville's tall cabinet is used at 1.6 m.
+
 ## Policies (not physical facts, design choices)
 
 - Battery: charge below 30%, charge to 95%, free for jobs above 60%, drop a job below 10%.
@@ -35,4 +44,4 @@ Botville models what a fleet can do in a home, not how motors move. Every number
 
 ## What is not modelled
 
-Cooking, tidying clutter, stairs, doors that need opening, people moving around (planned for v0.5), and the physics of manipulation (planned for v0.3: measured on a simulated Unitree G1).
+Cooking, tidying clutter, stairs, doors that need opening, people moving around (planned for v0.5), and the physics of every skill except the G1's two measured ones.

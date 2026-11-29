@@ -32,7 +32,9 @@
 - an effect on world and robot state;
 - the time a **person** needs for one attempt, multiplied by the embodiment's work factor (how many times slower than a person the robot is, an assumption), and, for manipulation, an **assumed** per-attempt success rate. A failed attempt costs time and is retried up to 3 times. The person times are calibrated against time-use data ([assumptions](assumptions.md)).
 
-This is the seam for future backends: a physics rollout or a real robot can implement the same contract.
+This is the seam for other backends, and v0.3 uses it: for a robot with a **measured model** (`src/core/measured.ts`, data in `src/data/g1/skills.json` from `measure/g1`), a measured skill looks up the situation (dish position relative to where the robot stands, or shelf height) and draws its outcome and duration from the recorded rollouts. The attempt carries the clip id of a recorded rollout with the same outcome, which the scene plays on the G1 model (`public/g1`). After three failed measured attempts the robot asks the user for help (try again, or skip; skipped after 5 minutes without an answer).
+
+**Places on surfaces.** The dining table has four places, one per seat (`src/core/slots.ts`); meals put one dish on each. Robots that reach the whole table take from any place; the G1 only from places it reaches from the side it stands on, so its job walks to the sides that have reachable dishes.
 
 **Tasks (jobs).** A task is a method that returns the next step from the current world state: `goto`, `skill(object)` or `work(at cells)`. Because it is re-evaluated after every step, it reacts to changes by other robots or the user (dishwasher started meanwhile, so put the dishes back). Every task has a claim key so two robots never do the same job.
 

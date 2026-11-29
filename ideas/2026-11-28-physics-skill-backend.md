@@ -8,4 +8,4 @@
 
 **Sketch.** `SkillBackend` interface: `estimate(spec, objState) -> {duration, pSuccess, source}`; default symbolic backend; MuJoCo backend fed by twinkit scene exports.
 
-**Status.** planned for v0.3 (G1 measured offline in ANTS, see docs/roadmap.md)
+**Status.** done in v0.3 (G1: table picking and shelving measured; other skills still assumed)

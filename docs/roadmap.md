@@ -98,6 +98,8 @@ A G1 at Botville's dining table in MuJoCo, with a whole-body reach check:
 **Benchmark / figure:** archetype humanoid vs. measured G1 in the same apartment (comfort, help requests, jobs it cannot do); a GIF of the G1 clearing the table and dropping a plate.
 **Done when:** the dish chain runs end to end with measured outcomes and visible playback in the deployed page, the benchmark is re-run, and the G1 model and item asset licences allow publishing (checked before shipping).
 
+**Outcome (2026-11-29, [benchmark](results/benchmark-v0.3.0.md)):** picking from the table and shelving are measured (physics rollouts, 20 per situation) and play in the scene; loading the dishwasher is still assumed. The G1 reaches shelves up to 1.3 m, so it cannot put dishes away in this apartment; G1 + Sweeper scores 77.8 vs 91.8 for the assumed humanoid + sweeper, with 0.2 help requests a day. The G1 model ships without the wordmark, with the BSD-3 licence and a no-endorsement notice.
+
 ## v0.4: Your home, shareable
 
 **Goal:** people design their own home and share it; the most viral release.
