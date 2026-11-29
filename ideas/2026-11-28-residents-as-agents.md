@@ -8,4 +8,4 @@
 
 **Sketch.** Residents are agents with highest priority in cooperative A*; rooms get quiet hours; needs spawn at the resident's location.
 
-**Status.** new
+**Status.** planned for v0.5

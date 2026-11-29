@@ -40,7 +40,7 @@ The simulation does not model motor control. It assumes skills like "open the fr
 
 ## Roadmap
 
-Ideas are collected in [`ideas/`](../ideas/). Candidates after v0.1: robot batteries, preemption for urgent requests, moving residents, physics-backed skills (MuJoCo), scanned-room import (twinkit), skills from one demonstration (ANTS), natural-language commands, a factory district, wall editing and shareable links.
+The version plan is in [roadmap](roadmap.md); the ideas behind it are in [`ideas/`](../ideas/).
 
 ## Limitations (v0.1)
 

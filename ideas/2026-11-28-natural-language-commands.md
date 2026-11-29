@@ -8,4 +8,4 @@
 
 **Sketch.** Tool schema = task defs + targets; planner output is a list of `command()` calls; refuse anything the simulator rejects. Needs an API key decision (ask the user).
 
-**Status.** new
+**Status.** planned for v0.7

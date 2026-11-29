@@ -6,4 +6,4 @@
 
 **Why it matters.** Faster first paint for people clicking a LinkedIn link on mobile.
 
-**Status.** new
+**Status.** planned for v0.4

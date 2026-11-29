@@ -26,7 +26,7 @@ Under the assumed household workload, **a humanoid plus a cheap floor sweeper ke
 - **Multi-robot motion.** Cooperative space-time A*: robots reserve cells over time, never collide, idle robots step aside.
 - **Deterministic core.** Pure TypeScript, fixed tick, seeded RNG; a full simulated day runs in about 0.5 s.
 
-Details: [concept](docs/concept.md) · [architecture](docs/architecture.md) · [releases](docs/releases.md) · [ideas / roadmap](ideas/)
+Details: [concept](docs/concept.md) · [architecture](docs/architecture.md) · [releases](docs/releases.md) · [roadmap](docs/roadmap.md) · [ideas](ideas/)
 
 ## Quick start
 

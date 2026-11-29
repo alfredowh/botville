@@ -8,4 +8,4 @@
 
 **Sketch.** Catalog + needs + comfort are already data-driven per scenario; add a scenario abstraction (`needs` and `metric` per scenario).
 
-**Status.** new
+**Status.** planned for v1.x

@@ -1,0 +1,153 @@
+# Roadmap
+
+Each version is a complete release (see [releases](releases.md)): one headline claim, a figure or demo, and a LinkedIn-ready story. Ideas behind each item live in [`ideas/`](../ideas/). This plan is a proposal; the order can change after each release.
+
+## Where v0.1 stands
+
+- **Works:** job-level supervision, autonomy, collision-free fleets, build mode, fleet planner.
+- **Weak spot 1:** every fleet is busy less than 3% of the day ([benchmark](results/benchmark-v0.1.0.md)). The workload is too light, so the planner can only answer _which kinds_ of robots a home needs, never _how many_.
+- **Weak spot 2:** robots are symbolic. A skill attempt fails by a dice roll against one assumed success rate per robot; nothing in the home makes it more or less likely, so failures do not matter for play.
+
+## Overview
+
+| Version  | Theme                      | Headline claim (target)                                                                                 | New deps / decisions                   | Size |
+| -------- | -------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------- | ---- |
+| **v0.2** | Realistic fleet ops        | "Battery runtime and realistic robot speed change which fleet you should buy"                           | none                                   | M    |
+| **v0.3** | G1 in Botville             | "A Unitree G1, measured in physics, doing the chores in your home: and failing for reasons you can see" | ANTS G1 cell (offline), asset licences | L    |
+| **v0.4** | Your home, shareable       | "Draw your floor plan, share a link, get a fleet recommendation"                                        | none                                   | M    |
+| **v0.5** | A living home              | "Robots that work around people: avoid, yield, respect quiet hours"                                     | none                                   | M    |
+| **v0.6** | Open robot & skill library | "Add your own robot from a spec sheet; every number shows its source"                                   | none                                   | M    |
+| **v0.7** | Language supervision       | "Tell the house what you want; the plan is checked before robots move"                                  | LLM API + key handling (ask)           | M    |
+| **v0.8** | Scan your room             | "From a phone scan to a robot-ready home"                                                               | twinkit / scan format (ask)            | L    |
+| **v0.9** | Skills from one demo       | "Teach a new household skill from one video" (ANTS)                                                     | ANTS pipeline (ask)                    | L    |
+| **v1.0** | Accounts & community       | "Share homes, compete on fleet challenges"                                                              | backend hosting, auth, privacy (ask)   | L    |
+| **v1.x** | Factory district           | "Same engine, factory floor: throughput instead of comfort"                                             | none                                   | L    |
+
+Order logic: v0.2 first, because measured failures only matter once robots are busy. v0.3 makes the robots real, the second half of the core claim. v0.4 to v0.6 are pure TypeScript and widen who can use it. v0.7 onwards each needs a decision (API key, data or hosting).
+
+## v0.2: Realistic fleet ops
+
+**Goal:** make capacity matter, so "how many robots?" has a real answer.
+
+- **Workload calibration.** Scale chore durations and frequencies to published household time-use figures and give each embodiment a speed factor vs. a human (today's robots are several times slower). Document the sources; keep the numbers labelled as assumptions.
+- **Batteries.** Capacity and drain per second moving/working per robot; docks charge; a `charge` job with rising urgency. ([idea](../ideas/2026-11-28-robot-battery-need.md))
+- **Preemption.** Urgent resident requests may interrupt low-priority jobs when no idle robot can make the deadline; interrupted jobs resume. ([idea](../ideas/2026-11-28-preempt-for-requests.md))
+- **Robot cost.** Assumed purchase price per embodiment; the planner ranks by "cheapest fleet above a comfort target". ([idea](../ideas/2026-11-29-robot-cost-model.md))
+- **Metrics:** requests served on time, uptime, time on charger, cost.
+
+**Benchmark / figure:** comfort vs. fleet cost (Pareto plot); ablation of preemption on/off (on-time requests vs. jobs done).
+**Done when:** at least one fleet is busy over 30% of the day, and the cheapest good fleet differs from v0.1's answer or the report explains why not.
+
+## v0.3: G1 in Botville
+
+**Goal:** a Unitree G1 does Botville's own chores (not the ANTS bowl-to-plate cell), measured in MuJoCo physics, visible in the Botville scene, with failures that have causes and consequences. ([idea](../ideas/2026-11-28-physics-skill-backend.md))
+
+### One geometry, two worlds
+
+The Botville map stays a grid, but every object involved in a measured skill gets a **metric, articulated model** that is the single source of truth for both worlds:
+
+```
+Botville catalog (dims, heights, slots, articulation)
+   ├─► MJCF generator ─► MuJoCo station: G1 + this furniture + these items   (ANTS, offline, uv)
+   └─► three.js detail model in Botville style                              (browser)
+```
+
+- **Stations are Botville scenes, not the ANTS cell:** the dining table with its dirty dishes at their slots, the dishwasher with a pull-out rack, the kitchen cabinet with shelves at 0.9 / 1.3 / 1.6 m, the fridge with a hinged door. Same dimensions as in Botville.
+- **The scene switches to true metric scale.** v0.1 draws furniture 1.3x enlarged (`M` in `ObjectMesh.tsx`); next to a real 1.32 m G1 that would lie about reach.
+
+### Engines (decided 2026-11-29)
+
+- **Physics measurement: MuJoCo**, reusing the ANTS G1 stack. Unity (PhysX) and Godot physics are game-grade for dexterous grasping and would mean rebuilding the G1 stack.
+- **Game: stays TypeScript + three.js in the browser** (one link, any device). Godot only if Botville ever becomes a downloadable desktop game.
+- **Blender for assets:** each furniture piece modelled once at real size with its moving parts, exported as glTF for three.js and as collision meshes for MuJoCo; also for polished renders of recorded clips.
+- **Later, optional:** MuJoCo WebAssembly for a live re-run in the skill inspector; Isaac Lab or MJX only if large-scale learning or photoreal camera data is needed (Botville would still only read tables and clips).
+
+### Offline measurement (in ANTS, run with uv)
+
+- Reuse the ANTS G1 stack: 29-DoF G1 with Dex3 hands, Cartesian hand control with IK, the deterministic gait with whole-body IK for walking, the twin, the failure catalog.
+- For each measured skill, sweep **context bins** that Botville can compute from the home: surface height, item depth on the surface, clutter, item size class, stand-off distance. Several seeds per bin.
+- Output, versioned and committed to Botville: `skill-models/g1.json` (per bin: runs, successes, counts per failure mode, duration p50/p90, ANTS commit and seeds) and **trajectory clips** (joint angles of the G1 plus item poses over time, compact JSON) for successes and for every failure mode.
+- First measured chain, one complete job: **clear the table → load the dishwasher → put dishes away** (closest to the existing cell tasks: pick, drawer, shelf). Other skills stay "assumed" and say so.
+
+### In the sim (`src/core`)
+
+- The skill attempt in `sim.ts` (today: `skillDuration()` and `rng.next() > successRate`) calls a `SkillModel` instead: `estimate(spec, skill, context) -> { seconds, outcome, clip, source }`. Outcomes are drawn from the table with the seeded RNG, so the sim stays deterministic and a day still runs in about a second.
+- Outcomes have consequences: `miss` (time lost, retry), `drop` (the item lands on the floor as new mess), `stuck` (the robot asks you for help), `unreachable` (greyed out before it starts: _"measured 0/40 at 1.6 m on G1"_).
+- **"G1 (measured)"** is a new robot next to the archetypes, with reach and payload from the robot model and spec sheet.
+
+### What you see (`src/app`)
+
+1. **Map view (as today):** the G1 is a real G1 model (simplified mesh, Botville colours) walking along its A* path with a recorded gait cycle.
+2. **At the object:** the camera can follow; the table shows the actual dishes; the G1 plays back the recorded arm and hand motion for the drawn outcome, and the dishes move with it. A drop shows the plate falling, and the mess stays.
+3. **Skill inspector:** click the robot or a log entry: _"Measured on G1: 34/40 at 0.72 m. This attempt: grasp missed the rim by 2.8 cm"_, the replay, and the raw MuJoCo render of the same clip next to it.
+4. **Escalation:** a stuck robot raises a help request; you choose retry, hand off to another robot, skip, or move the object. The planner reports "help requests per day" per fleet.
+
+**Honest limits (shown in the UI and docs):** legs are kinematic (no balance), grasps use the weld assist (no slip), right arm only at first, playback snaps items to the clip's poses within a bin, contexts outside the swept range fall back to "assumed".
+
+**Benchmark / figure:** archetype humanoid vs. measured G1 in the same apartment (comfort, help requests, jobs it cannot do); a GIF of the G1 clearing the table and dropping a plate.
+**Done when:** the dish chain runs end to end with measured outcomes and visible playback in the deployed page, the benchmark is re-run, and the G1 model and item asset licences allow publishing (checked before shipping).
+
+## v0.4: Your home, shareable
+
+**Goal:** people design their own home and share it; the most viral release.
+
+- **Wall and room editing:** draw and remove walls, paint rooms, resize the lot. ([idea](../ideas/2026-11-28-build-mode-walls-and-sharing.md))
+- **Share link:** the layout compressed into the URL hash; opening the link loads the home.
+- **Preset homes:** studio, family house, shared flat, so the benchmark is not one apartment. ([idea](../ideas/2026-11-29-preset-homes.md))
+- **Fast first load and phones:** lazy-load the planner, build panel and G1 assets, split bundles, touch controls. ([idea](../ideas/2026-11-28-bundle-size.md))
+
+**Benchmark / figure:** fleet ranking across the preset homes (does the best fleet depend on the home?).
+**Done when:** a home built on a phone can be shared and opened elsewhere with identical results for the same seed.
+
+## v0.5: A living home
+
+**Goal:** human-aware robots, and a scene that feels alive.
+
+- **Residents as agents** with daily schedules; they occupy cells in the reservation table with the highest priority. ([idea](../ideas/2026-11-28-residents-as-agents.md))
+- **Needs at the resident's location** (a mess where they ate, a request from where they sit).
+- **Quiet hours and no-go rules:** "don't vacuum the bedroom while someone sleeps", set per room in the UI.
+- **Metrics:** close passes to people, rule violations, waits caused by people.
+
+**Benchmark / figure:** a side-by-side GIF of robots yielding in a hallway; fleet ranking with 1 vs. 3 residents.
+
+## v0.6: Open robot & skill library
+
+**Goal:** turn the hand-written catalog into data, so others can add robots, skills and furniture.
+
+- **Robot editor:** create a robot from a spec sheet (speed, reach, payload, arms, battery, price); import/export as JSON. ([idea](../ideas/2026-11-29-custom-robot-editor.md))
+- **Skill registry as data** on top of v0.3's `SkillModel`; more measured skills and a second measured robot (e.g. a one-arm mobile manipulator).
+- **Source badges** on every number in the UI: assumed, from a spec sheet, measured.
+
+**Done when:** v0.5's behavior is reproduced exactly by the data-driven registry (same benchmark numbers), plus one user-made robot works end to end.
+
+## v0.7: Language supervision
+
+- "Make the house ready for guests at 18:00" → an LLM proposes a job plan over the existing job types; the simulator checks every step against preconditions and robot limits before you approve. ([idea](../ideas/2026-11-28-natural-language-commands.md))
+- **Decisions needed:** which model and who pays (bring-your-own-key in the browser vs. a small proxy server).
+
+## v0.8: Scan your room
+
+- Import a room scan into walls, rooms and catalog objects; keep scanned meshes for rendering. ([idea](../ideas/2026-11-28-real2sim-import.md))
+- Furniture models from the web (e.g. retailer CAD) only where the license allows it.
+- **Decisions needed:** scan format (phone room-scan export vs. twinkit output), and how much articulation (doors, drawers) to support.
+
+## v0.9: Skills from one demonstration
+
+- Record a task, convert it with ANTS into a skill, harden it in simulation on the v0.3 stations, and register it as a new affordance on a furniture type. ([idea](../ideas/2026-11-28-demo-to-skill.md))
+
+## v1.0: Accounts & community
+
+- Accounts, saved homes, a public gallery, remixing other people's homes.
+- **Fleet challenges:** "keep this home above 90 comfort at the lowest fleet cost", with a leaderboard. ([idea](../ideas/2026-11-29-fleet-challenges.md))
+- **Decisions needed:** hosting and auth provider, data and privacy policy, moderation. Monetization ideas (pro planner, vendor robot packs) are recorded here, not built.
+
+## v1.x: Factory district
+
+- Same engine with an industrial pack: conveyors, shelves, machines with cycle times, mobile robots and arms; needs become production orders; comfort becomes throughput. ([idea](../ideas/2026-11-28-factory-district.md))
+- The ANTS G1 cell tasks (order picking, machine tending) become factory stations.
+
+## Every release
+
+- Lint, typecheck, tests, build; manual walk-through ([checklist](releases.md)).
+- `npm run bench` re-run on the tagged code; README headline only from logged results.
+- CHANGELOG entry, new demo GIF/video, idea files marked `done in vX`.

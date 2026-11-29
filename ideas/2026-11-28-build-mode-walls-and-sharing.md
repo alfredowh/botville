@@ -8,4 +8,4 @@
 
 **Sketch.** Edge-wall editing on the existing `WallEdge` model; `#h=<base64(deflate(layout))>` for links.
 
-**Status.** new
+**Status.** planned for v0.4 (accounts part: v1.0)
