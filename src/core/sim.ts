@@ -17,7 +17,7 @@ import { freshLayout } from "./scenario";
 import { freeHands, SKILLS, type Skill, skillDuration, skillsFor, staticBlocker } from "./skills";
 import { takeFromSlot } from "./slots";
 import { compositeTasksFor, type Step, TASKS, type TaskInstance, taskBlocker } from "./tasks";
-import type { Cell, Item, Layout, LogEvent, RobotSpec, Rot, WorldObject } from "./types";
+import type { Cell, Item, Layout, LogEvent, RobotSpec, Rot, WallEdge, WorldObject } from "./types";
 
 export interface RobotStats {
   /** seconds */
@@ -709,6 +709,7 @@ export class Simulation {
       for (const c of cands) {
         const def = TASKS[c.def];
         if (!def || taskBlocker(r.spec, def)) continue;
+        if (def.feasible && !def.feasible(this, r, c.target)) continue;
         const o = this.obj(c.target);
         const cells = o ? this.grid.accessCells(o) : this.grid.roomCells(c.target);
         const d = this.minDist(dist, cells);
@@ -1103,6 +1104,50 @@ export class Simulation {
     if (!o) return;
     this.layout.objects = this.layout.objects.filter((q) => q !== o);
     this.rebuild(`Removed ${CATALOG[o.type]?.label ?? o.type}`);
+  }
+
+  /** Build or remove the wall on one inner cell edge. Returns why not, or null. */
+  toggleWall(e: WallEdge): string | null {
+    const { width: W, height: H } = this.layout;
+    const inside =
+      e.o === "h"
+        ? e.x >= 0 && e.x < W && e.y >= 0 && e.y < H - 1
+        : e.x >= 0 && e.x < W - 1 && e.y >= 0 && e.y < H;
+    if (!inside) return "The outer walls stay";
+    const key = (w: WallEdge) => `${w.o}${w.x},${w.y}`;
+    const has = this.layout.walls.some((w) => key(w) === key(e));
+    if (!has) {
+      const a = { x: e.x, y: e.y };
+      const b = e.o === "h" ? { x: e.x, y: e.y + 1 } : { x: e.x + 1, y: e.y };
+      for (const o of this.layout.objects) {
+        const fp = footprintCells(o);
+        if (fp.some((c) => same(c, a)) && fp.some((c) => same(c, b)))
+          return `A wall can't go through the ${CATALOG[o.type]?.label.toLowerCase() ?? o.type}`;
+      }
+    }
+    // a new array, so views that cache the walls redraw
+    this.layout.walls = has
+      ? this.layout.walls.filter((w) => key(w) !== key(e))
+      : [...this.layout.walls, { o: e.o, x: e.x, y: e.y }];
+    this.rebuild(has ? "Removed a wall" : "Built a wall");
+    return null;
+  }
+
+  /** Furniture and rooms robots can no longer get to from the first dock (or any floor). */
+  unreachable(): string[] {
+    const dock = this.objectsOfType("dock")[0];
+    let start = dock ? this.grid.accessCells(dock)[0] : undefined;
+    for (let y = 0; !start && y < this.grid.height; y++)
+      for (let x = 0; !start && x < this.grid.width; x++)
+        if (this.grid.walkable({ x, y })) start = { x, y };
+    if (!start) return [];
+    const d = distanceField(this.grid, start);
+    const ok = (c: Cell) => (d[this.grid.idx(c)] ?? -1) >= 0;
+    const out: string[] = [];
+    for (const o of this.layout.objects)
+      if (!this.grid.accessCells(o).some(ok)) out.push(CATALOG[o.type]?.label ?? o.type);
+    for (const r of this.grid.rooms) if (!this.grid.roomCells(r.id).some(ok)) out.push(r.name);
+    return [...new Set(out)];
   }
 
   private rebuild(msg: string): void {

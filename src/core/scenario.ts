@@ -75,6 +75,118 @@ export function starterApartment(): Layout {
   };
 }
 
+/** A compact studio, 10 x 8 cells: one living space with a kitchenette, a bathroom and an entry. */
+export function studioFlat(): Layout {
+  counter = 0;
+  return {
+    version: 1,
+    name: "Studio",
+    width: 10,
+    height: 8,
+    rooms: [
+      { id: "studio", name: "Studio", x: 0, y: 0, w: 10, h: 5, color: "#e8e4d8" },
+      { id: "bathroom", name: "Bathroom", x: 0, y: 5, w: 4, h: 3, color: "#d9e7ec" },
+      { id: "entry", name: "Entry", x: 4, y: 5, w: 6, h: 3, color: "#e9e4dc" },
+    ],
+    walls: [
+      ...walls("h", 4, 0, 9, [7]), // studio | bathroom and entry, door at x 7
+      ...walls("v", 3, 5, 7, [6]), // bathroom | entry door
+    ],
+    objects: [
+      obj("fridge", 0, 0),
+      obj("counter", 1, 0),
+      obj("sink", 3, 0),
+      obj("stove", 4, 0),
+      obj("dishwasher", 5, 0),
+      obj("cabinet", 6, 0),
+      obj("plant", 7, 0),
+      obj("bed", 8, 0),
+      obj("table", 4, 2),
+      obj("sofa", 3, 4, 2),
+      obj("wardrobe", 8, 4, 2),
+      obj("basket", 6, 4, 2),
+      obj("trashbin", 0, 4, 1),
+      obj("toilet", 0, 7, 1),
+      obj("bathtub", 2, 7, 2),
+      obj("washer", 4, 7, 2),
+      obj("dock", 5, 7),
+      obj("dock", 6, 7),
+      obj("dock", 7, 7),
+      obj("door", 9, 7, 2),
+    ],
+  };
+}
+
+/** A family house, 20 x 14 cells: open kitchen and living room, two bedrooms, hall, bathroom. */
+export function familyHouse(): Layout {
+  counter = 0;
+  return {
+    version: 1,
+    name: "Family house",
+    width: 20,
+    height: 14,
+    rooms: [
+      { id: "kitchen", name: "Kitchen", x: 0, y: 0, w: 8, h: 6, color: "#efe3cf" },
+      { id: "living", name: "Living room", x: 8, y: 0, w: 12, h: 8, color: "#e3e8d8" },
+      { id: "bedroom", name: "Bedroom", x: 0, y: 6, w: 8, h: 8, color: "#e6dcea" },
+      { id: "hall", name: "Hall", x: 8, y: 8, w: 4, h: 6, color: "#e9e4dc" },
+      { id: "bathroom", name: "Bathroom", x: 12, y: 8, w: 4, h: 6, color: "#d9e7ec" },
+      { id: "kids", name: "Kids' room", x: 16, y: 8, w: 4, h: 6, color: "#e4e2f0" },
+    ],
+    walls: [
+      ...walls("v", 7, 0, 5, [1, 2, 3, 4]), // kitchen | living, open plan
+      ...walls("v", 7, 6, 13, [10]), // bedroom | living and hall, door to the hall
+      ...walls("h", 5, 0, 7, []), // kitchen | bedroom
+      ...walls("h", 7, 8, 19, [9, 17]), // living | hall (door x 9) and kids' room (door x 17)
+      ...walls("v", 11, 8, 13, [11]), // hall | bathroom door
+      ...walls("v", 15, 8, 13, []), // bathroom | kids' room
+    ],
+    objects: [
+      // kitchen
+      obj("fridge", 0, 0),
+      obj("counter", 1, 0),
+      obj("sink", 3, 0),
+      obj("stove", 4, 0),
+      obj("dishwasher", 5, 0),
+      obj("cabinet", 6, 0),
+      obj("table", 3, 3),
+      obj("trashbin", 0, 5, 1),
+      obj("plant", 7, 5),
+      // living room
+      obj("sofa", 11, 0),
+      obj("tv", 11, 4, 2),
+      obj("bookshelf", 19, 2, 3),
+      obj("plant", 8, 0),
+      obj("plant", 19, 0),
+      obj("dock", 13, 7),
+      obj("dock", 14, 7),
+      obj("dock", 15, 7),
+      // bedroom
+      obj("bed", 0, 9),
+      obj("wardrobe", 3, 6),
+      obj("basket", 6, 13, 2),
+      obj("plant", 0, 6),
+      // hall
+      obj("washer", 8, 13, 2),
+      obj("door", 10, 13, 2),
+      // bathroom
+      obj("toilet", 15, 13, 3),
+      obj("bathtub", 12, 13, 2),
+      // kids' room
+      obj("bed", 18, 10),
+      obj("wardrobe", 18, 8),
+      obj("plant", 16, 13),
+    ],
+  };
+}
+
+/** Homes offered in build mode and used by the benchmark. */
+export const PRESETS: { id: string; make: () => Layout }[] = [
+  { id: "starter", make: starterApartment },
+  { id: "studio", make: studioFlat },
+  { id: "family", make: familyHouse },
+];
+
 /** Copy of a layout with every object's state reset to its catalog default. */
 export function freshLayout(l: Layout): Layout {
   const out = structuredClone(l);

@@ -23,7 +23,7 @@ import {
   TASK_TITLES,
 } from "../src/core/benchmark";
 import { ROBOT_SPECS } from "../src/core/robots";
-import { starterApartment } from "../src/core/scenario";
+import { PRESETS, starterApartment } from "../src/core/scenario";
 
 const args = process.argv.slice(2);
 const seedsArg = args.indexOf("--seeds");
@@ -96,6 +96,30 @@ const G1_PAIRS = [
   ],
 ];
 
+// 5. the same fleets in every preset home
+const HOME_FLEETS = [
+  ["humanoid", "sweeper"],
+  ["rover", "humanoid", "sweeper"],
+  ["humanoid", "humanoid", "sweeper"],
+  ["rover", "rover", "humanoid", "sweeper"],
+  ["g1", "sweeper"],
+  ["rover", "g1", "sweeper"],
+];
+const homeSeeds = seeds.slice(0, 5);
+const homes = PRESETS.map((h) => {
+  const l = h.make();
+  const summaries = HOME_FLEETS.map((f) => summarize(homeSeeds.map((sd) => runDay(l, f, sd))));
+  const best = rankFleets(summaries).find(meets);
+  console.log(`${l.name}: cheapest fleet meeting targets: ${best?.label ?? "none"}`);
+  return {
+    id: h.id,
+    name: l.name,
+    size: `${l.width}x${l.height}`,
+    summaries,
+    cheapest: best?.label ?? null,
+  };
+});
+
 // 4. preemption ablation
 const ABLATION_FLEETS = [["humanoid"], ["humanoid", "sweeper"], ["rover", "humanoid", "sweeper"]];
 const ablation = ABLATION_FLEETS.map((fleet) => ({
@@ -124,7 +148,7 @@ const meta = {
 };
 writeFileSync(
   join(outDir, `${name}.json`),
-  `${JSON.stringify({ meta, workload: { perSeed: workload, mean: workloadMean }, summaries: ranked, sweep, ablation, runs: main.runs }, null, 1)}\n`,
+  `${JSON.stringify({ meta, workload: { perSeed: workload, mean: workloadMean }, summaries: ranked, sweep, ablation, homes, runs: main.runs }, null, 1)}\n`,
   "utf-8",
 );
 
@@ -132,6 +156,8 @@ const pm = (x: { mean: number; std: number }, d = 1) =>
   `${x.mean.toFixed(d)} ± ${x.std.toFixed(d)}`;
 const pct = (x: number) => `${x.toFixed(0)}%`;
 const sweepFleets = BENCH_FLEETS.filter((f) => f.length > 0);
+const h0cost = (f: string[]) =>
+  homes[0]?.summaries.find((x) => x.label === fleetLabel(f))?.cost ?? 0;
 const md = [
   `# Fleet benchmark, v${pkg.version}`,
   "",
@@ -172,6 +198,22 @@ const md = [
   `| _Cheapest fleet meeting both targets_ | | ${sweep.map((w) => w.cheapest ?? "none").join(" | ")} |`,
   "",
   `Average comfort; bold = cheapest fleet meeting both targets (comfort ≥ ${COMFORT_TARGET}, drinks on time ≥ ${ON_TIME_TARGET}%) at that speed.`,
+  "",
+  `## The same fleets in three homes (${homeSeeds.length} seeds)`,
+  "",
+  `Average comfort (drinks on time). Bold: the cheapest fleet meeting both targets in that home.`,
+  "",
+  `| Fleet | Cost | ${homes.map((h) => `${h.name} (${h.size})`).join(" | ")} |`,
+  `| --- | --- | ${homes.map(() => "---").join(" | ")} |`,
+  ...HOME_FLEETS.map((f) => {
+    const l = fleetLabel(f);
+    const cells = homes.map((h) => {
+      const s = h.summaries.find((x) => x.label === l);
+      const v = s ? `${s.avgComfort.mean.toFixed(1)} (${pct(s.servedPct.mean)})` : "–";
+      return h.cheapest === l ? `**${v}**` : v;
+    });
+    return `| ${l} | ${formatUsd(h0cost(f))} | ${cells.join(" | ")} |`;
+  }),
   "",
   "## Measured G1 vs the assumed humanoid",
   "",
@@ -361,7 +403,59 @@ ${parts.join("\n")}
 `;
 }
 
+// comfort per home for each fleet: one row per fleet, one dot per home
+function homesChart(): string {
+  const W = 760;
+  const L = 230;
+  const R = 30;
+  const T = 70;
+  const rowH = 34;
+  const H = T + HOME_FLEETS.length * rowH + 50;
+  const x0 = 60;
+  const x1 = 100;
+  const x = (v: number) => L + ((Math.max(x0, v) - x0) / (x1 - x0)) * (W - L - R);
+  const colors = ["#2a78d6", "#eb6834", "#1baf7a"];
+  const parts: string[] = [];
+  for (const v of [60, 70, 80, 90, 100])
+    parts.push(
+      `<line x1="${x(v)}" x2="${x(v)}" y1="${T - 10}" y2="${H - 40}" stroke="${GRID}"/><text x="${x(v)}" y="${H - 22}" text-anchor="middle" font-size="12" fill="${MUTED}">${v}</text>`,
+    );
+  parts.push(
+    `<line x1="${x(COMFORT_TARGET)}" x2="${x(COMFORT_TARGET)}" y1="${T - 10}" y2="${H - 40}" stroke="${INK}" stroke-dasharray="4 4"/>`,
+  );
+  homes.forEach((h, i) => {
+    parts.push(
+      `<circle cx="${L + i * 170 + 6}" cy="50" r="5" fill="${colors[i]}"/><text x="${L + i * 170 + 16}" y="54" font-size="12" fill="${INK}">${h.name}</text>`,
+    );
+  });
+  HOME_FLEETS.forEach((f, r) => {
+    const y = T + r * rowH + rowH / 2;
+    const label = fleetLabel(f);
+    parts.push(
+      `<text x="${L - 12}" y="${y + 4}" text-anchor="end" font-size="13" fill="${INK}">${label}</text>`,
+    );
+    const vals = homes.map((h) => h.summaries.find((s) => s.label === label)?.avgComfort.mean ?? 0);
+    parts.push(
+      `<line x1="${x(Math.min(...vals))}" x2="${x(Math.max(...vals))}" y1="${y}" y2="${y}" stroke="${GRID}" stroke-width="3"/>`,
+    );
+    vals.forEach((v, i) => {
+      parts.push(
+        `<circle cx="${x(v)}" cy="${y}" r="6" fill="${colors[i]}" stroke="#fff" stroke-width="2"><title>${label}, ${homes[i]?.name}: ${v.toFixed(1)}</title></circle>`,
+      );
+    });
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" ${font}>
+<title>Botville v${pkg.version}: comfort per home</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="20" y="26" font-size="16" font-weight="700" fill="${INK}">Same fleets, three homes: average comfort</text>
+${parts.join("\n")}
+<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="${MUTED}">average comfort · dashed: target ${COMFORT_TARGET} · ${homeSeeds.length} seeds · v${pkg.version} (${commit})</text>
+</svg>
+`;
+}
+
 mkdirSync(join(root, "docs", "images"), { recursive: true });
+writeFileSync(join(root, "docs", "images", "homes.svg"), homesChart(), "utf-8");
 writeFileSync(join(root, "docs", "images", "fleet-benchmark.svg"), costChart(), "utf-8");
 writeFileSync(join(root, "docs", "images", "speed-sensitivity.svg"), speedChart(), "utf-8");
 console.log(

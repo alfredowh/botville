@@ -1205,6 +1205,25 @@ h4 {
   margin: 4px 0;
 }
 
+.homes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  align-items: start;
+  gap: 8px;
+}
+
+.share-link {
+  width: 100%;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font:
+    12px ui-monospace,
+    monospace;
+  background: #f7f8f9;
+}
+
 /* phones and narrow windows */
 @media (max-width: 760px) {
   .hud-brand b,

@@ -53,6 +53,8 @@ export interface TaskDef {
   capabilities?: Capability[];
   /** object type this task is offered on in the click menu */
   menuOn?: string;
+  /** whether this robot could make progress right now (the allocator skips it otherwise) */
+  feasible?(sim: Simulation, robot: RobotState, target: string): boolean;
   next(c: TaskCtx): NextResult;
 }
 
@@ -84,6 +86,11 @@ const DEFS: TaskDef[] = [
     priority: 1.2,
     skills: ["pickDishes", "loadDishes"],
     menuOn: "table",
+    feasible: (sim, robot, target) => {
+      const table = sim.obj(target);
+      if (!table || !robot.spec.measured || !measuredSkill(robot.spec, "pickDishes")) return true;
+      return pickCells(sim, robot, table).length > 0;
+    },
     next: (c) => {
       const table = targetObj(c);
       if ("fail" in table) return table;

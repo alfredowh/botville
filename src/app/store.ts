@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { STEP } from "../core/pathfinding";
 import { DEFAULT_FLEET, starterApartment, validateLayout } from "../core/scenario";
 import { Simulation } from "../core/sim";
-import type { Cell, Layout, Rot } from "../core/types";
+import type { Cell, Layout, Rot, WallEdge } from "../core/types";
 
 export type Mode = "live" | "build";
 
@@ -29,6 +29,9 @@ export interface UiState {
   planner: boolean;
   help: boolean;
   info: InfoTarget | null;
+  /** build mode: the wall tool is on, and the edge under the pointer */
+  wallTool: boolean;
+  wallHover: WallEdge | null;
   /** camera request: centre on this grid point (n changes on every request) */
   focus: { x: number; y: number; zoom: number; n: number; azimuth?: number } | null;
   toast: string | null;
@@ -83,6 +86,8 @@ class Store {
     planner: false,
     help: !helpSeen(),
     info: null,
+    wallTool: false,
+    wallHover: null,
     focus: null,
     toast: null,
   };

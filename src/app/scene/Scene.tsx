@@ -2,7 +2,7 @@ import { MapControls, OrthographicCamera } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import { BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
-import type { Layout, WorldObject } from "../../core/types";
+import type { Layout, WallEdge, WorldObject } from "../../core/types";
 import { store, useStore } from "../store";
 import { ObjectMesh } from "./ObjectMesh";
 import { RobotMesh } from "./RobotMesh";
@@ -101,6 +101,42 @@ function Walls({ layout }: { layout: Layout }) {
   );
 }
 
+/** The cell edge the wall tool would toggle. */
+function WallGhost({ e }: { e: WallEdge }) {
+  const p: [number, number, number] =
+    e.o === "h" ? [e.x + 0.5, WALL_H / 2, e.y + 1] : [e.x + 1, WALL_H / 2, e.y + 0.5];
+  const s: [number, number, number] = e.o === "h" ? [1, WALL_H, 0.2] : [0.2, WALL_H, 1];
+  return (
+    <mesh position={p}>
+      <boxGeometry args={s} />
+      <meshBasicMaterial color="#ffd166" transparent opacity={0.55} />
+    </mesh>
+  );
+}
+
+/** Nearest inner cell edge to a floor point, or null on the outer boundary. */
+function edgeAt(px: number, pz: number, w: number, h: number): WallEdge | null {
+  const x = Math.floor(px);
+  const y = Math.floor(pz);
+  const fx = px - x;
+  const fy = pz - y;
+  const d = [fx, 1 - fx, fy, 1 - fy];
+  const k = d.indexOf(Math.min(...d));
+  const e: WallEdge =
+    k === 0
+      ? { o: "v", x: x - 1, y }
+      : k === 1
+        ? { o: "v", x, y }
+        : k === 2
+          ? { o: "h", x, y: y - 1 }
+          : { o: "h", x, y };
+  const inside =
+    e.o === "h"
+      ? e.x >= 0 && e.x < w && e.y >= 0 && e.y < h - 1
+      : e.x >= 0 && e.x < w - 1 && e.y >= 0 && e.y < h;
+  return inside ? e : null;
+}
+
 function BuildGrid({ w, h }: { w: number; h: number }) {
   const geo = useMemo(() => {
     const pts: number[] = [];
@@ -130,14 +166,29 @@ export function Scene() {
     const sx = e.nativeEvent.clientX;
     const sy = e.nativeEvent.clientY;
     if (ui.mode === "build") {
+      if (ui.wallTool) {
+        if (ui.wallHover) toggleWall(ui.wallHover);
+        return;
+      }
       placeAt(cell.x, cell.y);
       return;
     }
     if (!ui.selectedRobot) {
-      store.toast("Select a robot first (click it or its card)");
+      store.toast("Select a robot first (click it or its portrait)");
       return;
     }
     store.set({ menu: { kind: "floor", cell, sx, sy } });
+  };
+
+  const toggleWall = (edge: WallEdge) => {
+    const why = sim.toggleWall(edge);
+    if (why) {
+      store.toast(why);
+      return;
+    }
+    const lost = sim.unreachable();
+    if (lost.length) store.toast(`Robots can't reach: ${lost.slice(0, 4).join(", ")}`);
+    store.notify();
   };
 
   const placeAt = (x: number, y: number) => {
@@ -168,7 +219,7 @@ export function Scene() {
       return;
     }
     if (!ui.selectedRobot) {
-      store.toast("Select a robot first (click it or its card)");
+      store.toast("Select a robot first (click it or its portrait)");
       return;
     }
     store.set({
@@ -177,6 +228,12 @@ export function Scene() {
   };
 
   const onMove = (e: ThreeEvent<PointerEvent>) => {
+    if (ui.mode === "build" && ui.wallTool) {
+      const edge = edgeAt(e.point.x, e.point.z, L.width, L.height);
+      const h = ui.wallHover;
+      if (edge?.o !== h?.o || edge?.x !== h?.x || edge?.y !== h?.y) store.set({ wallHover: edge });
+      return;
+    }
     if (ui.mode !== "build" || !ui.placing) return;
     const c = { x: Math.floor(e.point.x), y: Math.floor(e.point.z) };
     if (!ui.hover || ui.hover.x !== c.x || ui.hover.y !== c.y) store.set({ hover: c });
@@ -257,6 +314,7 @@ export function Scene() {
         ))}
       </group>
       {ui.mode === "build" && <BuildGrid w={L.width} h={L.height} />}
+      {ui.mode === "build" && ui.wallTool && ui.wallHover && <WallGhost e={ui.wallHover} />}
       <Walls layout={L} />
       {L.objects.map((o) =>
         ui.placing?.moving === o.id ? null : (
