@@ -261,7 +261,7 @@ function costChart(): string {
 <title>Botville v${pkg.version}: average comfort vs fleet cost</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="20" y="26" font-size="16" font-weight="700" fill="${INK}">Home comfort vs fleet cost (starter apartment, ${seeds.length} seeds)</text>
-<text x="20" y="44" font-size="12" fill="${MUTED}">blue: best comfort for its price · grey: a cheaper fleet does better · bold: cheapest fleet with comfort ≥ ${COMFORT_TARGET} and ≥ ${ON_TIME_TARGET}% drinks on time</text>
+<text x="20" y="44" font-size="12" fill="${MUTED}">blue: best comfort for the price · bold: cheapest fleet with comfort ≥ ${COMFORT_TARGET} and ≥ ${ON_TIME_TARGET}% drinks on time</text>
 ${parts.join("\n")}
 <text x="${(L + W - R) / 2}" y="${H - 22}" text-anchor="middle" font-size="12" fill="${MUTED}">assumed fleet price (log scale) · v${pkg.version} (${commit}) · all specs and prices are assumptions</text>
 </svg>
