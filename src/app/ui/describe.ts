@@ -79,9 +79,12 @@ export function objectStatus(sim: Simulation, o: WorldObject): string[] {
 export function robotStatus(sim: Simulation, r: RobotState): string {
   if (r.flat)
     return r.charging
-      ? `Battery empty, charging (${Math.round(r.battery)}%)`
+      ? `Battery empty, charging (${Math.floor(r.battery)}%)`
       : "Battery empty: stopped away from a dock";
-  if (r.charging) return `Charging at the dock (${Math.round(r.battery)}%)`;
+  if (r.charging)
+    return r.battery >= 99.5
+      ? "Docked, battery full"
+      : `Charging at the dock (${Math.floor(r.battery)}%)`;
   if (r.phase === "blocked") return "Waiting for a clear path";
   const step = r.step;
   if (!step)

@@ -79,8 +79,8 @@ function BatteryRow({ r }: { r: RobotState }) {
       >
         <span style={{ width: `${Math.round(r.battery)}%` }} />
       </span>
-      <span>{Math.round(r.battery)}%</span>
-      {r.charging && <span className="muted">charging</span>}
+      <span>{Math.floor(r.battery)}%</span>
+      {r.charging && r.battery < 99.5 && <span className="muted">charging</span>}
       {!r.dockId && <span className="warn">No dock: add one in Build mode</span>}
     </div>
   );

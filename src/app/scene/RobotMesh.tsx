@@ -178,9 +178,11 @@ export function RobotMesh({
         )}
         {r.phase === "blocked" && <span className="warn">waiting</span>}
         {r.flat && <span className="warn">battery empty</span>}
-        {!r.flat && r.charging && <span className="muted">⚡{Math.round(r.battery)}%</span>}
+        {!r.flat && r.charging && r.battery < 99.5 && (
+          <span className="muted">⚡{Math.floor(r.battery)}%</span>
+        )}
         {!r.flat && !r.charging && r.battery < LOW_BATTERY && (
-          <span className="warn">{Math.round(r.battery)}%</span>
+          <span className="warn">{Math.floor(r.battery)}%</span>
         )}
       </Html>
     </group>
