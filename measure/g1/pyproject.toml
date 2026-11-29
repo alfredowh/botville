@@ -1,0 +1,18 @@
+[project]
+name = "botville-measure-g1"
+version = "0.3.0"
+description = "Measure Botville skills on the Unitree G1 in MuJoCo and export the model and clips"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "mujoco==3.3.0",
+    "mink==0.0.13",
+    "daqp==0.11.2",
+    "numpy>=2,<3",
+    "imageio==2.38.0",
+    "imageio-ffmpeg==0.8.1",
+    "trimesh>=4.4",
+    "fast-simplification>=0.1.9",
+]
+
+[tool.uv]
+package = false

@@ -1,0 +1,493 @@
+{
+  "version": 1,
+  "robot": "g1",
+  "generatedBy": {
+    "script": "measure/g1/measure.py",
+    "date": "2026-11-29",
+    "antsCommit": "89411d7",
+    "unitreeRlGymCommit": "276801e",
+    "seedsPerBin": 20,
+    "method": "Physics rollout in MuJoCo (ANTS style: base and legs kinematic from whole-body IK, waist, arms and hands PD-tracked with gravity compensation, weld grasp assist within 2.5 cm of the bowl rim) planned for a believed item position with 1.5 cm Gaussian noise; ok = bowl lifted 5 cm (pick) or resting upright on the shelf (put) without touching the furniture."
+  },
+  "spec": {
+    "heightM": 1.32,
+    "standoffM": 0.15,
+    "cabinetStandoffsM": [0.2, 0.28],
+    "maxShelfH": 1.3,
+    "hand": "right",
+    "lateral": "positive lateralM is to the side of the hand used; mirror for the other hand"
+  },
+  "skills": {
+    "pickDishes": {
+      "item": "bowl",
+      "bins": [
+        {
+          "forwardM": 0.25,
+          "lateralM": 0.0,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 0,
+          "miss": 20,
+          "collision": 0,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 14.29,
+            "p90": 14.66
+          },
+          "clips": {
+            "miss": "pick_f025_l00_miss"
+          },
+          "collisionWith": {}
+        },
+        {
+          "forwardM": 0.25,
+          "lateralM": 0.15,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 6,
+          "miss": 14,
+          "collision": 0,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 13.44,
+            "p90": 13.8
+          },
+          "clips": {
+            "ok": "pick_f025_l15_ok",
+            "miss": "pick_f025_l15_miss"
+          },
+          "collisionWith": {}
+        },
+        {
+          "forwardM": 0.25,
+          "lateralM": 0.3,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 19,
+          "miss": 1,
+          "collision": 0,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 8.93,
+            "p90": 9.27
+          },
+          "clips": {
+            "ok": "pick_f025_l30_ok",
+            "miss": "pick_f025_l30_miss"
+          },
+          "collisionWith": {}
+        },
+        {
+          "forwardM": 0.35,
+          "lateralM": 0.0,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 16,
+          "miss": 3,
+          "collision": 1,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 12.64,
+            "p90": 14.19
+          },
+          "clips": {
+            "ok": "pick_f035_l00_ok",
+            "miss": "pick_f035_l00_miss",
+            "collision": "pick_f035_l00_collision"
+          },
+          "collisionWith": {
+            "right_hand_index_0_link/table_top": 1
+          }
+        },
+        {
+          "forwardM": 0.35,
+          "lateralM": 0.15,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 18,
+          "miss": 0,
+          "collision": 2,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 11.66,
+            "p90": 11.82
+          },
+          "clips": {
+            "ok": "pick_f035_l15_ok",
+            "collision": "pick_f035_l15_collision"
+          },
+          "collisionWith": {
+            "right_hand_index_1_link/table_top": 2
+          }
+        },
+        {
+          "forwardM": 0.35,
+          "lateralM": 0.3,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 12,
+          "miss": 8,
+          "collision": 0,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 10.64,
+            "p90": 10.86
+          },
+          "clips": {
+            "miss": "pick_f035_l30_miss",
+            "ok": "pick_f035_l30_ok"
+          },
+          "collisionWith": {}
+        },
+        {
+          "forwardM": 0.45,
+          "lateralM": 0.0,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 6,
+          "miss": 5,
+          "collision": 9,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 11.44,
+            "p90": 12.07
+          },
+          "clips": {
+            "collision": "pick_f045_l00_collision",
+            "ok": "pick_f045_l00_ok",
+            "miss": "pick_f045_l00_miss"
+          },
+          "collisionWith": {
+            "right_wrist_pitch_link/table_top": 6,
+            "right_wrist_yaw_link/table_top": 3
+          }
+        },
+        {
+          "forwardM": 0.45,
+          "lateralM": 0.15,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 3,
+          "miss": 4,
+          "collision": 13,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 10.84,
+            "p90": 11.04
+          },
+          "clips": {
+            "collision": "pick_f045_l15_collision",
+            "ok": "pick_f045_l15_ok",
+            "miss": "pick_f045_l15_miss"
+          },
+          "collisionWith": {
+            "right_wrist_pitch_link/table_top": 8,
+            "right_wrist_yaw_link/table_top": 4,
+            "right_hand_thumb_2_link/table_top": 1
+          }
+        },
+        {
+          "forwardM": 0.45,
+          "lateralM": 0.3,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 15,
+          "miss": 5,
+          "collision": 0,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 9.54,
+            "p90": 9.69
+          },
+          "clips": {
+            "miss": "pick_f045_l30_miss",
+            "ok": "pick_f045_l30_ok"
+          },
+          "collisionWith": {}
+        },
+        {
+          "forwardM": 0.55,
+          "lateralM": 0.0,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 3,
+          "miss": 16,
+          "collision": 1,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 12.1,
+            "p90": 13.93
+          },
+          "clips": {
+            "miss": "pick_f055_l00_miss",
+            "ok": "pick_f055_l00_ok",
+            "collision": "pick_f055_l00_collision"
+          },
+          "collisionWith": {
+            "right_hand_middle_0_link/table_top": 1
+          }
+        },
+        {
+          "forwardM": 0.55,
+          "lateralM": 0.15,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 14,
+          "miss": 6,
+          "collision": 0,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 10.86,
+            "p90": 11.02
+          },
+          "clips": {
+            "ok": "pick_f055_l15_ok",
+            "miss": "pick_f055_l15_miss"
+          },
+          "collisionWith": {}
+        },
+        {
+          "forwardM": 0.55,
+          "lateralM": 0.3,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 9,
+          "miss": 11,
+          "collision": 0,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 10.31,
+            "p90": 10.38
+          },
+          "clips": {
+            "ok": "pick_f055_l30_ok",
+            "miss": "pick_f055_l30_miss"
+          },
+          "collisionWith": {}
+        },
+        {
+          "forwardM": 0.65,
+          "lateralM": 0.0,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 0,
+          "miss": 0,
+          "collision": 0,
+          "unreachable": 20,
+          "seconds": null,
+          "clips": {
+            "unreachable": "pick_f065_l00_unreachable"
+          },
+          "collisionWith": {}
+        },
+        {
+          "forwardM": 0.65,
+          "lateralM": 0.15,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 0,
+          "miss": 8,
+          "collision": 5,
+          "unreachable": 7,
+          "seconds": {
+            "p50": 11.98,
+            "p90": 16.65
+          },
+          "clips": {
+            "collision": "pick_f065_l15_collision",
+            "unreachable": "pick_f065_l15_unreachable",
+            "miss": "pick_f065_l15_miss"
+          },
+          "collisionWith": {
+            "right_hand_middle_0_link/table_top": 3,
+            "right_wrist_pitch_link/table_top": 1,
+            "torso_link/table_top": 1
+          }
+        },
+        {
+          "forwardM": 0.65,
+          "lateralM": 0.3,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 0,
+          "miss": 0,
+          "collision": 0,
+          "unreachable": 20,
+          "seconds": null,
+          "clips": {
+            "unreachable": "pick_f065_l30_unreachable"
+          },
+          "collisionWith": {}
+        },
+        {
+          "forwardM": 0.75,
+          "lateralM": 0.0,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 0,
+          "miss": 0,
+          "collision": 4,
+          "unreachable": 16,
+          "seconds": {
+            "p50": 16.44,
+            "p90": 16.48
+          },
+          "clips": {
+            "unreachable": "pick_f075_l00_unreachable",
+            "collision": "pick_f075_l00_collision"
+          },
+          "collisionWith": {
+            "right_hand_middle_1_link/table_top": 2,
+            "right_wrist_pitch_link/table_top": 2
+          }
+        },
+        {
+          "forwardM": 0.75,
+          "lateralM": 0.15,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 0,
+          "miss": 0,
+          "collision": 0,
+          "unreachable": 20,
+          "seconds": null,
+          "clips": {
+            "unreachable": "pick_f075_l15_unreachable"
+          },
+          "collisionWith": {}
+        },
+        {
+          "forwardM": 0.75,
+          "lateralM": 0.3,
+          "surfaceH": 0.75,
+          "n": 20,
+          "ok": 0,
+          "miss": 0,
+          "collision": 0,
+          "unreachable": 20,
+          "seconds": null,
+          "clips": {
+            "unreachable": "pick_f075_l30_unreachable"
+          },
+          "collisionWith": {}
+        }
+      ]
+    },
+    "putAwayDishes": {
+      "item": "bowl",
+      "bins": [
+        {
+          "shelfH": 0.9,
+          "forwardM": 0.32,
+          "lateralM": 0.0,
+          "standoffM": 0.2,
+          "n": 20,
+          "ok": 19,
+          "miss": 0,
+          "collision": 1,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 7.55,
+            "p90": 7.92
+          },
+          "clips": {
+            "ok": "put_h090_ok",
+            "collision": "put_h090_collision"
+          },
+          "collisionWith": {
+            "bowl/shelf": 1
+          }
+        },
+        {
+          "shelfH": 1.1,
+          "forwardM": 0.4,
+          "lateralM": 0.0,
+          "standoffM": 0.28,
+          "n": 20,
+          "ok": 8,
+          "miss": 0,
+          "collision": 12,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 8.3,
+            "p90": 9.11
+          },
+          "clips": {
+            "ok": "put_h110_ok",
+            "collision": "put_h110_collision"
+          },
+          "collisionWith": {
+            "bowl/shelf": 12
+          }
+        },
+        {
+          "shelfH": 1.3,
+          "forwardM": 0.32,
+          "lateralM": 0.0,
+          "standoffM": 0.2,
+          "n": 20,
+          "ok": 20,
+          "miss": 0,
+          "collision": 0,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 6.72,
+            "p90": 6.77
+          },
+          "clips": {
+            "ok": "put_h130_ok"
+          },
+          "collisionWith": {}
+        },
+        {
+          "shelfH": 1.5,
+          "forwardM": 0.4,
+          "lateralM": 0.0,
+          "standoffM": 0.28,
+          "n": 20,
+          "ok": 0,
+          "miss": 0,
+          "collision": 0,
+          "unreachable": 20,
+          "seconds": null,
+          "clips": {
+            "unreachable": "put_h150_unreachable"
+          },
+          "collisionWith": {}
+        },
+        {
+          "shelfH": 1.6,
+          "forwardM": 0.32,
+          "lateralM": 0.0,
+          "standoffM": 0.2,
+          "n": 20,
+          "ok": 0,
+          "miss": 0,
+          "collision": 0,
+          "unreachable": 20,
+          "seconds": null,
+          "clips": {
+            "unreachable": "put_h160_unreachable"
+          },
+          "collisionWith": {}
+        },
+        {
+          "shelfH": 1.8,
+          "forwardM": 0.32,
+          "lateralM": 0.0,
+          "standoffM": 0.2,
+          "n": 20,
+          "ok": 0,
+          "miss": 0,
+          "collision": 0,
+          "unreachable": 20,
+          "seconds": null,
+          "clips": {
+            "unreachable": "put_h180_unreachable"
+          },
+          "collisionWith": {}
+        }
+      ]
+    }
+  }
+}

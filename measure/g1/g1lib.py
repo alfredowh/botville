@@ -1,0 +1,537 @@
+"""Shared pieces for measuring Botville skills on the Unitree G1 in MuJoCo.
+
+Frames (MuJoCo): the robot stands at the origin facing +x, its left is +y, z is up. The feet are
+at y = +-FOOT_Y. Furniture stands in front of it with the near edge at x = standoff.
+Botville / three.js frame (exports): three = (mj_y, mj_z, mj_x), i.e. Y up, the robot faces +Z
+and its left is +X. See README.md, "Coordinate frames".
+"""
+
+from __future__ import annotations
+
+import math
+import os
+import subprocess
+from pathlib import Path
+
+import mink
+import mujoco
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+ANTS = Path(os.environ.get("ANTS_ROOT", REPO.parent / "ANTS"))
+RL_GYM = ANTS / "sims/unitree_rl_gym"
+ROBOT_XML = RL_GYM / "resources/robots/g1_description/g1_29dof_with_hand_rev_1_0.xml"
+
+DT = 0.002  # physics step (s), as in ANTS
+STAND_Z = 0.76  # pelvis height of the manipulation stance (ANTS tools/g1/sim.py)
+ANKLE_Z = 0.036  # ankle-roll origin with the sole on the floor (ANTS tools/g1_stations.py)
+FOOT_Y = 0.11
+FOOT_HALF = (0.12, 0.04)  # sole half length / width, approximate support area
+PINCH_IN_WRIST = np.array([0.145, 0.05, 0.0])  # right hand, wrist-yaw frame (ANTS)
+GRASP_CAPTURE_M = 0.025  # ANTS weld capture radius around the grasp feature
+IK_TOL = 0.015  # m, pinch position error that still counts as reached (ANTS cell)
+ARM_POSE = {"shoulder_pitch": 0.25, "shoulder_roll": 0.18, "elbow": 0.95}  # ANTS relaxed arms
+LEFT_TUCK = {"shoulder_pitch": 0.45, "shoulder_roll": 0.3, "elbow": 1.1}  # left arm hangs down, clear of furniture
+LEG_POSE = {"hip_pitch": -0.3, "knee": 0.6, "ankle_pitch": -0.3}
+HAND_OPEN = {"thumb_0": 0.0, "thumb_1": 0.3, "thumb_2": 0.0, "middle_0": 0.75, "middle_1": 0.75,
+             "index_0": 0.75, "index_1": 0.75}
+HAND_CLOSED = {"thumb_0": 0.0, "thumb_1": -0.2, "thumb_2": -1.1, "middle_0": 1.1, "middle_1": 1.1,
+               "index_0": 1.1, "index_1": 1.1}
+
+# the bowl: about the LIBERO akita bowl used in ANTS (rim radius 8 cm, 5.5 cm high)
+BOWL_R, BOWL_H, BOWL_BASE_R = 0.08, 0.055, 0.045
+BOWL_RIM_R, BOWL_RIM_DZ = 0.075, 0.05  # the grasp feature: rim circle, above the bowl origin
+
+COL = {  # Botville colours (src/core/catalog.ts)
+    "table": [0.69, 0.54, 0.37, 1], "cabinet": [0.66, 0.50, 0.35, 1],
+    "floor": [0.80, 0.77, 0.72, 1], "wall": [0.93, 0.92, 0.90, 1],
+    "bowl": [0.97, 0.97, 0.95, 1], "body": [0.82, 0.83, 0.85, 1], "dark": [0.22, 0.24, 0.27, 1],
+}
+
+def grasp_rotation(inward: np.ndarray) -> np.ndarray:
+    """ANTS rim pinch: fingers (wrist +x) point down, the palm side (wrist +y) faces the bowl."""
+    x = np.array([0.0, 0.0, -1.0])
+    y = np.array([inward[0], inward[1], 0.0])
+    y /= np.linalg.norm(y)
+    return np.stack([x, y, np.cross(x, y)], axis=1)
+
+
+# carry / place grip: the hand level with the fingers pointing forward (wrist +x), the palm facing
+# left (wrist +y) and pinching the bowl's right rim, the bowl to the left of the hand. Low and
+# beside the bowl, it slides onto a shelf the way a person would, clear of the robot's body.
+R_PUT = np.eye(3)
+HELD_BOWL_IN_WRIST = PINCH_IN_WRIST + R_PUT.T @ np.array([0.0, BOWL_RIM_R, -BOWL_RIM_DZ])
+
+# three.js frame from the MuJoCo robot frame
+P_MJ_TO_THREE = np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]])
+
+
+def to_three(v) -> list[float]:
+    return (P_MJ_TO_THREE @ np.asarray(v, float)).tolist()
+
+
+def git_rev(path: Path) -> str:
+    try:
+        return subprocess.run(["git", "-C", str(path), "rev-parse", "--short", "HEAD"],
+                              capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+
+
+def joint_qadr(m: mujoco.MjModel, name: str) -> int:
+    return int(m.jnt_qposadr[m.joint(name).id])
+
+
+def hinge_names(m: mujoco.MjModel) -> list[str]:
+    return [m.joint(j).name for j in range(m.njnt) if m.jnt_type[j] == mujoco.mjtJoint.mjJNT_HINGE]
+
+
+# ---------------------------------------------------------------- scene
+
+
+def base_spec(render_size=(960, 720)) -> mujoco.MjSpec:
+    """The G1 with ANTS' physics settings: base and legs kinematic (no leg collisions), motor-like
+    armature on the light hand and arm links, the right pinch site, Botville colours."""
+    spec = mujoco.MjSpec.from_file(str(ROBOT_XML))
+    for el in [spec.geom("floor"), *spec.lights, *spec.textures, *spec.materials]:
+        el.delete()
+    spec.option.timestep = DT
+    for geom in spec.geoms:
+        body = geom.parent.name
+        if geom.group == 1:  # visual meshes: Botville colours; the torso wordmark is not shown
+            dark = "hand" in body or "head" in str(geom.meshname)
+            geom.rgba = COL["dark"] if dark else COL["body"]
+            if "logo" in str(geom.meshname):
+                geom.rgba = [0, 0, 0, 0]
+        elif body != "world":  # collision geometry is simulated but not drawn
+            geom.rgba = [0, 0, 0, 0]
+        if body == "pelvis" or any(k in body for k in ("hip", "knee", "ankle")):
+            geom.contype, geom.conaffinity = 0, 0
+    for joint in spec.joints:
+        if "hand" in joint.name:
+            joint.armature, joint.damping = 0.005, 0.05
+        elif any(k in joint.name for k in ("wrist", "elbow", "shoulder", "waist")):
+            joint.armature = max(joint.armature, 0.02)
+    # the idle left arm hangs at the side; its contacts with the working right arm are artefacts
+    # of the hanging pose, not part of the task, so the two arms do not collide with each other
+    arm = ("shoulder", "elbow", "wrist", "hand")
+    lefts = [b.name for b in spec.bodies if b.name.startswith("left_") and any(k in b.name for k in arm)]
+    rights = [b.name for b in spec.bodies if b.name.startswith("right_") and any(k in b.name for k in arm)]
+    for a_ in lefts:
+        for b_ in rights:
+            spec.add_exclude(bodyname1=a_, bodyname2=b_)
+    for side in ("left", "right"):  # neighbouring wrist links touch in the mesh hulls
+        spec.add_exclude(bodyname1=f"{side}_wrist_roll_link", bodyname2=f"{side}_wrist_yaw_link")
+    # beyond 0 rad the right upper arm hits the torso (ANTS SHOULDER_ROLL_MAX, measured contact)
+    j = spec.joint("right_shoulder_roll_joint")
+    j.range = [j.range[0], 0.0]
+    spec.body("right_wrist_yaw_link").add_site(name="right_pinch", pos=PINCH_IN_WRIST.tolist(),
+                                               size=[0.006] * 3, rgba=[0, 1, 0, 0])
+    # where a bowl held in a rim pinch sits (its origin), for planning where the bowl goes
+    spec.body("right_wrist_yaw_link").add_site(name="held_bowl", pos=HELD_BOWL_IN_WRIST.tolist(),
+                                               size=[0.006] * 3, rgba=[0, 0, 1, 0])
+    q = spec.visual.quality
+    q.shadowsize, q.offsamples = 4096, 8
+    spec.visual.global_.offwidth, spec.visual.global_.offheight = render_size
+    hl = spec.visual.headlight
+    hl.ambient, hl.diffuse, hl.specular = [0.40] * 3, [0.35] * 3, [0.05] * 3
+    G = mujoco.mjtGeom
+    wb = spec.worldbody
+    wb.add_geom(name="floor", type=G.mjGEOM_PLANE, size=[0, 0, 0.05], rgba=COL["floor"])
+    wb.add_light(name="sun", pos=[-1, 2, 5], dir=[0.3, -0.35, -1], directional=True,
+                 castshadow=True, diffuse=[0.55] * 3, specular=[0.1] * 3)
+    return spec
+
+
+def add_bowl(spec: mujoco.MjSpec, pos, free=True) -> None:
+    """A bowl from primitives: a base disc and a flared wall of 16 tilted boxes."""
+    G = mujoco.mjtGeom
+    b = spec.worldbody.add_body(name="bowl", pos=list(pos))
+    if free:
+        b.add_freejoint(name="bowl_free")
+    b.add_geom(name="bowl_base", type=G.mjGEOM_CYLINDER, size=[BOWL_BASE_R, 0.004, 0],
+               pos=[0, 0, 0.004], rgba=COL["bowl"], mass=0.08, friction=[1.0, 0.01, 0.001])
+    n = 16
+    tilt = math.atan2(BOWL_R - BOWL_BASE_R, BOWL_H)
+    seg = 2 * math.pi * (BOWL_R + BOWL_BASE_R) / 2 / n * 0.6
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        rm = (BOWL_R + BOWL_BASE_R) / 2
+        qz = np.array([math.cos(a / 2), 0, 0, math.sin(a / 2)])
+        qy = np.array([math.cos(tilt / 2), 0, math.sin(tilt / 2), 0])
+        quat = np.zeros(4)
+        mujoco.mju_mulQuat(quat, qz, qy)
+        b.add_geom(name=f"bowl_wall{i}", type=G.mjGEOM_BOX, size=[0.003, seg, BOWL_H / 2 / math.cos(tilt)],
+                   pos=[rm * math.cos(a), rm * math.sin(a), BOWL_H / 2], quat=quat.tolist(),
+                   rgba=COL["bowl"], mass=0.005, friction=[1.0, 0.01, 0.001])
+
+
+def add_table(spec: mujoco.MjSpec, standoff: float, h: float = 0.75, w: float = 1.2, d: float = 1.2):
+    """Botville's dining table (2 x 2 cells), near edge `standoff` in front of the pelvis."""
+    G = mujoco.mjtGeom
+    tb = spec.worldbody.add_body(name="table", pos=[standoff + d / 2, 0, 0])
+    top = 0.03
+    tb.add_geom(name="table_top", type=G.mjGEOM_BOX, pos=[0, 0, h - top / 2],
+                size=[d / 2, w / 2, top / 2], rgba=COL["table"])
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            tb.add_geom(name=f"table_leg{sx}{sy}", type=G.mjGEOM_BOX,
+                        pos=[sx * (d / 2 - 0.05), sy * (w / 2 - 0.05), (h - top) / 2],
+                        size=[0.03, 0.03, (h - top) / 2], rgba=COL["table"])
+    return ["table_top"] + [f"table_leg{a}{b}" for a in (-1, 1) for b in (-1, 1)]
+
+
+def add_cabinet(spec: mujoco.MjSpec, standoff: float, shelf_h: float, w: float = 0.6, d: float = 0.4,
+                h: float = 2.1, gap: float = 0.35):
+    """Botville's tall cabinet (1 cell wide, 2.1 m) open at the front: side walls, back, the target
+    shelf board at `shelf_h`, the board above it `gap` higher and the board below."""
+    G = mujoco.mjtGeom
+    cb = spec.worldbody.add_body(name="cabinet", pos=[standoff + d / 2, 0, 0])
+    t = 0.018
+    names = []
+
+    def box(name, pos, size):
+        cb.add_geom(name=name, type=G.mjGEOM_BOX, pos=pos, size=size, rgba=COL["cabinet"])
+        names.append(name)
+
+    box("cab_side_l", [0, w / 2 - t / 2, h / 2], [d / 2, t / 2, h / 2])
+    box("cab_side_r", [0, -w / 2 + t / 2, h / 2], [d / 2, t / 2, h / 2])
+    box("cab_back", [d / 2 - t / 2, 0, h / 2], [t / 2, w / 2, h / 2])
+    box("cab_top", [0, 0, h - t / 2], [d / 2, w / 2, t / 2])
+    box("shelf", [0, 0, shelf_h - t / 2], [d / 2 - t, w / 2 - t, t / 2])
+    if shelf_h + gap < h - 0.05:
+        box("shelf_above", [0, 0, shelf_h + gap - t / 2], [d / 2 - t, w / 2 - t, t / 2])
+    if shelf_h - gap > 0.15:
+        box("shelf_below", [0, 0, shelf_h - gap - t / 2], [d / 2 - t, w / 2 - t, t / 2])
+    return names
+
+
+def add_grasp(spec: mujoco.MjSpec) -> None:
+    """Grasp assist (ANTS): a weld from the right wrist to the bowl, switched on when the closed
+    pinch is within GRASP_CAPTURE_M of the rim; the right hand does not collide with the bowl."""
+    furniture = [b.name for b in spec.bodies if b.name in ("table", "cabinet")]
+    for body in [b.name for b in spec.bodies if b.name.startswith("left_") and any(
+            k in b.name for k in ("shoulder", "elbow", "wrist", "hand"))]:
+        for f in furniture:  # the idle left arm is not part of the task (see README)
+            spec.add_exclude(bodyname1=body, bodyname2=f)
+    # the bowl collides with furniture and the floor, not with the robot that carries it (a held
+    # bowl jammed against the torso would lock the arm; the weld already models the grip)
+    robot = [b.name for b in spec.bodies if b.name not in ("world", "bowl", "table", "cabinet")]
+    for body in robot:
+        spec.add_exclude(bodyname1=body, bodyname2="bowl")
+    spec.add_equality(type=mujoco.mjtEq.mjEQ_WELD, name="grasp", name1="right_wrist_yaw_link",
+                      name2="bowl", objtype=mujoco.mjtObj.mjOBJ_BODY, active=False, solref=[0.01, 1.0])
+
+
+# ---------------------------------------------------------------- IK
+
+
+def foot_targets() -> dict[str, mink.SE3]:
+    return {side: mink.SE3.from_translation(np.array([0.0, s * FOOT_Y, ANKLE_Z]))
+            for side, s in (("left", 1), ("right", -1))}
+
+
+def support_margin(com: np.ndarray) -> float:
+    hx, hy = FOOT_HALF[0], FOOT_Y + FOOT_HALF[1]
+    return min(hx - abs(com[0] - 0.02), hy - abs(com[1]))
+
+
+def home_q(m: mujoco.MjModel) -> np.ndarray:
+    q = m.qpos0.copy()
+    q[:3] = [0, 0, STAND_Z]
+    q[3:7] = [1, 0, 0, 0]
+    for side, sg in (("left", 1), ("right", -1)):
+        for j, v in (LEFT_TUCK if side == "left" else ARM_POSE).items():
+            q[joint_qadr(m, f"{side}_{j}_joint")] = v * (sg if "roll" in j else 1)
+        for j, v in LEG_POSE.items():
+            q[joint_qadr(m, f"{side}_{j}_joint")] = v
+        for k, v in HAND_OPEN.items():
+            if side == "right":
+                q[joint_qadr(m, f"right_hand_{k}_joint")] = v
+    return q
+
+
+class Planner:
+    """Whole-body IK (mink) with the feet fixed: the pelvis may lower and pitch, the waist is
+    free, the centre of mass stays over the feet, arms and torso keep clear of the furniture."""
+
+    def __init__(self, m: mujoco.MjModel, furniture: list[str]):
+        self.m = m
+        self.d = mujoco.MjData(m)
+        self.cfg = mink.Configuration(m)
+        self.furn = sorted(mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, n) for n in furniture)
+        def geoms(pred):
+            return [g for g in range(m.ngeom) if (m.geom_contype[g] or m.geom_conaffinity[g])
+                    and pred(m.body(m.geom_bodyid[g]).name)]
+
+        # the working right arm and the torso; the idle left arm is excluded from furniture contact
+        arm = geoms(lambda n: n == "torso_link" or n.startswith("right_") and any(
+            k in n for k in ("shoulder", "elbow", "wrist_roll", "wrist_pitch")))
+        hand = geoms(lambda n: n.startswith("right_hand") or n == "right_wrist_yaw_link")
+        self.robot_geoms = {g for g in range(m.ngeom) if m.geom_bodyid[g] != 0
+                            and m.body(m.geom_bodyid[g]).name not in ("table", "cabinet", "bowl")
+                            and not m.body(m.geom_bodyid[g]).name.startswith("left_")}
+        self.limits = [
+            mink.ConfigurationLimit(m),
+            mink.CollisionAvoidanceLimit(m, [(arm, self.furn)], gain=0.5, minimum_distance_from_collisions=0.02,
+                                         collision_detection_distance=0.2),
+            # the hand must come close: a rim pinch puts the fingertips about 1 cm above the table
+            mink.CollisionAvoidanceLimit(m, [(hand, self.furn)], gain=0.5, minimum_distance_from_collisions=0.004,
+                                         collision_detection_distance=0.1),
+        ]
+        self.home = home_q(m)
+        self.fixed = [m.jnt_dofadr[m.joint(f"left_{j}_joint").id] for j in
+                      ("shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow", "wrist_roll", "wrist_pitch", "wrist_yaw")]
+        self.fixed += [m.jnt_dofadr[j] for j in range(m.njnt) if "hand" in m.joint(j).name]
+        self.waist = [m.jnt_dofadr[m.joint(f"waist_{j}_joint").id] for j in ("yaw", "roll", "pitch")]
+
+    def solve(self, target: np.ndarray, R: np.ndarray | None, q0: np.ndarray, iters: int,
+              rot_cost: float = 0.6, site: str = "right_pinch") -> tuple[np.ndarray, dict]:
+        """Upright first; if the arm alone cannot reach, again allowing the torso to lean."""
+        q, r = self._solve(target, R, q0, iters, rot_cost, lean=False, site=site)
+        if r["err"] >= IK_TOL:
+            q2, r2 = self._solve(target, R, q, iters, rot_cost, lean=True, site=site)
+            if r2["err"] < r["err"]:
+                return q2, r2
+        return q, r
+
+    def _solve(self, target, R, q0, iters, rot_cost, lean: bool, site: str = "right_pinch") -> tuple[np.ndarray, dict]:
+        m = self.m
+        self.cfg.update(q0)
+        tasks = []
+        for side, tgt in foot_targets().items():
+            ft = mink.FrameTask(f"{side}_ankle_roll_link", "body", position_cost=200.0, orientation_cost=50.0)
+            ft.set_target(tgt)
+            tasks.append(ft)
+        hand = mink.FrameTask(site, "site", position_cost=20.0,
+                              orientation_cost=rot_cost if R is not None else 0.0)
+        hand.set_target(mink.SE3.from_rotation_and_translation(
+            mink.SO3.from_matrix(R if R is not None else np.eye(3)), target))
+        tasks.append(hand)
+        com = mink.ComTask(cost=np.array([30.0, 30.0, 0.0]))
+        com.set_target(np.array([0.02, 0.0, 0.6]))
+        tasks.append(com)
+        up = mink.FrameTask("pelvis", "body", position_cost=0.0, orientation_cost=2.0 if lean else 5.0)
+        up.set_target(mink.SE3.from_translation(np.array([0, 0, STAND_Z])))
+        tasks.append(up)
+        cost = np.full(m.nv, 0.02)
+        cost[:6] = 0.0
+        cost[self.fixed] = 5.0  # left arm and both hands keep their pose
+        cost[self.waist] = 0.02 if lean else 0.3
+        post = mink.PostureTask(m, cost=cost)
+        post.set_target(self._post(q0))
+        tasks.append(post)
+        for _ in range(iters):
+            try:
+                v = mink.solve_ik(self.cfg, tasks, 0.02, "daqp", 1e-3, limits=self.limits)
+            except mink.exceptions.NoSolutionFound:
+                break
+            self.cfg.integrate_inplace(v, 0.02)
+        q = self.cfg.q.copy()
+        return q, self.check(q, target, site)
+
+    def _post(self, q0: np.ndarray) -> np.ndarray:
+        q = self.home.copy()
+        # keep the current hand closure and left arm in the posture target
+        for j in range(self.m.njnt):
+            n = self.m.joint(j).name
+            if "hand" in n or n.startswith("left_") and any(k in n for k in ("shoulder", "elbow", "wrist")):
+                a = self.m.jnt_qposadr[j]
+                q[a] = q0[a]
+        return q
+
+    def check(self, q: np.ndarray, target: np.ndarray | None = None, site: str = "right_pinch") -> dict:
+        m, d = self.m, self.d
+        d.qpos[: len(q)] = q
+        mujoco.mj_forward(m, d)
+        sid = m.site(site).id
+        out = {"err": float(np.linalg.norm(d.site_xpos[sid] - target)) if target is not None else 0.0,
+               "com_margin": support_margin(d.subtree_com[m.body("pelvis").id]),
+               "contact": self.furniture_contact(d)}
+        return out
+
+    def furniture_contact(self, d: mujoco.MjData, depth: float = 0.0, hand_depth: float | None = None) -> str | None:
+        """The first robot-furniture contact deeper than `depth` (the hand: `hand_depth`, since
+        fingertips may brush a table while grasping), as "robot body/furniture geom"."""
+        furn = set(self.furn)
+        for i in range(d.ncon):
+            c = d.contact[i]
+            a, b = c.geom1, c.geom2
+            if (a in furn and b in self.robot_geoms) or (b in furn and a in self.robot_geoms):
+                r, f = (b, a) if a in furn else (a, b)
+                body = self.m.body(self.m.geom_bodyid[r]).name
+                is_hand = "hand" in body or body.endswith("wrist_yaw_link")  # the palm sits on wrist_yaw
+                lim = hand_depth if hand_depth is not None and is_hand else depth
+                if c.dist < -lim:
+                    return f"{body}/{self.m.geom(f).name}"
+        return None
+
+
+# ---------------------------------------------------------------- physics rollout
+
+
+class Rollout:
+    """Plays a joint-space trajectory: base and legs kinematic (written every step), waist, arms
+    and hands PD-tracked with gravity compensation (ANTS gains), grasp assist on the bowl."""
+
+    def __init__(self, m: mujoco.MjModel, planner: Planner):
+        self.m, self.p = m, planner
+        self.d = mujoco.MjData(m)
+        kin_q, kin_v, acts = list(range(7)), list(range(6)), []
+        for i in range(m.nu):
+            j = m.actuator_trnid[i, 0]
+            name = m.joint(j).name
+            if any(k in name for k in ("hip", "knee", "ankle")):
+                kin_q.append(m.jnt_qposadr[j])
+                kin_v.append(m.jnt_dofadr[j])
+            else:
+                acts.append(i)
+        self.kin_q, self.kin_v, self.acts = np.array(kin_q), np.array(kin_v), np.array(acts)
+        self.act_q = m.jnt_qposadr[m.actuator_trnid[self.acts, 0]]
+        self.act_v = m.jnt_dofadr[m.actuator_trnid[self.acts, 0]]
+        kp, kd = np.zeros(len(self.acts)), np.zeros(len(self.acts))
+        for n, i in enumerate(self.acts):
+            name = m.joint(m.actuator_trnid[i, 0]).name
+            if "hand" in name:
+                kp[n], kd[n] = 3, 0.05
+            elif "waist" in name:
+                kp[n], kd[n] = 600, 12
+            elif name.startswith("right_"):
+                kp[n], kd[n] = (100.0, 3.0) if "wrist" in name else (400.0, 12.0)
+            else:
+                kp[n], kd[n] = (20, 0.5) if "wrist" in name else (80, 3)
+        self.kp, self.kd = kp, kd
+        self.eq = m.equality("grasp").id
+        self.bowl = m.body("bowl").id
+        self.wrist = m.body("right_wrist_yaw_link").id
+        self.pinch = m.site("right_pinch").id
+        self.bowl_q = m.jnt_qposadr[m.joint("bowl_free").id]
+        self.bowl_geoms = {g for g in range(m.ngeom) if m.geom_bodyid[g] == self.bowl}
+        self.hand_q = {k: joint_qadr(m, f"right_hand_{k}_joint") for k in HAND_OPEN}
+
+    def reset(self, q: np.ndarray, bowl_pos, weld_now=False) -> None:
+        m, d = self.m, self.d
+        mujoco.mj_resetData(m, d)
+        nq = self.bowl_q
+        d.qpos[:nq] = q[:nq]
+        d.qpos[self.bowl_q:self.bowl_q + 3] = bowl_pos
+        d.qpos[self.bowl_q + 3:self.bowl_q + 7] = [1, 0, 0, 0]
+        mujoco.mj_forward(m, d)
+        self.grasped = False
+        if weld_now:
+            self.weld()
+
+    def rim_distance(self) -> float:
+        d = self.d
+        rel = d.site_xpos[self.pinch] - d.xpos[self.bowl]
+        R = d.xmat[self.bowl].reshape(3, 3)
+        loc = R.T @ rel
+        return float(math.hypot(math.hypot(loc[0], loc[1]) - BOWL_RIM_R, loc[2] - BOWL_RIM_DZ))
+
+    def weld(self) -> None:
+        m, d = self.m, self.d
+        Rw = d.xmat[self.wrist].reshape(3, 3)
+        rel_p = Rw.T @ (d.xpos[self.bowl] - d.xpos[self.wrist])
+        qw, qb, rel_q = np.zeros(4), np.zeros(4), np.zeros(4)
+        mujoco.mju_mat2Quat(qw, d.xmat[self.wrist])
+        mujoco.mju_mat2Quat(qb, d.xmat[self.bowl])
+        mujoco.mju_negQuat(qw, qw)
+        mujoco.mju_mulQuat(rel_q, qw, qb)
+        m.eq_data[self.eq, 0:3] = 0.0
+        m.eq_data[self.eq, 3:6] = rel_p
+        m.eq_data[self.eq, 6:10] = rel_q
+        m.eq_data[self.eq, 10] = 1.0
+        d.eq_active[self.eq] = 1
+        self.grasped = True
+
+    def release(self) -> None:
+        self.d.eq_active[self.eq] = 0
+        self.grasped = False
+
+    def held_bowl_contact(self, depth: float) -> str | None:
+        """The held bowl pressed into furniture: the robot hit something with what it carries."""
+        furn = set(self.p.furn)
+        for i in range(self.d.ncon):
+            c = self.d.contact[i]
+            a, b = c.geom1, c.geom2
+            if ((a in furn and b in self.bowl_geoms) or (b in furn and a in self.bowl_geoms)) and c.dist < -depth:
+                f = a if a in furn else b
+                return f"bowl/{self.m.geom(f).name}"
+        return None
+
+    def place_in_hand(self, R_grip: np.ndarray) -> None:
+        """Put the bowl in the closed hand as a rim pinch with grip rotation R_grip (bowl level
+        when the wrist has R_grip), at the held_bowl site, and weld it there."""
+        m, d = self.m, self.d
+        Rw = d.xmat[self.wrist].reshape(3, 3)
+        R_bowl = Rw @ R_grip.T  # identity when the wrist matches the grip rotation
+        d.qpos[self.bowl_q:self.bowl_q + 3] = d.site_xpos[m.site("held_bowl").id]
+        qb = np.zeros(4)
+        mujoco.mju_mat2Quat(qb, R_bowl.flatten())
+        d.qpos[self.bowl_q + 3:self.bowl_q + 7] = qb
+        mujoco.mj_forward(m, d)
+        self.weld()
+
+    def run(self, segments: list[dict], fps: int = 20) -> dict:
+        """segments: {"q": target joint vector (nq of the robot), "t": seconds, "closure": 0..1,
+        "event": None | "close" | "open"}; q is interpolated smoothly from the previous one.
+        Returns frames (robot qpos and bowl position at `fps`) and contact/grasp events."""
+        m, d = self.m, self.d
+        nq = self.bowl_q
+        frames, bowl_track, events = [], [], []
+        q_prev = d.qpos[:nq].copy()
+        closure = 0.0
+        contact = False
+        t_total = 0.0
+        rec_every = round(1 / fps / DT)
+        step = 0
+        for seg_i, seg in enumerate(segments):
+            n = max(1, round(seg["t"] / DT))
+            q_goal = seg["q"]
+            c0, c1 = closure, seg.get("closure", closure)
+            for i in range(n):
+                s = (i + 1) / n
+                ss = s * s * (3 - 2 * s)
+                q_t = q_prev + (q_goal - q_prev) * ss
+                closure = c0 + (c1 - c0) * ss
+                for k, a in self.hand_q.items():
+                    q_t[a] = HAND_OPEN[k] + closure * (HAND_CLOSED[k] - HAND_OPEN[k])
+                d.qpos[self.kin_q] = q_t[self.kin_q]
+                d.qvel[self.kin_v] = 0.0
+                tau = self.kp * (q_t[self.act_q] - d.qpos[self.act_q]) - self.kd * d.qvel[self.act_v]
+                d.ctrl[:] = 0
+                d.ctrl[self.acts] = tau + d.qfrc_bias[self.act_v]
+                mujoco.mj_step(m, d)
+                if step % 10 == 0:
+                    if not self.grasped and closure > 0.5 and seg.get("event") == "close":
+                        if self.rim_distance() < GRASP_CAPTURE_M:
+                            self.weld()
+                            events.append(("grasp", t_total + i * DT))
+                    if self.grasped and seg.get("event") == "open" and closure < 0.5:
+                        self.release()
+                        events.append(("release", t_total + i * DT))
+                    hit = None if contact else self.p.furniture_contact(d, depth=0.004, hand_depth=0.015)
+                    if not hit and not contact and self.grasped:
+                        hit = self.held_bowl_contact(depth=0.004)
+                    if hit:
+                        contact = True
+                        events.append(("collision", t_total + i * DT, hit, seg_i))
+                if step % rec_every == 0:
+                    frames.append(d.qpos[:nq].copy())
+                    bowl_track.append(d.xpos[self.bowl].copy())
+                step += 1
+            t_total += n * DT
+            q_prev = q_goal.copy()
+        return {"frames": frames, "bowl": bowl_track, "events": events, "collision": contact,
+                "seconds": t_total}
+
+
+L_BOWL_RIM_R, L_BOWL_RIM_DZ = BOWL_RIM_R, BOWL_RIM_DZ
+
+
+def segment_time(q0: np.ndarray, q1: np.ndarray, vmax: float = 1.5, tmin: float = 0.5) -> float:
+    """Seconds for a joint-space move at most `vmax` rad/s on any joint (base: 0.25 m/s)."""
+    dq = np.abs(q1[7:] - q0[7:])
+    dp = np.linalg.norm(q1[:3] - q0[:3])
+    return float(max(tmin, dq.max() / vmax * 1.5, dp / 0.25 * 1.5))  # 1.5: smoothstep peak speed
