@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.0] - 2026-11-29
+
+Realistic fleet operations: robot speed, batteries and urgent requests now decide which fleet a home needs.
+
+- **Calibrated workload:** every skill takes the time a person needs for it (household chores calibrated to the American Time Use Survey 2024), multiplied by the robot's assumed work factor (4× a person for the rover and humanoid). Sources in `docs/assumptions.md`.
+- **Batteries:** robots drain while moving and working, charge at their dock, go to charge below 30%, drop a job below 10%, and stop if the battery runs flat away from a dock. Battery bars in the fleet panel and on the robots.
+- **Urgent requests can interrupt jobs:** a drink request nobody idle can take may interrupt a lower-priority job (including stowing or charging); the job is picked up again later. Switch in the Home panel.
+- **Robot prices and a recommendation:** the fleet planner ranks 12 fleets by the cheapest one that keeps comfort at 90+ and serves 95% of drinks on time, and shows cost, the busiest robot and charging time.
+- **Benchmark:** adds the workload check, a robot-speed sweep (2× to 8× slower than a person), a preemption on/off comparison, and a comfort vs. cost chart.
+
 ## [0.1.0] - 2026-11-28
 
 First complete release: design a home, deploy a fleet, supervise it, compare fleets.

@@ -8,4 +8,4 @@
 
 **Sketch.** Score = utility gain − switching cost (travel + abandoned progress). Resume = keep `completed` steps on the task instance.
 
-**Status.** planned for v0.2
+**Status.** done in v0.2

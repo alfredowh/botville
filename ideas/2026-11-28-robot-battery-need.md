@@ -8,4 +8,4 @@
 
 **Sketch.** `battery` field in `RobotState`, a `charge` task with high urgency below 20 %, consumption constants in `RobotSpec` (labelled as assumptions).
 
-**Status.** planned for v0.2
+**Status.** done in v0.2

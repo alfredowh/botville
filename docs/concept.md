@@ -42,9 +42,9 @@ The simulation does not model motor control. It assumes skills like "open the fr
 
 The version plan is in [roadmap](roadmap.md); the ideas behind it are in [`ideas/`](../ideas/).
 
-## Limitations (v0.1)
+## Limitations (v0.2)
 
-- Robot specs and success rates are illustrative archetypes, not vendor data.
-- Household dynamics (needs rates, meal times, request frequency) are hand-set assumptions.
-- One home, one floor, grid world (one cell ~ 0.6 m), 4-connected motion.
-- Jobs are not preempted; robots do not need charging.
+- Robot specs, work factors, batteries, prices and success rates are illustrative archetypes, not vendor data ([assumptions](assumptions.md)).
+- Chore times are calibrated to time-use averages; frequencies (meals, requests, dirt rates) are hand-set.
+- One home, one floor, grid world (one cell ~ 0.6 m), 4-connected motion; residents do not move yet.
+- Skills are symbolic: a failure is a dice roll against an assumed rate, not a physical cause (measured skills are planned for v0.3).

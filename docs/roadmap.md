@@ -38,6 +38,8 @@ Order logic: v0.2 first, because measured failures only matter once robots are b
 **Benchmark / figure:** comfort vs. fleet cost (Pareto plot); ablation of preemption on/off (on-time requests vs. jobs done).
 **Done when:** at least one fleet is busy over 30% of the day, and the cheapest good fleet differs from v0.1's answer or the report explains why not.
 
+**Outcome (2026-11-29, [benchmark](results/benchmark-v0.2.0.md)):** built as planned. A person needs 81 min/day for this home's chores (ATUS-based target about 90). At the default 4× work factor the busiest robot works 22% of the day, so the 30% bar is only passed when robots are slower (6× and 8×); the cheapest fleet that meets the targets is still Humanoid + Sweeper at 4×, and becomes Rover + Humanoid + Sweeper at 6× and 8×. Preemption raises on-time drinks for a single humanoid from 77% to 96%.
+
 ## v0.3: G1 in Botville
 
 **Goal:** a Unitree G1 does Botville's own chores (not the ANTS bowl-to-plate cell), measured in MuJoCo physics, visible in the Botville scene, with failures that have causes and consequences. ([idea](../ideas/2026-11-28-physics-skill-backend.md))
@@ -61,6 +63,15 @@ Botville catalog (dims, heights, slots, articulation)
 - **Game: stays TypeScript + three.js in the browser** (one link, any device). Godot only if Botville ever becomes a downloadable desktop game.
 - **Blender for assets:** each furniture piece modelled once at real size with its moving parts, exported as glTF for three.js and as collision meshes for MuJoCo; also for polished renders of recorded clips.
 - **Later, optional:** MuJoCo WebAssembly for a live re-run in the skill inspector; Isaac Lab or MJX only if large-scale learning or photoreal camera data is needed (Botville would still only read tables and clips).
+
+### Findings from the lab check (2026-11-29, [`lab/g1_station`](../lab/g1_station/))
+
+A G1 at Botville's dining table in MuJoCo, with a whole-body reach check:
+
+- From Botville's standing spot (0.30 m from the edge) the G1 reaches only the dish right in front of it (about 0.48 m from the pelvis; 0.70 m when it may lean). **Reach is per item, not per table:** surfaces need item slots and a map of which standing cell serves which slot, and the stand-off becomes a per-furniture parameter.
+- **Flat plates cannot be top-pinched** (the Dex3 fingers hit the table); bowls can. Measured skills start with bowls and cups, and "plate rim too low for a pinch" becomes a failure with a cause.
+- The same layout numbers drive both worlds, and with Botville's colours the MuJoCo render reads as the same room. Botville's 1.3× furniture scale must go.
+- The G1 meshes are about 31 MB of STL: decimate to glTF before shipping; the model is BSD 3-Clause (ship the notice, no endorsement implied).
 
 ### Offline measurement (in ANTS, run with uv)
 
