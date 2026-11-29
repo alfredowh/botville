@@ -1,6 +1,6 @@
-"""Export the Unitree G1 for Botville: public/g1/g1.glb, joints.json, clips/walk.json, licence.
+"""Export the Unitree G1 for Botville: public/g1/g1.gltf.json, joints.json, clips/walk.json, licence.
 
-- g1.glb: the visual meshes, decimated, in the MJCF body hierarchy. Top node "G1" rotates the
+- g1.gltf.json: the visual meshes, decimated, in the MJCF body hierarchy. Top node "G1" rotates the
   MuJoCo frame into three.js (Y up, the robot faces +Z, its left is +X). Below it, every body is a
   node named as in the MJCF with its rest transform (body pos/quat relative to the parent, MuJoCo
   convention); a hinge body carries extras {"joint": name, "axis": [x, y, z]} (axis in the node's
@@ -14,10 +14,10 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import math
 import shutil
-import struct
 import sys
 from pathlib import Path
 
@@ -100,17 +100,13 @@ class Glb:
                       "copyright": "Unitree G1 model: Copyright (c) 2016-2023 HangZhou YuShu TECHNOLOGY CO.,LTD. (BSD-3-Clause)"},
             "scene": 0, "scenes": [{"nodes": [root]}], "nodes": self.nodes, "meshes": self.meshes,
             "materials": materials, "accessors": self.accessors, "bufferViews": self.views,
-            "buffers": [{"byteLength": len(self.bin)}],
+            "buffers": [{"byteLength": len(self.bin),
+                         "uri": "data:application/octet-stream;base64,"
+                         + base64.b64encode(bytes(self.bin)).decode()}],
         }
-        js = json.dumps(gltf, separators=(",", ":")).encode()
-        js += b" " * ((4 - len(js) % 4) % 4)
-        while len(self.bin) % 4:
-            self.bin.append(0)
-        total = 12 + 8 + len(js) + 8 + len(self.bin)
-        with open(path, "wb") as fh:
-            fh.write(struct.pack("<III", 0x46546C67, 2, total))
-            fh.write(struct.pack("<II", len(js), 0x4E4F534A) + js)
-            fh.write(struct.pack("<II", len(self.bin), 0x004E4942) + bytes(self.bin))
+        # embedded glTF (JSON with the buffer inline): every static host serves .json, not
+        # all serve .glb; three.js detects glTF by content, not by extension
+        path.write_text(json.dumps(gltf, separators=(",", ":")), encoding="utf-8")
 
 
 def quat_xyzw(wxyz) -> list[float]:
@@ -172,7 +168,7 @@ def export_glb(m: mujoco.MjModel, logo: bool = False) -> dict:
     root = glb.add_node({"name": "G1", "rotation": quat_xyzw(q), "children": [body_node[1]],
                          "extras": {"frame": "three = (mj_y, mj_z, mj_x): Y up, robot faces +Z, left is +X"}})
     OUT.mkdir(parents=True, exist_ok=True)
-    glb.write(OUT / "g1.glb", materials, root)
+    glb.write(OUT / "g1.gltf.json", materials, root)
     return {"faces": faces_out, "sourceFaces": total}
 
 
@@ -242,7 +238,7 @@ def main() -> None:
     shutil.copyfile(L.RL_GYM / "LICENSE", OUT / "LICENSE-unitree.txt")
     (OUT / "NOTICE.md").write_text(
         "# Unitree G1 model\n\n"
-        f"`g1.glb` is derived from `g1_29dof_with_hand_rev_1_0.xml` and its meshes in "
+        f"`g1.gltf.json` is derived from `g1_29dof_with_hand_rev_1_0.xml` and its meshes in "
         f"[unitreerobotics/unitree_rl_gym](https://github.com/unitreerobotics/unitree_rl_gym) "
         f"(commit `{L.git_rev(L.RL_GYM)}`): visual meshes decimated, recoloured, converted to glTF. "
         "The model is distributed under the BSD 3-Clause licence in `LICENSE-unitree.txt`.\n\n"
@@ -250,8 +246,8 @@ def main() -> None:
         "named only to say which model was simulated. The clips and success rates are Botville "
         "measurements in MuJoCo (`measure/g1/`), not Unitree data.\n",
         encoding="utf-8")
-    size = (OUT / "g1.glb").stat().st_size
-    print(f"g1.glb {size / 1e6:.2f} MB, {info['faces']} faces (from {info['sourceFaces']}); "
+    size = (OUT / "g1.gltf.json").stat().st_size
+    print(f"g1.gltf.json {size / 1e6:.2f} MB, {info['faces']} faces (from {info['sourceFaces']}); "
           f"walk {len(walk['frames'])} frames at {walk['fps']} fps, {walk['speedMps']} m/s")
 
 

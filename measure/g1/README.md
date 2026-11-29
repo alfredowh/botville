@@ -2,13 +2,13 @@
 
 This folder produces everything Botville v0.3 needs for the measured G1:
 
-| Output                                               | Made by         | What                                                                                    |
-| ---------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------- |
-| `src/data/g1/skills.json`                            | `measure.py`    | outcome counts and durations per situation ("bin") for `pickDishes` and `putAwayDishes` |
-| `public/g1/clips/*.json`                             | `measure.py`    | one recorded rollout per bin and outcome: joint angles, pelvis pose, bowl track         |
-| `public/g1/g1.glb`, `joints.json`, `clips/walk.json` | `export_glb.py` | the robot model for three.js, the joint order and standing pose, a walking cycle        |
-| `public/g1/LICENSE-unitree.txt`, `NOTICE.md`         | `export_glb.py` | the model's BSD-3 licence and source                                                    |
-| `docs/images/g1-*.png`, `g1-measured.mp4`            | `render.py`     | MuJoCo renders of measured clips                                                        |
+| Output                                                     | Made by         | What                                                                                    |
+| ---------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------- |
+| `src/data/g1/skills.json`                                  | `measure.py`    | outcome counts and durations per situation ("bin") for `pickDishes` and `putAwayDishes` |
+| `public/g1/clips/*.json`                                   | `measure.py`    | one recorded rollout per bin and outcome: joint angles, pelvis pose, bowl track         |
+| `public/g1/g1.gltf.json`, `joints.json`, `clips/walk.json` | `export_glb.py` | the robot model for three.js, the joint order and standing pose, a walking cycle        |
+| `public/g1/LICENSE-unitree.txt`, `NOTICE.md`               | `export_glb.py` | the model's BSD-3 licence and source                                                    |
+| `docs/images/g1-*.png`, `g1-measured.mp4`                  | `render.py`     | MuJoCo renders of measured clips                                                        |
 
 ## Run
 

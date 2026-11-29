@@ -11,7 +11,7 @@ import { store } from "../store";
  * recorded clip of the attempt in progress, so what plays is the rollout behind the outcome. */
 
 const BASE = import.meta.env.BASE_URL;
-const MODEL_URL = `${BASE}g1/g1.glb`;
+const MODEL_URL = `${BASE}g1/g1.gltf.json`;
 
 interface Clip {
   fps: number;
