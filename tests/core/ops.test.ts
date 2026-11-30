@@ -47,7 +47,7 @@ describe("batteries", () => {
   });
 
   it("a robot at a critical battery drops its job and goes to charge", () => {
-    const { sim, r } = setup(["humanoid"]);
+    const { sim, r } = setup(["rover"]);
     const table = sim.objectsOfType("table")[0];
     if (!table) throw new Error("no table");
     table.state.dirty = 4;
@@ -73,14 +73,14 @@ describe("batteries", () => {
   });
 
   it("default fleets never run flat over a full day", () => {
-    for (const fleet of [["humanoid"], ["rover", "humanoid", "sweeper"]])
+    for (const fleet of [["rover"], ["rover", "g1", "sweeper"]])
       expect(runDay(layout, fleet, 1).ranFlat).toBe(0);
   });
 });
 
 describe("preemption", () => {
   function busyWithTable(preempt: boolean) {
-    const { sim, r } = setup(["humanoid"], { preempt });
+    const { sim, r } = setup(["rover"], { preempt });
     const table = sim.objectsOfType("table")[0];
     const sofa = sim.objectsOfType("sofa")[0];
     if (!table || !sofa) throw new Error("setup");
@@ -129,18 +129,18 @@ describe("fleet ranking", () => {
   it("puts the cheapest fleet that meets comfort and on-time targets first", () => {
     const ranked = rankFleets(
       [
-        row(["rover", "humanoid", "sweeper"], 95),
-        row(["humanoid", "sweeper"], 91),
-        row(["humanoid"], 92, 80),
+        row(["rover", "g1", "sweeper"], 95),
+        row(["g1", "sweeper"], 91),
+        row(["g1"], 92, 80),
         row(["rover"], 80),
         row([], 60),
       ],
       90,
     );
     expect(ranked.map((r) => r.label)).toEqual([
-      "humanoid+sweeper",
-      "rover+humanoid+sweeper",
-      "humanoid",
+      "g1+sweeper",
+      "rover+g1+sweeper",
+      "g1",
       "rover",
       "",
     ]);

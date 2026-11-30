@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { CATALOG, REACH_HEIGHT } from "../../core/catalog";
-import { modelFor } from "../../core/measured";
+import { CATALOG, FRIENDLY, isFriendly, reachHeight } from "../../core/catalog";
+import { findBin, modelFor, situationFor, situationWords } from "../../core/measured";
 import { SKILLS, skillsFor } from "../../core/skills";
 import { compositeTasksFor, type TaskInstance } from "../../core/tasks";
 import type { RobotSpec } from "../../core/types";
@@ -31,7 +31,8 @@ function Sparkline({ values }: { values: number[] }) {
   );
 }
 
-/** What was measured for this robot, per skill, with the method stated. */
+/** What was measured for this robot, per skill: how it does in Botville's homes, and the
+ * program it runs (code as policy), with the method stated. */
 function MeasuredSkills({ spec }: { spec: RobotSpec }) {
   const model = modelFor(spec);
   if (!model) return null;
@@ -39,21 +40,30 @@ function MeasuredSkills({ spec }: { spec: RobotSpec }) {
     <div className="measured">
       <h3>Measured in simulation</h3>
       <p className="small muted">{model.generatedBy.method}</p>
-      {Object.entries(model.skills).map(([id, ms]) => {
-        const reached = ms.bins.filter((b) => b.ok > 0);
-        const n = ms.bins.reduce((a, b) => a + b.n, 0);
-        const ok = ms.bins.reduce((a, b) => a + b.ok, 0);
-        return (
-          <p key={id} className="small">
-            <b>{SKILLS[id]?.label ?? id}</b> ({ms.item}): {ok}/{n} rollouts succeeded over{" "}
-            {ms.bins.length} situations;{" "}
-            {id === "putAwayDishes"
-              ? `highest shelf reached ${Math.max(0, ...reached.map((b) => b.shelfH ?? 0)).toFixed(2)} m`
-              : `reaches up to ${Math.max(0, ...reached.map((b) => b.forwardM)).toFixed(2)} m in front`}
-            .
-          </p>
-        );
-      })}
+      <ul className="measured-list">
+        {Object.entries(model.skills).map(([id, ms]) => {
+          const at = Object.values(SKILLS).find((k) => k.id === id)?.objectType ?? "";
+          const ctx = situationFor(id, at);
+          const b = id === "pickDishes" ? null : findBin(ms, ctx);
+          const reach = Math.max(0, ...ms.bins.filter((x) => x.ok > 0).map((x) => x.forwardM ?? 0));
+          return (
+            <li key={id} className="small">
+              <b>{SKILLS[id]?.label ?? id}</b>:{" "}
+              {id === "pickDishes"
+                ? `bowls up to ${reach.toFixed(2)} m in front of it`
+                : b
+                  ? `${situationWords(id, ctx).toLowerCase()}: ${b.ok}/${b.n} rollouts ok`
+                  : `${situationWords(id, ctx).toLowerCase()}: not measured`}
+              {ms.source && (
+                <details>
+                  <summary>Program ({ms.program}.py)</summary>
+                  <pre className="program">{ms.source}</pre>
+                </details>
+              )}
+            </li>
+          );
+        })}
+      </ul>
       <p className="small muted">
         Robot model: Unitree G1 (BSD-3, unitree_rl_gym). Skills not listed use the assumed success
         rate.
@@ -184,10 +194,27 @@ function ObjectInfo({ id }: { id: string }) {
   const t = CATALOG[o.type];
   const jobs = compositeTasksFor(o.type).map((d) => d.label(sim, { target: o.id } as TaskInstance));
   const acts = skillsFor(o.type).map((s) => s.label);
-  const reach = REACH_HEIGHT[o.type];
+  const reach = reachHeight(o.type, o);
+  const variant = FRIENDLY[o.type];
   return (
     <>
       {objectStatus(sim, o).length > 0 && <p>{objectStatus(sim, o).join(" · ")}</p>}
+      {variant && (
+        <label className="friendly">
+          <input
+            type="checkbox"
+            checked={isFriendly(o)}
+            onChange={(e) => {
+              sim.setFriendly(o.id, e.target.checked);
+              store.notify();
+            }}
+          />
+          <span>
+            <b>Robot-friendly:</b> {variant.label}
+            <span className="small muted"> · lets a shorter robot do this job</span>
+          </span>
+        </label>
+      )}
       <p className="small">
         Size {((t?.w ?? 1) * 0.6).toFixed(1)} × {((t?.d ?? 1) * 0.6).toFixed(1)} m, height{" "}
         {t?.h ?? "?"} m{reach ? `; robots must reach ${reach} m to use it` : ""}.

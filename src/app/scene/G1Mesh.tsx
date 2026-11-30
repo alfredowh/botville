@@ -1,8 +1,8 @@
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Component, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { type Group, type Mesh, type Object3D, Quaternion, Vector3 } from "three";
-import { MODELS } from "../../core/measured";
+import { type Group, type Object3D, Quaternion, Vector3 } from "three";
+import { binStandoff, MODELS, measuredId } from "../../core/measured";
 import type { RobotState } from "../../core/sim";
 import { CELL_M } from "../../core/slots";
 import { store } from "../store";
@@ -19,7 +19,12 @@ interface Clip {
   frames: number[][];
   /** pelvis pose per frame in the model's (MuJoCo) frame: x y z qx qy qz qw */
   root?: number[][];
+  /** the item's base centre per frame, three.js frame (metres) */
   item?: (number[] | null)[];
+  /** the item's rotation per frame: x y z w */
+  itemQ?: number[][];
+  itemKind?: "bowl" | "can" | "bag";
+  bin?: { binH?: number };
   /** walk cycle: the forward speed the cycle was recorded at */
   speedMps?: number;
 }
@@ -81,9 +86,11 @@ function G1Model({ r }: { r: RobotState }) {
   const att = r.attempt;
   const clip = useJson<Clip>(att?.clip ? `clips/${att.clip}.json` : undefined);
   const root = useRef<Group>(null);
-  const item = useRef<Mesh>(null);
+  const item = useRef<Group>(null);
   const pelvis = useMemo(() => scene.getObjectByName("pelvis") ?? null, [scene]);
-  const standoff = att?.bin.standoffM ?? MODELS.g1?.spec.standoffM ?? 0.3;
+  const model = MODELS.g1;
+  const standoff =
+    model && att ? binStandoff(model, measuredId(model, att.skill) ?? att.skill, att.bin) : 0.3;
 
   useFrame(() => {
     const t = store.renderTick();
@@ -91,6 +98,7 @@ function G1Model({ r }: { r: RobotState }) {
     let q: number[] | undefined;
     let base: number[] | undefined;
     let itemAt: number[] | null | undefined = null;
+    let itemQ: number[] | undefined;
     const working = r.phase === "working" && att && clip;
     if (working) {
       const u = Math.max(0, Math.min(1, (t - att.start) / att.ticks));
@@ -99,6 +107,7 @@ function G1Model({ r }: { r: RobotState }) {
       q = clip.frames[f];
       base = clip.root?.[f];
       itemAt = clip.item?.[f];
+      itemQ = clip.itemQ?.[f];
     } else if (r.phase === "moving" && walk && walk.frames.length > 0) {
       // play the gait as fast as the robot actually walks
       const rate = (r.spec.speed * CELL_M) / (walk.speedMps ?? 0.6);
@@ -125,17 +134,48 @@ function G1Model({ r }: { r: RobotState }) {
     if (item.current) {
       item.current.visible = !!itemAt;
       if (itemAt) item.current.position.set(itemAt[0] ?? 0, itemAt[1] ?? 0, itemAt[2] ?? 0);
+      if (itemQ)
+        item.current.quaternion.set(itemQ[0] ?? 0, itemQ[1] ?? 0, itemQ[2] ?? 0, itemQ[3] ?? 1);
     }
   });
 
   return (
     <group ref={root}>
       <primitive object={scene} />
-      <mesh ref={item} visible={false} castShadow>
-        <cylinderGeometry args={[0.08, 0.05, 0.055, 20]} />
-        <meshStandardMaterial color="#f4f1ea" />
-      </mesh>
+      <group ref={item} visible={false}>
+        <ItemMesh kind={clip?.itemKind ?? "bowl"} bagH={(clip?.bin?.binH ?? 0.5) - 0.1} />
+      </group>
     </group>
+  );
+}
+
+/** The item a clip carries, its origin at the centre of its base (as in measure/g1). */
+function ItemMesh({ kind, bagH }: { kind: "bowl" | "can" | "bag"; bagH: number }) {
+  if (kind === "can")
+    return (
+      <mesh position={[0, 0.061, 0]} castShadow>
+        <cylinderGeometry args={[0.033, 0.033, 0.122, 18]} />
+        <meshStandardMaterial color="#cc3b2e" />
+      </mesh>
+    );
+  if (kind === "bag")
+    return (
+      <group>
+        <mesh position={[0, bagH / 2, 0]} castShadow>
+          <boxGeometry args={[0.3, bagH, 0.3]} />
+          <meshStandardMaterial color="#26272b" roughness={0.6} />
+        </mesh>
+        <mesh position={[0, bagH + 0.02, 0]} castShadow>
+          <sphereGeometry args={[0.025, 10, 8]} />
+          <meshStandardMaterial color="#26272b" />
+        </mesh>
+      </group>
+    );
+  return (
+    <mesh position={[0, 0.0275, 0]} castShadow>
+      <cylinderGeometry args={[0.08, 0.045, 0.055, 20]} />
+      <meshStandardMaterial color="#f4f1ea" />
+    </mesh>
   );
 }
 

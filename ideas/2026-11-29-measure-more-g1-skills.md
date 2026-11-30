@@ -8,4 +8,4 @@
 
 **Sketch.** One station builder per catalog type in `g1lib.py`; the same bin format in `skills.json`; Botville already looks skills up by id.
 
-**Status.** new
+**Status.** done in v0.5 (seven skills as programs; dishwasher rack, fridge, trash; right hand only, no hinged door yet)

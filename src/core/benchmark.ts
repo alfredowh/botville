@@ -69,14 +69,21 @@ export interface DayResult {
   runtimeMs: number;
 }
 
-export function uncoveredTasks(fleet: string[], specs: Record<string, RobotSpec> = {}): string[] {
+/** Household jobs no robot of the fleet can do: in this home's furniture when `layout` is
+ * given, else at the furniture types as furnished. */
+export function uncoveredTasks(
+  fleet: string[],
+  specs: Record<string, RobotSpec> = {},
+  layout?: Layout,
+): string[] {
+  const objects = layout && ((t: string) => layout.objects.filter((o) => o.type === t));
   return HOUSEHOLD_TASKS.filter((id) => {
     const def = TASKS[id];
     return (
       !!def &&
       fleet.every((f) => {
         const spec = specs[f] ?? ROBOT_SPECS[f];
-        return !spec || taskBlocker(spec, def) !== null;
+        return !spec || taskBlocker(spec, def, objects) !== null;
       })
     );
   });
@@ -146,7 +153,7 @@ export function runDay(
     helpRequests: m.helpRequests,
     cost: fleetCost(fleet),
     blockedSec: sim.robots.reduce((s, r) => s + r.stats.blocked, 0),
-    uncovered: uncoveredTasks(fleet, opts.specs),
+    uncovered: uncoveredTasks(fleet, opts.specs, layout),
     runtimeMs: performance.now() - t0,
   };
 }
@@ -251,17 +258,14 @@ export const BENCH_FLEETS: string[][] = [
   [],
   ["sweeper"],
   ["rover"],
-  ["humanoid"],
-  ["rover", "sweeper"],
-  ["humanoid", "sweeper"],
-  ["rover", "humanoid"],
-  ["humanoid", "humanoid"],
-  ["rover", "rover", "sweeper"],
-  ["rover", "humanoid", "sweeper"],
-  ["humanoid", "humanoid", "sweeper"],
-  ["rover", "rover", "humanoid", "sweeper"],
   ["g1"],
+  ["rover", "sweeper"],
   ["g1", "sweeper"],
+  ["rover", "g1"],
+  ["g1", "g1"],
+  ["rover", "rover", "sweeper"],
   ["rover", "g1", "sweeper"],
   ["g1", "g1", "sweeper"],
+  ["rover", "rover", "g1", "sweeper"],
+  ["rover", "rover", "rover", "sweeper"],
 ];

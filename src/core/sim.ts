@@ -1,7 +1,8 @@
-import { CATALOG, ITEM_WEIGHT } from "./catalog";
+import { CATALOG, FRIENDLY, ITEM_WEIGHT } from "./catalog";
 import { footprintCells, Grid } from "./grid";
 import {
   type Bin,
+  binStandoff,
   contextFor,
   drawOutcome,
   modelFor,
@@ -12,11 +13,26 @@ import {
 import { candidates, comfort, REQUEST_DEADLINE, scheduleNextRequest, updateNeeds } from "./needs";
 import { distanceField, planPath, Reservations, STEP, type TimedCell } from "./pathfinding";
 import { Rng } from "./rng";
-import { ROBOT_SPECS } from "./robots";
+import { normalizeFleet, ROBOT_SPECS } from "./robots";
 import { freshLayout } from "./scenario";
-import { freeHands, SKILLS, type Skill, skillDuration, skillsFor, staticBlocker } from "./skills";
+import {
+  freeHands,
+  itemsMoved,
+  SKILLS,
+  type Skill,
+  skillDuration,
+  skillsFor,
+  staticBlocker,
+} from "./skills";
 import { takeFromSlot } from "./slots";
-import { compositeTasksFor, type Step, TASKS, type TaskInstance, taskBlocker } from "./tasks";
+import {
+  compositeTasksFor,
+  type Step,
+  TASKS,
+  type TaskDef,
+  type TaskInstance,
+  taskBlocker,
+} from "./tasks";
 import type { Cell, Item, Layout, LogEvent, RobotSpec, Rot, WallEdge, WorldObject } from "./types";
 
 export interface RobotStats {
@@ -191,7 +207,7 @@ export class Simulation {
     this.rng = new Rng(opts.seed ?? 1);
     for (const r of this.layout.rooms) this.roomDirt[r.id] = 20;
     scheduleNextRequest(this, 0);
-    for (const id of opts.fleet ?? []) {
+    for (const id of normalizeFleet(opts.fleet ?? [])) {
       const r = this.addRobot(id);
       if (typeof r !== "string") r.autonomy = opts.autonomy ?? true;
     }
@@ -460,7 +476,7 @@ export class Simulation {
     if (r.workEnd < 0) {
       let seconds: number;
       if (skill && ctx) {
-        const blocker = staticBlocker(r.spec, skill);
+        const blocker = staticBlocker(r.spec, skill, obj);
         if (blocker) return { fail: blocker };
         const why = skill.pre(ctx);
         if (why) return { fail: why };
@@ -472,7 +488,7 @@ export class Simulation {
           // measured skill: outcome and duration come from the rollouts for this situation
           if (!m.bin || m.bin.ok === 0) return { fail: `${skill.label}: out of reach (measured)` };
           const outcome = drawOutcome(m.bin, this.rng);
-          seconds = m.bin.seconds?.p50 ?? seconds;
+          seconds = (m.bin.seconds?.p50 ?? seconds) * itemsMoved(skill.id, ctx, m.slot);
           r.attempt = {
             skill: skill.id,
             outcome,
@@ -486,7 +502,7 @@ export class Simulation {
         if (obj) this.face(r, obj);
         if (m && obj && model) {
           // measured clips face the furniture edge square on, as in the rollouts
-          const pose = standPose(obj, r.cell, model.spec.standoffM);
+          const pose = standPose(obj, r.cell, binStandoff(model, m.id, m.bin));
           r.heading = Math.atan2(pose.fx, pose.fy);
         }
       } else {
@@ -708,7 +724,7 @@ export class Simulation {
       const dist = distanceField(this.grid, r.cell);
       for (const c of cands) {
         const def = TASKS[c.def];
-        if (!def || taskBlocker(r.spec, def)) continue;
+        if (!def || this.blocker(r, def)) continue;
         if (def.feasible && !def.feasible(this, r, c.target)) continue;
         const o = this.obj(c.target);
         const cells = o ? this.grid.accessCells(o) : this.grid.roomCells(c.target);
@@ -778,7 +794,7 @@ export class Simulation {
         if (!r.autonomy || r.flat || r.battery < LOW_BATTERY || !t || t.source !== "auto") continue;
         // any auto job below the urgent one, including stowing and charging (battery >= LOW)
         if ((TASKS[t.def]?.priority ?? 0) >= def.priority) continue;
-        if (freeHands(r) <= 0 || taskBlocker(r.spec, def)) continue;
+        if (freeHands(r) <= 0 || this.blocker(r, def)) continue;
         const d = this.minDist(distanceField(this.grid, r.cell), cells);
         if (d < 0) continue;
         // travel time plus a share of the work in progress that would be thrown away
@@ -881,6 +897,23 @@ export class Simulation {
     this.stopMotion(r);
   }
 
+  /** Why this robot can never do the task in this home (its actual furniture), or null. */
+  blocker(r: RobotState, def: TaskDef): string | null {
+    return taskBlocker(r.spec, def, (t) => this.objectsOfType(t));
+  }
+
+  /** Switch a piece of furniture to its robot-friendly variant, or back (catalog FRIENDLY). */
+  setFriendly(objectId: string, on: boolean): void {
+    const o = this.obj(objectId);
+    if (!o || !FRIENDLY[o.type]) return;
+    o.state.friendly = on;
+    this.revision++;
+    this.log({
+      kind: "event",
+      msg: `${CATALOG[o.type]?.label ?? o.type}: ${on ? FRIENDLY[o.type]?.label.toLowerCase() : "as furnished"}`,
+    });
+  }
+
   // ---------------------------------------------------------------- user commands
 
   /** Options for the click menu on an object, with reasons for the disabled ones. */
@@ -890,13 +923,13 @@ export class Simulation {
     if (!r || !o) return [];
     const out: MenuOption[] = [];
     for (const def of compositeTasksFor(o.type)) {
-      const reason = taskBlocker(r.spec, def) ?? undefined;
+      const reason = this.blocker(r, def) ?? undefined;
       const tmp = this.makeTask(def.id, o.id, "user");
       this.uid--;
       out.push({ kind: "task", id: def.id, label: tmp.label, enabled: !reason, reason });
     }
     for (const sk of skillsFor(o.type)) {
-      const reason = staticBlocker(r.spec, sk) ?? this.skillPre(r, sk, o) ?? undefined;
+      const reason = staticBlocker(r.spec, sk, o) ?? this.skillPre(r, sk, o) ?? undefined;
       out.push({ kind: "skill", id: sk.id, label: sk.label, enabled: !reason, reason });
     }
     return out;
@@ -916,7 +949,7 @@ export class Simulation {
     });
     const room = this.grid.room(cell);
     if (room) {
-      const reason = taskBlocker(r.spec, TASKS.vacuumRoom as (typeof TASKS)[string]) ?? undefined;
+      const reason = this.blocker(r, TASKS.vacuumRoom as (typeof TASKS)[string]) ?? undefined;
       out.push({
         kind: "task",
         id: "vacuumRoom",
@@ -941,7 +974,9 @@ export class Simulation {
     if (!r || !d) return "Unknown robot or task";
     if (r.flat) return "Battery empty";
     const blocker =
-      def === "skill" ? staticBlocker(r.spec, SKILLS[arg ?? ""] as Skill) : taskBlocker(r.spec, d);
+      def === "skill"
+        ? staticBlocker(r.spec, SKILLS[arg ?? ""] as Skill, this.obj(target))
+        : this.blocker(r, d);
     if (blocker) return blocker;
     if (mode === "replace") this.clearQueue(r, true);
     const t = this.makeTask(def, target, "user", arg);

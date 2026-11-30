@@ -1,9 +1,9 @@
 import { MODELS } from "./measured";
 import type { RobotSpec } from "./types";
 
-/** Generic embodiment archetypes. Numbers are illustrative assumptions, not vendor specs;
- * every one is shown in the UI so users can see what the outcome depends on.
- * Rationale for the v0.2 numbers is in docs/assumptions.md. */
+/** The robots. The rover and sweeper are generic archetypes with illustrative numbers; the G1's
+ * reach, payload and measured skills come from simulated rollouts (measure/g1), its other
+ * numbers are assumptions. Every one is shown in the UI. Rationale: docs/assumptions.md. */
 export const ROBOT_SPECS: Record<string, RobotSpec> = {
   rover: {
     id: "rover",
@@ -21,29 +21,14 @@ export const ROBOT_SPECS: Record<string, RobotSpec> = {
     price: 25000,
     color: "#f2a541",
   },
-  humanoid: {
-    id: "humanoid",
-    name: "Humanoid",
-    tagline: "Two arms, tall reach, heavy loads. Slower on its feet.",
-    speed: 1.0,
-    hands: 2,
-    payload: 12,
-    reach: 1.9,
-    capabilities: ["manipulate", "bimanual"],
-    workFactor: 4,
-    successRate: 0.9,
-    batteryMin: 120,
-    chargeMin: 90,
-    price: 60000,
-    color: "#7b8cde",
-  },
   g1: {
     id: "g1",
     name: "G1",
-    tagline: "Unitree G1 humanoid. Picking and shelving measured in simulation; the rest assumed.",
+    tagline:
+      "Unitree G1 humanoid. Seven household skills measured as programs in physics; the rest assumed.",
     speed: 1.0,
     hands: 2,
-    payload: 3,
+    payload: MODELS.g1?.spec.payloadKg ?? 0,
     reach: MODELS.g1?.spec.maxShelfH ?? 0,
     capabilities: ["manipulate", "bimanual"],
     workFactor: 4,
@@ -90,3 +75,11 @@ export const REFERENCE_PERSON: RobotSpec = {
   price: 0,
   color: "#888888",
 };
+
+/** Robot ids from older saves and share links: the archetype humanoid became the G1 in v0.5. */
+const RENAMED: Record<string, string> = { humanoid: "g1" };
+
+/** A fleet with renamed robots replaced by their current ids. */
+export function normalizeFleet(fleet: readonly string[]): string[] {
+  return fleet.map((id) => RENAMED[id] ?? id);
+}

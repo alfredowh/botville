@@ -3,7 +3,7 @@ import { runDay, uncoveredTasks } from "../../src/core/benchmark";
 import { Grid } from "../../src/core/grid";
 import { distanceField } from "../../src/core/pathfinding";
 import { ROBOT_SPECS } from "../../src/core/robots";
-import { starterApartment, validateLayout } from "../../src/core/scenario";
+import { robotFriendly, starterApartment, validateLayout } from "../../src/core/scenario";
 import { Simulation } from "../../src/core/sim";
 import { SKILLS, staticBlocker } from "../../src/core/skills";
 import { TASKS, taskBlocker } from "../../src/core/tasks";
@@ -46,8 +46,22 @@ describe("embodiment feasibility", () => {
     expect(staticBlocker(spec("rover"), SKILLS.putAwayDishes as never)).toMatch(/reach/);
   });
 
-  it("humanoid can do every household task except vacuuming", () => {
-    expect(uncoveredTasks(["humanoid"])).toEqual(["vacuumRoom"]);
+  it("old saves with the archetype humanoid load the G1 instead", () => {
+    const sim = new Simulation(layout, { seed: 1, fleet: ["humanoid", "rover"] });
+    expect(sim.robots.map((r) => r.spec.id)).toEqual(["g1", "rover"]);
+  });
+
+  it("robot-friendly furniture lets the measured G1 do the shelves, drinks and trash", () => {
+    const friendly = robotFriendly(layout);
+    // left: folding needs two arms and 3.5 kg of clean laundry, over the G1's measured 3 kg
+    expect(uncoveredTasks(["g1", "sweeper"], {}, friendly)).toEqual(["foldLaundry"]);
+    const sim = new Simulation(friendly, { seed: 1 });
+    const bin = sim.objectsOfType("trashbin")[0];
+    expect(bin?.state.friendly).toBe(true);
+    if (bin) sim.setFriendly(bin.id, false);
+    expect(
+      sim.exportLayout().objects.find((o) => o.id === bin?.id)?.state.friendly,
+    ).toBeUndefined();
   });
 
   it("sweeper only vacuums", () => {
@@ -55,22 +69,28 @@ describe("embodiment feasibility", () => {
     expect(taskBlocker(spec("sweeper"), TASKS.clearTable as never)).not.toBeNull();
   });
 
-  it("full fleet covers every household task", () => {
-    expect(uncoveredTasks(["rover", "humanoid", "sweeper"])).toEqual([]);
+  it("without the assumed humanoid, three jobs have no robot in the starter apartment", () => {
+    // measured G1: shelves up to 1.1 m (cabinet 1.6 m, wardrobe 1.8 m), no full bag out of a
+    // 0.7 m bin; the rover cannot reach the cabinet or carry 6 kg
+    expect(uncoveredTasks(["rover", "g1", "sweeper"])).toEqual([
+      "putAwayDishes",
+      "takeOutTrash",
+      "foldLaundry",
+    ]);
   });
 });
 
 describe("simulation", () => {
   it("is deterministic for a given seed", () => {
-    const a = runDay(layout, ["rover", "humanoid", "sweeper"], 7, { seconds: 4 * 3600 });
-    const b = runDay(layout, ["rover", "humanoid", "sweeper"], 7, { seconds: 4 * 3600 });
+    const a = runDay(layout, ["rover", "g1", "sweeper"], 7, { seconds: 4 * 3600 });
+    const b = runDay(layout, ["rover", "g1", "sweeper"], 7, { seconds: 4 * 3600 });
     expect({ ...a, runtimeMs: 0 }).toEqual({ ...b, runtimeMs: 0 });
   });
 
   it("robots never share a cell during a full day", () => {
     const sim = new Simulation(layout, {
       seed: 3,
-      fleet: ["rover", "humanoid", "sweeper", "rover"],
+      fleet: ["rover", "g1", "sweeper", "rover"],
     });
     for (let i = 0; i < (16 * 3600) / 0.25; i++) {
       sim.step();
@@ -81,7 +101,7 @@ describe("simulation", () => {
 
   it("robots keep the home more comfortable than no robots", () => {
     const none = runDay(layout, [], 1);
-    const fleet = runDay(layout, ["rover", "humanoid", "sweeper"], 1);
+    const fleet = runDay(layout, ["rover", "g1", "sweeper"], 1);
     expect(fleet.avgComfort).toBeGreaterThan(none.avgComfort + 10);
     expect(fleet.tasksDone).toBeGreaterThan(20);
   });

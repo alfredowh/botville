@@ -1,7 +1,7 @@
 import { Html } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
 import type { ReactNode } from "react";
-import { CATALOG } from "../../core/catalog";
+import { binOf, CATALOG, isFriendly } from "../../core/catalog";
 import { footprintSize } from "../../core/grid";
 import { REQUEST_DEADLINE } from "../../core/needs";
 import { CELL_M, SLOT_INSET_M, slotCounts } from "../../core/slots";
@@ -370,7 +370,8 @@ export function ObjectMesh(props: {
   const t = CATALOG[o.type];
   if (!t) return null;
   const { w, d } = footprintSize(o.type, o.rot);
-  const H = t.h * M;
+  // a robot-friendly bin is the small one
+  const H = (o.type === "trashbin" && isFriendly(o) ? binOf(o).binH : t.h) * M;
   const inner = model(o, t.w, t.d, H, props.t);
   const ghost = props.highlight === "ghost-ok" || props.highlight === "ghost-bad";
   return (
@@ -379,6 +380,12 @@ export function ObjectMesh(props: {
         {inner}
       </group>
       {o.type === "table" && <TableDishes o={o} y={H} w={w} d={d} />}
+      {isFriendly(o) && (
+        <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[Math.min(w, d) * 0.46, Math.min(w, d) * 0.5, 4, 1, Math.PI / 4]} />
+          <meshBasicMaterial color="#1baf7a" />
+        </mesh>
+      )}
       {props.highlight && (
         <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[w, d]} />

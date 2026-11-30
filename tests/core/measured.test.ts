@@ -6,6 +6,7 @@ import {
   MODELS,
   maxReachM,
   reachableSlots,
+  situationFor,
   slotContext,
 } from "../../src/core/measured";
 import { Rng } from "../../src/core/rng";
@@ -16,18 +17,51 @@ import { SKILLS, staticBlocker } from "../../src/core/skills";
 import { slotCounts } from "../../src/core/slots";
 
 const layout = starterApartment();
+const MEASURED = [
+  "pickDishes",
+  "putAwayDishes",
+  "takeDrink",
+  "serveDrink",
+  "loadDishes",
+  "unloadDishes",
+  "takeTrash",
+];
 const model = MODELS.g1;
 if (!model) throw new Error("no G1 model");
 const g1 = ROBOT_SPECS.g1;
 if (!g1) throw new Error("no G1 spec");
 
 describe("measured G1 data", () => {
-  it("has both measured skills with consistent counts", () => {
-    for (const id of ["pickDishes", "putAwayDishes"]) {
+  it("has every measured skill with its program and consistent counts", () => {
+    for (const id of MEASURED) {
       const ms = model.skills[id];
       expect(ms?.bins.length, id).toBeGreaterThan(0);
+      expect(ms?.source?.length ?? 0, `${id} program`).toBeGreaterThan(50);
       for (const b of ms?.bins ?? [])
         expect(b.ok + b.miss + b.collision + b.unreachable, `${id} bin`).toBe(b.n);
+    }
+  });
+
+  it("looks a situation up over all of its keys", () => {
+    const ms = model.skills.takeTrash;
+    if (!ms) throw new Error("no takeTrash");
+    const b = findBin(ms, { binH: 0.45, massKg: 2 });
+    expect(b?.binH).toBe(0.45);
+    expect(b?.massKg).toBe(2);
+    expect(findBin(ms, { binH: 0.45, massKg: 9 })).toBeNull();
+    expect(findBin(ms, { rackH: 0.45 })).toBeNull(); // a key the skill was not measured over
+  });
+
+  it("decides reach and load of measured skills from the rollouts", () => {
+    for (const id of MEASURED.filter((x) => x !== "pickDishes")) {
+      const skill = SKILLS[id];
+      if (!skill) throw new Error(id);
+      const ms = model.skills[id];
+      if (!ms) throw new Error(id);
+      const b = findBin(ms, situationFor(id, skill.objectType));
+      const blocked = staticBlocker(g1, skill);
+      expect(blocked === null, `${id}: ${blocked}`).toBe(!!b && b.ok > 0);
+      if (blocked) expect(blocked).toContain("measured");
     }
   });
 
@@ -76,10 +110,10 @@ describe("G1 in the home", () => {
     if (!south) throw new Error("no south access cell");
     const near = slotContext(table, south, 0, model.spec.standoffM);
     const far = slotContext(table, south, 1, model.spec.standoffM);
-    expect(near.forwardM).toBeLessThan(far.forwardM);
+    expect(near.forwardM ?? 0).toBeLessThan(far.forwardM ?? 0);
     const slots = reachableSlots(model, table, south).map((s) => s.k);
     expect(slots).not.toContain(1);
-    if (near.forwardM <= maxReachM(model)) expect(slots).toContain(0);
+    if ((near.forwardM ?? 0) <= maxReachM(model)) expect(slots).toContain(0);
   });
 
   it("clears dishes over a day and never runs flat", () => {

@@ -67,7 +67,6 @@ export function RobotMesh({
   const root = useRef<Group>(null);
   const body = useRef<Group>(null);
   const limbA = useRef<Group>(null);
-  const limbB = useRef<Group>(null);
 
   useFrame((state) => {
     const g = root.current;
@@ -81,13 +80,7 @@ export function RobotMesh({
     const t = state.clock.elapsedTime;
     const moving = r.phase === "moving" && store.ui.speed > 0;
     const working = r.phase === "working" && store.ui.speed > 0;
-    if (r.spec.id === "humanoid") {
-      const swing = moving ? Math.sin(t * 9) * 0.5 : 0;
-      if (limbA.current) limbA.current.rotation.x = working ? -1.2 + Math.sin(t * 6) * 0.25 : swing;
-      if (limbB.current)
-        limbB.current.rotation.x = working ? -1.2 - Math.sin(t * 6) * 0.25 : -swing;
-      if (body.current) body.current.position.y = moving ? Math.abs(Math.sin(t * 9)) * 0.05 : 0;
-    } else if (r.spec.id === "rover") {
+    if (r.spec.id === "rover") {
       if (limbA.current) limbA.current.rotation.x = working ? -0.4 + Math.sin(t * 5) * 0.35 : 0;
     } else if (body.current) {
       body.current.rotation.y += working || moving ? 0.25 : 0;
@@ -99,8 +92,7 @@ export function RobotMesh({
     r.phase === "working" && r.workEnd >= 0
       ? 1 - (r.workEnd - store.sim.tick) / Math.max(1, r.workTotal)
       : null;
-  const statusY =
-    r.spec.id === "humanoid" ? 3.3 : r.spec.id === "g1" ? 2.7 : r.spec.id === "rover" ? 2.5 : 0.9;
+  const statusY = r.spec.id === "g1" ? 2.7 : r.spec.id === "rover" ? 2.5 : 0.9;
 
   return (
     <group ref={root} onClick={onClick}>
@@ -130,26 +122,6 @@ export function RobotMesh({
             <Box p={[0, -0.05, 0.62]} s={[0.18, 0.08, 0.1]} c="#555b61" />
           </group>
           <Held r={r} y={0.95} spread={0.25} />
-        </group>
-      )}
-      {r.spec.id === "humanoid" && (
-        <group ref={body}>
-          <Box p={[-0.12, 0.42, 0]} s={[0.16, 0.84, 0.18]} c="#4b5363" />
-          <Box p={[0.12, 0.42, 0]} s={[0.16, 0.84, 0.18]} c="#4b5363" />
-          <Box p={[0, 1.3, 0]} s={[0.56, 0.9, 0.32]} c={c} />
-          <Box p={[0, 1.1, 0.17]} s={[0.3, 0.3, 0.02]} c="#2f3a52" />
-          <mesh position={[0, 2.05, 0]} castShadow>
-            <sphereGeometry args={[0.24, 20, 16]} />
-            <meshStandardMaterial color="#e8ebf2" />
-          </mesh>
-          <Box p={[0, 2.08, 0.18]} s={[0.3, 0.1, 0.1]} c="#151b26" e="#3a6bff" />
-          <group ref={limbA} position={[-0.36, 1.68, 0]}>
-            <Box p={[0, -0.38, 0]} s={[0.13, 0.76, 0.14]} c="#d0d5de" />
-          </group>
-          <group ref={limbB} position={[0.36, 1.68, 0]}>
-            <Box p={[0, -0.38, 0]} s={[0.13, 0.76, 0.14]} c="#d0d5de" />
-          </group>
-          <Held r={r} y={1.05} spread={0.4} />
         </group>
       )}
       {r.spec.id === "g1" && (

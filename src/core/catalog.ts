@@ -252,6 +252,48 @@ export const REACH_HEIGHT: Record<string, number> = {
   bookshelf: 1.7,
 };
 
+/** Robot-friendly variants, switched on per piece (`state.friendly`): the same furniture used so
+ * that a short robot can serve it. Heights the robot reaches into (m), the trash bag's weight. */
+export const FRIENDLY: Record<
+  string,
+  { label: string; reach?: number; binH?: number; trashKg?: number }
+> = {
+  cabinet: { label: "Dishes on the shelves up to 1.1 m", reach: 1.1 },
+  fridge: { label: "Drinks on the 1.05 m shelf", reach: 1.05 },
+  wardrobe: { label: "Clothes on the 1.1 m shelf", reach: 1.1 },
+  trashbin: { label: "Small 0.45 m bin, 3 kg bags", binH: 0.45, trashKg: 3 },
+};
+
+/** The kitchen bin as furnished: a full bag in it weighs ITEM_WEIGHT.trash. */
+export const BIN_H = 0.7;
+
+interface HasState {
+  type: string;
+  state: ObjState;
+}
+
+/** Is this piece set up robot-friendly? */
+export function isFriendly(o: HasState | undefined): boolean {
+  return !!o && !!FRIENDLY[o.type] && o.state.friendly === true;
+}
+
+/** How high a robot reaches into this piece (or this type, as furnished), if it matters. */
+export function reachHeight(type: string, o?: HasState): number | undefined {
+  return (isFriendly(o) ? FRIENDLY[type]?.reach : undefined) ?? REACH_HEIGHT[type];
+}
+
+/** The trash bin's height and the weight of a full bag in it. */
+export function binOf(o?: HasState): { binH: number; trashKg: number } {
+  const f = isFriendly(o) ? FRIENDLY.trashbin : undefined;
+  return { binH: f?.binH ?? BIN_H, trashKg: f?.trashKg ?? ITEM_WEIGHT.trash };
+}
+
+/** Where a drink is set down for someone on the sofa: its side table (m). */
+export const SERVE_H = 0.45;
+
+/** The dishwasher rack bowls go into: the upper rack, pulled out (m above the floor). */
+export const RACK_H = 0.55;
+
 export const ITEM_WEIGHT = {
   dishDirty: 0.5,
   dishClean: 0.5,

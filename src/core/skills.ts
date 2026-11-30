@@ -1,7 +1,7 @@
-import { CATALOG, ITEM_WEIGHT, REACH_HEIGHT } from "./catalog";
-import { maxReachM, modelFor, reachableSlots } from "./measured";
+import { binOf, CATALOG, ITEM_WEIGHT, reachHeight } from "./catalog";
+import { maxReachM, measuredBlocker, measuredId, modelFor, reachableSlots } from "./measured";
 import type { RobotState, Simulation } from "./sim";
-import { addToSlots, takeAny } from "./slots";
+import { addToSlots, slotCounts, takeAny } from "./slots";
 import type { Capability, ItemKind, RobotSpec, WorldObject } from "./types";
 
 /** A primitive skill is one affordance an object offers (one entry in its click menu).
@@ -31,6 +31,7 @@ export interface SkillCtx {
 }
 
 const n = (o: WorldObject, k: string): number => Number(o.state[k] ?? 0);
+const slotCount = (o: WorldObject, k: number): number => slotCounts(o)[k] ?? 0;
 const b = (o: WorldObject, k: string): boolean => Boolean(o.state[k]);
 
 export function freeHands(r: RobotState): number {
@@ -46,13 +47,13 @@ function holds(r: RobotState, kind: ItemKind): number {
 }
 
 /** How many of `kind` the robot can pick up right now (hands and payload). */
-function canTake(r: RobotState, kind: ItemKind): number {
-  const w = ITEM_WEIGHT[kind];
+function canTake(r: RobotState, kind: ItemKind, weight?: number): number {
+  const w = weight ?? ITEM_WEIGHT[kind];
   return Math.max(0, Math.min(freeHands(r), Math.floor((r.spec.payload - carried(r)) / w + 1e-9)));
 }
 
-function take(r: RobotState, kind: ItemKind, count: number): void {
-  for (let i = 0; i < count; i++) r.holding.push({ kind, weight: ITEM_WEIGHT[kind] });
+function take(r: RobotState, kind: ItemKind, count: number, weight?: number): void {
+  for (let i = 0; i < count; i++) r.holding.push({ kind, weight: weight ?? ITEM_WEIGHT[kind] });
 }
 
 function drop(r: RobotState, kind: ItemKind): number {
@@ -75,9 +76,9 @@ function measuredPickBlocker(sim: Simulation, r: RobotState, o: WorldObject): st
     : `No dish within reach from any side (${r.spec.name} reaches ${reach} m, measured)`;
 }
 
-const handsReason = (r: RobotState, kind: ItemKind): string | null => {
+const handsReason = (r: RobotState, kind: ItemKind, weight?: number): string | null => {
   if (freeHands(r) <= 0) return "Hands full";
-  if (canTake(r, kind) <= 0) return "Over payload";
+  if (canTake(r, kind, weight) <= 0) return "Over payload";
   return null;
 };
 
@@ -237,10 +238,11 @@ const SKILL_LIST: Skill[] = [
     duration: 60,
     manip: true,
     picks: "trash",
-    pre: ({ obj, robot }) => (n(obj, "fill") < 10 ? "Nearly empty" : handsReason(robot, "trash")),
+    pre: ({ obj, robot }) =>
+      n(obj, "fill") < 10 ? "Nearly empty" : handsReason(robot, "trash", binOf(obj).trashKg),
     apply: ({ obj, robot }) => {
       obj.state.fill = 0;
-      take(robot, "trash", 1);
+      take(robot, "trash", 1, binOf(obj).trashKg);
     },
   },
   {
@@ -443,24 +445,50 @@ export function skillsFor(objectType: string): Skill[] {
   return SKILL_LIST.filter((s) => s.objectType === objectType);
 }
 
-/** Can this embodiment EVER do this skill, regardless of world state? Returns a reason if not. */
-export function staticBlocker(spec: RobotSpec, skill: Skill): string | null {
+/** Can this embodiment ever do this skill at this piece of furniture (or at the type as
+ * furnished), regardless of world state? Returns a reason if not. */
+export function staticBlocker(spec: RobotSpec, skill: Skill, o?: WorldObject): string | null {
   if (skill.manip && !spec.capabilities.includes("manipulate")) return `${spec.name} has no arms`;
   for (const cap of skill.needs ?? []) {
     if (!spec.capabilities.includes(cap))
       return cap === "bimanual" ? `Needs two arms` : `Needs ${cap}`;
   }
-  const height = REACH_HEIGHT[skill.objectType];
+  // a measured skill: the rollouts for this situation decide reach and load
+  const model = modelFor(spec);
+  if (model && measuredId(model, skill.id))
+    return measuredBlocker(spec, skill.id, skill.objectType, o);
+  const height = reachHeight(skill.objectType, o);
   if (height !== undefined && spec.reach < height) {
     const label = CATALOG[skill.objectType]?.label ?? skill.objectType;
     return `Can't reach ${label} at ${height} m (max ${spec.reach} m${spec.measured ? ", measured" : ""})`;
   }
   if (skill.picks) {
-    const w = ITEM_WEIGHT[skill.picks];
+    const w = skill.picks === "trash" ? binOf(o).trashKg : ITEM_WEIGHT[skill.picks];
     if (spec.hands < 1) return `${spec.name} can't carry items`;
     if (spec.payload < w) return `Too heavy: ${w} kg > ${spec.payload} kg payload`;
   }
   return null;
+}
+
+/** How many items one attempt moves: a measured program handles one item per run, so a
+ * measured attempt lasts its measured time this many times. */
+export function itemsMoved(skillId: string, c: SkillCtx, slot?: number): number {
+  const r = c.robot;
+  switch (skillId) {
+    case "pickDishes":
+      return (
+        Math.min(canTake(r, "dishDirty"), slot === undefined ? 1 : slotCount(c.obj, slot)) || 1
+      );
+    case "unloadDishes":
+      return Math.min(n(c.obj, "clean"), canTake(r, "dishClean")) || 1;
+    case "loadDishes":
+      return holds(r, "dishDirty") || 1;
+    case "putAwayDishes":
+    case "returnCleanDishes":
+      return holds(r, "dishClean") || 1;
+    default:
+      return 1;
+  }
 }
 
 /** Seconds this robot needs for one attempt: the person time times its work factor. */

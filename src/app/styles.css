@@ -1205,6 +1205,48 @@ h4 {
   margin: 4px 0;
 }
 
+.friendly {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.friendly input {
+  margin-top: 3px;
+}
+
+.measured-list {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.measured-list li {
+  margin: 3px 0;
+}
+
+.measured details summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.program {
+  margin: 4px 0 6px;
+  padding: 6px 8px;
+  max-height: 220px;
+  overflow: auto;
+  font:
+    11px / 1.45 ui-monospace,
+    monospace;
+  white-space: pre;
+  background: var(--panel-2, rgba(0, 0, 0, 0.05));
+  border-radius: 6px;
+}
+
 .homes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));

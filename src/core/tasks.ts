@@ -394,8 +394,12 @@ const DEFS: TaskDef[] = [
       if (task.completed.length >= 6) return { fail: "Could not put items away" };
       for (const [skill, type] of STOW[item.kind]) {
         const sk = SKILLS[skill];
-        if (!sk || staticBlocker(robot.spec, sk)) continue;
-        const o = sim.nearestObject(robot, type, (obj) => sim.skillPre(robot, sk, obj) === null);
+        if (!sk) continue;
+        const o = sim.nearestObject(
+          robot,
+          type,
+          (obj) => !staticBlocker(robot.spec, sk, obj) && sim.skillPre(robot, sk, obj) === null,
+        );
         if (o) return S(skill, o);
       }
       return { fail: `Nowhere to put ${item.kind}` };
@@ -442,15 +446,24 @@ export function compositeTasksFor(objectType: string): TaskDef[] {
   return DEFS.filter((d) => d.menuOn === objectType);
 }
 
-/** Reason this robot can never do the task, or null. */
-export function taskBlocker(spec: RobotState["spec"], def: TaskDef): string | null {
+/** Reason this robot can never do the task, or null. With `objects` (the furniture of a home by
+ * type) a skill counts as possible if it works at any piece of its type there; without, at the
+ * type as furnished. */
+export function taskBlocker(
+  spec: RobotState["spec"],
+  def: TaskDef,
+  objects?: (type: string) => WorldObject[],
+): string | null {
   for (const cap of def.capabilities ?? [])
     if (!spec.capabilities.includes(cap)) return `${spec.name} can't ${cap}`;
   for (const id of def.skills) {
     const sk = SKILLS[id];
     if (!sk) continue;
-    const r = staticBlocker(spec, sk);
-    if (r) return r;
+    const pieces = objects?.(sk.objectType) ?? [];
+    const reasons = pieces.length
+      ? pieces.map((o) => staticBlocker(spec, sk, o))
+      : [staticBlocker(spec, sk)];
+    if (reasons.every((r) => r !== null)) return reasons[0] ?? null;
   }
   return null;
 }

@@ -22,8 +22,15 @@ import {
   summarize,
   TASK_TITLES,
 } from "../src/core/benchmark";
+import { FRIENDLY } from "../src/core/catalog";
+import { findBin, MODELS, outcomeReason, situationFor, situationWords } from "../src/core/measured";
 import { ROBOT_SPECS } from "../src/core/robots";
-import { PRESETS, starterApartment } from "../src/core/scenario";
+import { PRESETS, robotFriendly, starterApartment } from "../src/core/scenario";
+import { SKILLS } from "../src/core/skills";
+
+const g1 = MODELS.g1 as NonNullable<typeof MODELS.g1> & {
+  spec: { payloadBinH?: number };
+};
 
 const args = process.argv.slice(2);
 const seedsArg = args.indexOf("--seeds");
@@ -48,11 +55,11 @@ try {
 const layout = starterApartment();
 const t0 = performance.now();
 
-function bench(fleets: string[][], ss: number[], opts: DayOptions = {}) {
+function bench(fleets: string[][], ss: number[], opts: DayOptions = {}, home = layout) {
   const runs: DayResult[] = [];
   const summaries: FleetSummary[] = [];
   for (const fleet of fleets) {
-    const rs = ss.map((s) => runDay(layout, fleet, s, opts));
+    const rs = ss.map((s) => runDay(home, fleet, s, opts));
     runs.push(...rs);
     summaries.push(summarize(rs));
   }
@@ -74,46 +81,41 @@ for (const s of ranked)
     `${s.label.padEnd(34)} ${formatUsd(s.cost).padStart(6)} comfort ${s.avgComfort.mean.toFixed(1)} on-time ${s.servedPct.mean.toFixed(0)}%`,
   );
 
+// 2b. the same fleets with the robot-friendly variants of cabinet, fridge, wardrobe and bin
+const friendlyHome = robotFriendly(layout);
+const friendly = rankFleets(bench(BENCH_FLEETS, seeds, {}, friendlyHome).summaries);
+const friendlyCheapest = friendly.find(meets);
+console.log(`robot-friendly: cheapest fleet meeting targets: ${friendlyCheapest?.label ?? "none"}`);
+
 // 3. how fast must robots be? every work factor scaled
-const humanoidFactor = ROBOT_SPECS.humanoid?.workFactor ?? 1;
+const g1Factor = ROBOT_SPECS.g1?.workFactor ?? 1;
 const SPEED_SCALES = [0.5, 1, 1.5, 2];
 const sweep = SPEED_SCALES.map((k) => {
   const { summaries } = bench(BENCH_FLEETS, sweepSeeds, { specs: scaledSpecs(k) });
   const best = rankFleets(summaries).find(meets);
   console.log(`speed x${k}: cheapest fleet meeting targets: ${best?.label ?? "none"}`);
-  return { scale: k, slower: humanoidFactor * k, summaries, cheapest: best?.label ?? null };
+  return { scale: k, slower: g1Factor * k, summaries, cheapest: best?.label ?? null };
 });
-
-// G1 comparison pairs: archetype humanoid vs measured G1 in the same fleet
-const G1_PAIRS = [
-  [
-    ["humanoid", "sweeper"],
-    ["g1", "sweeper"],
-  ],
-  [
-    ["rover", "humanoid", "sweeper"],
-    ["rover", "g1", "sweeper"],
-  ],
-];
 
 // 5. the same fleets in every preset home
 const HOME_FLEETS = [
-  ["humanoid", "sweeper"],
-  ["rover", "humanoid", "sweeper"],
-  ["humanoid", "humanoid", "sweeper"],
-  ["rover", "rover", "humanoid", "sweeper"],
+  ["rover", "sweeper"],
   ["g1", "sweeper"],
   ["rover", "g1", "sweeper"],
+  ["g1", "g1", "sweeper"],
+  ["rover", "rover", "sweeper"],
+  ["rover", "rover", "g1", "sweeper"],
 ];
 const homeSeeds = seeds.slice(0, 5);
+// robot-friendly in every home: as furnished, no fleet meets the targets (section 2)
 const homes = PRESETS.map((h) => {
-  const l = h.make();
+  const l = robotFriendly(h.make());
   const summaries = HOME_FLEETS.map((f) => summarize(homeSeeds.map((sd) => runDay(l, f, sd))));
   const best = rankFleets(summaries).find(meets);
   console.log(`${l.name}: cheapest fleet meeting targets: ${best?.label ?? "none"}`);
   return {
     id: h.id,
-    name: l.name,
+    name: h.make().name,
     size: `${l.width}x${l.height}`,
     summaries,
     cheapest: best?.label ?? null,
@@ -121,7 +123,11 @@ const homes = PRESETS.map((h) => {
 });
 
 // 4. preemption ablation
-const ABLATION_FLEETS = [["humanoid"], ["humanoid", "sweeper"], ["rover", "humanoid", "sweeper"]];
+const ABLATION_FLEETS = [
+  ["rover", "sweeper"],
+  ["rover", "g1", "sweeper"],
+  ["rover", "rover", "sweeper"],
+];
 const ablation = ABLATION_FLEETS.map((fleet) => ({
   fleet,
   label: fleetLabel(fleet),
@@ -148,7 +154,7 @@ const meta = {
 };
 writeFileSync(
   join(outDir, `${name}.json`),
-  `${JSON.stringify({ meta, workload: { perSeed: workload, mean: workloadMean }, summaries: ranked, sweep, ablation, homes, runs: main.runs }, null, 1)}\n`,
+  `${JSON.stringify({ meta, workload: { perSeed: workload, mean: workloadMean }, summaries: ranked, friendly, sweep, ablation, homes, runs: main.runs }, null, 1)}\n`,
   "utf-8",
 );
 
@@ -158,6 +164,24 @@ const pct = (x: number) => `${x.toFixed(0)}%`;
 const sweepFleets = BENCH_FLEETS.filter((f) => f.length > 0);
 const h0cost = (f: string[]) =>
   homes[0]?.summaries.find((x) => x.label === fleetLabel(f))?.cost ?? 0;
+function measuredRows(): string[] {
+  return Object.entries(g1.skills).map(([id, ms]) => {
+    const skill = SKILLS[id];
+    if (id === "pickDishes") {
+      const reach = Math.max(0, ...ms.bins.filter((b) => b.ok > 0).map((b) => b.forwardM ?? 0));
+      const n = ms.bins.reduce((a, b) => a + b.n, 0);
+      const ok = ms.bins.reduce((a, b) => a + b.ok, 0);
+      return `| ${skill?.label ?? id} | bowls on the 0.75 m table, any reachable place | ${ok}/${n} over ${ms.bins.length} places | – | reaches ${reach.toFixed(2)} m in front |`;
+    }
+    const ctx = situationFor(id, skill?.objectType ?? "");
+    const b = findBin(ms, ctx);
+    if (!b) return `| ${skill?.label ?? id} | ${situationWords(id, ctx)} | not measured | – | – |`;
+    const fails = (["unreachable", "collision", "miss"] as const).filter((o) => b[o] > 0);
+    const worst = fails.sort((x, y) => b[y] - b[x])[0];
+    return `| ${skill?.label ?? id} | ${situationWords(id, ctx)} | ${b.ok}/${b.n} | ${b.seconds ? `${b.seconds.p50.toFixed(1)} s` : "–"} | ${worst ? `${outcomeReason(id, worst, b)} (${b[worst]})` : "none"} |`;
+  });
+}
+
 const md = [
   `# Fleet benchmark, v${pkg.version}`,
   "",
@@ -180,9 +204,24 @@ const md = [
   "",
   "_Busiest robot_: share of the day the busiest robot spent on jobs. _Charging, unavailable_: minutes robots charged below the resume level (60%), fleet total. Comfort = 100 minus a weighted mess index (dishes, floors, plants, trash, laundry, bathroom, open requests), sampled every simulated minute.",
   "",
+  `## Robot-friendly apartment (${seeds.length} seeds)`,
+  "",
+  `The same fleets with the robot-friendly variant of every piece that has one: ${Object.values(
+    FRIENDLY,
+  )
+    .map((f) => f.label.toLowerCase())
+    .join("; ")}. Bold: the cheapest fleet meeting both targets.`,
+  "",
+  "| Fleet | Cost | Avg comfort | Drinks on time | Help requests per day | Jobs no robot can do |",
+  "| --- | --- | --- | --- | --- | --- |",
+  ...friendly.map(
+    (f) =>
+      `| ${f === friendlyCheapest ? `**${f.label}**` : f.label} | ${formatUsd(f.cost)} | ${pm(f.avgComfort)} | ${f.fleet.length ? pct(f.servedPct.mean) : "–"} | ${f.helpRequests.mean.toFixed(1)} | ${f.uncovered.map((u) => TASK_TITLES[u] ?? u).join(", ") || "none"} |`,
+  ),
+  "",
   `## How fast must robots be? (${sweepSeeds.length} seeds)`,
   "",
-  "Every robot's work factor scaled together; the column names the humanoid's and rover's time for a skill relative to a person.",
+  "Every robot's work factor scaled together; the column names the G1's and rover's time for an assumed skill relative to a person (measured G1 skills keep their measured time).",
   "",
   `| Fleet | Cost | ${sweep.map((w) => `${w.slower}× slower`).join(" | ")} |`,
   `| --- | --- | ${sweep.map(() => "---").join(" | ")} |`,
@@ -199,7 +238,7 @@ const md = [
   "",
   `Average comfort; bold = cheapest fleet meeting both targets (comfort ≥ ${COMFORT_TARGET}, drinks on time ≥ ${ON_TIME_TARGET}%) at that speed.`,
   "",
-  `## The same fleets in three homes (${homeSeeds.length} seeds)`,
+  `## The same fleets in three robot-friendly homes (${homeSeeds.length} seeds)`,
   "",
   `Average comfort (drinks on time). Bold: the cheapest fleet meeting both targets in that home.`,
   "",
@@ -215,17 +254,15 @@ const md = [
     return `| ${l} | ${formatUsd(h0cost(f))} | ${cells.join(" | ")} |`;
   }),
   "",
-  "## Measured G1 vs the assumed humanoid",
+  "## The G1's measured skills in Botville's homes",
   "",
-  "Same fleets with the archetype humanoid (every skill assumed) or the G1, whose table picking and shelving come from simulated rollouts (`src/data/g1/skills.json`); its other skills are assumed. Help requests: the G1 failed a measured skill three times and asked; unanswered requests are skipped after 5 minutes.",
+  `Each skill is a program run in MuJoCo physics (\`measure/g1/programs\`, ${g1.generatedBy.seedsPerBin} rollouts per situation, palm-down top pinch); Botville looks up the situation its homes present. Skills not listed use the assumed success rate and 4× a person's time.`,
   "",
-  "| Fleet | Cost | Avg comfort | Drinks on time | Help requests per day | Jobs no robot can do |",
-  "| --- | --- | --- | --- | --- | --- |",
-  ...G1_PAIRS.flat().map((f) => {
-    const s = ranked.find((x) => x.label === fleetLabel(f));
-    if (!s) return `| ${fleetLabel(f)} | – | – | – | – | – |`;
-    return `| ${s.label} | ${formatUsd(s.cost)} | ${pm(s.avgComfort)} | ${pct(s.servedPct.mean)} | ${s.helpRequests.mean.toFixed(1)} | ${s.uncovered.map((u) => TASK_TITLES[u] ?? u).join(", ") || "none"} |`;
-  }),
+  "| Skill | Situation in Botville | Rollouts ok | Motion time (median) | Main failure |",
+  "| --- | --- | --- | --- | --- |",
+  ...measuredRows(),
+  "",
+  `G1 spec from the rollouts: highest shelf ${g1.spec.maxShelfH ?? "–"} m, payload ${g1.spec.payloadKg ?? "–"} kg (trash bag lifted clear of a ${g1.spec.payloadBinH ?? "–"} m bin in at least half the rollouts).`,
   "",
   `## Urgent requests may interrupt other jobs: on vs off (${seeds.length} seeds)`,
   "",
@@ -343,10 +380,10 @@ function speedChart(): string {
   const T = 56;
   const B = 56;
   const show = [
-    ["humanoid", "sweeper"],
-    ["rover", "humanoid", "sweeper"],
-    ["humanoid", "humanoid", "sweeper"],
-    ["rover", "rover", "humanoid", "sweeper"],
+    ["rover", "sweeper"],
+    ["rover", "g1", "sweeper"],
+    ["rover", "rover", "sweeper"],
+    ["rover", "rover", "g1", "sweeper"],
   ].map(fleetLabel);
   const sl = sweep.map((w) => w.slower);
   const xmin = Math.min(...sl);
@@ -396,7 +433,7 @@ function speedChart(): string {
 <title>Botville v${pkg.version}: comfort vs robot speed</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="20" y="26" font-size="16" font-weight="700" fill="${INK}">How fast must robots be? Average comfort by robot slowness</text>
-<text x="20" y="44" font-size="12" fill="${MUTED}">time a robot needs for a chore, relative to a person (default ${humanoidFactor}×) · ${sweepSeeds.length} seeds per point</text>
+<text x="20" y="44" font-size="12" fill="${MUTED}">time a robot needs for a chore, relative to a person (default ${g1Factor}×) · ${sweepSeeds.length} seeds per point</text>
 ${parts.join("\n")}
 <text x="${(L + W - R) / 2}" y="${H - 18}" text-anchor="middle" font-size="12" fill="${MUTED}">robot work time vs a person · v${pkg.version} (${commit}) · specs are assumptions</text>
 </svg>

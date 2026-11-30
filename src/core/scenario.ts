@@ -1,8 +1,8 @@
-import { CATALOG } from "./catalog";
+import { CATALOG, FRIENDLY } from "./catalog";
 import type { Layout, Rot, WallEdge, WorldObject } from "./types";
 
 /** Default fleet for the starter home. */
-export const DEFAULT_FLEET = ["rover", "humanoid", "sweeper"];
+export const DEFAULT_FLEET = ["rover", "g1", "sweeper"];
 
 function walls(o: "h" | "v", fixed: number, from: number, to: number, gaps: number[]): WallEdge[] {
   const out: WallEdge[] = [];
@@ -187,10 +187,23 @@ export const PRESETS: { id: string; make: () => Layout }[] = [
   { id: "family", make: familyHouse },
 ];
 
-/** Copy of a layout with every object's state reset to its catalog default. */
+/** Copy of a layout with every object's state reset to its catalog default; how a piece is
+ * set up (robot-friendly) is part of the design and kept. */
 export function freshLayout(l: Layout): Layout {
   const out = structuredClone(l);
-  for (const o of out.objects) o.state = structuredClone(CATALOG[o.type]?.initial ?? {});
+  for (const o of out.objects) {
+    const friendly = o.state.friendly === true;
+    o.state = structuredClone(CATALOG[o.type]?.initial ?? {});
+    if (friendly) o.state.friendly = true;
+  }
+  return out;
+}
+
+/** Copy of a layout with every piece that has a robot-friendly variant switched to it. */
+export function robotFriendly(l: Layout): Layout {
+  const out = structuredClone(l);
+  out.name = `${l.name}, robot-friendly`;
+  for (const o of out.objects) if (FRIENDLY[o.type]) o.state.friendly = true;
   return out;
 }
 

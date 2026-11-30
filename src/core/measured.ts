@@ -1,5 +1,5 @@
 import g1 from "../data/g1/skills.json";
-import { CATALOG, REACH_HEIGHT } from "./catalog";
+import { binOf, CATALOG, RACK_H, reachHeight, SERVE_H } from "./catalog";
 import { footprintSize } from "./grid";
 import type { Rng } from "./rng";
 import type { RobotState, Simulation } from "./sim";
@@ -7,16 +7,28 @@ import { CELL_M, slotCounts, slotPosition } from "./slots";
 import type { Cell, RobotSpec, WorldObject } from "./types";
 
 /** Measured skills: outcomes and durations from simulated rollouts of a real robot model
- * (measure/g1), looked up by the situation in the home instead of one assumed success rate. */
+ * (measure/g1), looked up by the situation in the home instead of one assumed success rate.
+ * Each measured skill is a short program (code as policy) run in MuJoCo physics; its source
+ * ships with the data and is shown in the robot's info popup. */
 
 export type Outcome = "ok" | "miss" | "collision" | "unreachable";
 export const OUTCOMES: Outcome[] = ["ok", "miss", "collision", "unreachable"];
 
-export interface Bin {
-  forwardM: number;
-  lateralM: number;
-  surfaceH?: number;
-  shelfH?: number;
+/** The situation keys a bin can be measured over, with how far a home's situation may be from a
+ * measured grid point and still use it. */
+export const SITUATION_TOL = {
+  forwardM: 0.06,
+  lateralM: 0.09,
+  surfaceH: 0.11,
+  shelfH: 0.11,
+  rackH: 0.11,
+  binH: 0.11,
+  massKg: 0.5,
+} as const;
+export type SituationKey = keyof typeof SITUATION_TOL;
+export type SkillContext = Partial<Record<SituationKey, number>>;
+
+export interface Bin extends SkillContext {
   n: number;
   ok: number;
   miss: number;
@@ -25,14 +37,19 @@ export interface Bin {
   /** motion time of the rollouts; null when every rollout was out of reach */
   seconds: { p50: number; p90: number } | null;
   clips: Partial<Record<Outcome, string>>;
-  /** shelves: how far from the cabinet the robot stood */
+  /** how far from the furniture the robot stood */
   standoffM?: number;
+  /** trash bag: median hand sag under the load (m) */
+  sagM?: number;
   /** "robot part/furniture part" -> how many rollouts collided that way */
   collisionWith?: Record<string, number>;
 }
 
 export interface MeasuredSkill {
   item: string;
+  /** the program's file name and source (measure/g1/programs) */
+  program?: string;
+  source?: string;
   bins: Bin[];
 }
 
@@ -40,18 +57,18 @@ export interface MeasuredModel {
   version: number;
   robot: string;
   generatedBy: { script: string; date: string; method: string; seedsPerBin: number };
-  spec: { heightM: number; standoffM: number; maxShelfH: number };
+  spec: {
+    heightM: number;
+    standoffM: number;
+    maxShelfH: number;
+    /** heaviest trash bag lifted clear in at least half the rollouts (kg) */
+    payloadKg?: number;
+    grip?: string;
+  };
   skills: Record<string, MeasuredSkill>;
 }
 
 export const MODELS: Record<string, MeasuredModel> = { g1: g1 as unknown as MeasuredModel };
-
-export interface SkillContext {
-  forwardM: number;
-  lateralM: number;
-  surfaceH?: number;
-  shelfH?: number;
-}
 
 export function modelFor(spec: RobotSpec): MeasuredModel | undefined {
   return spec.measured ? MODELS[spec.measured] : undefined;
@@ -61,23 +78,29 @@ export function measuredSkill(spec: RobotSpec, skillId: string): MeasuredSkill |
   return modelFor(spec)?.skills[skillId];
 }
 
-/** The measured bin for a situation: the nearest grid point, or null outside the measured
- * range (treated as out of reach). */
+/** The measured bin for a situation: the nearest grid point over the keys the situation names,
+ * or null outside the measured range (treated as out of reach). */
 export function findBin(ms: MeasuredSkill, ctx: SkillContext): Bin | null {
   let best: Bin | null = null;
   let bestD = Number.POSITIVE_INFINITY;
+  const keys = (Object.keys(ctx) as SituationKey[]).filter((k) => ctx[k] !== undefined);
   for (const b of ms.bins) {
-    const dh =
-      ctx.shelfH !== undefined
-        ? (b.shelfH ?? 0) - ctx.shelfH
-        : ctx.surfaceH !== undefined && b.surfaceH !== undefined
-          ? b.surfaceH - ctx.surfaceH
-          : 0;
-    const df = b.forwardM - ctx.forwardM;
-    const dl = b.lateralM - ctx.lateralM;
-    if (Math.abs(df) > 0.06 || Math.abs(dl) > 0.09 || Math.abs(dh) > 0.11) continue;
-    const d = df * df + dl * dl + dh * dh;
-    if (d < bestD) {
+    let d = 0;
+    let fits = true;
+    for (const k of keys) {
+      const bv = b[k];
+      if (bv === undefined) {
+        fits = false;
+        break;
+      }
+      const dk = (bv - (ctx[k] ?? 0)) / SITUATION_TOL[k];
+      if (Math.abs(dk) > 1) {
+        fits = false;
+        break;
+      }
+      d += dk * dk;
+    }
+    if (fits && d < bestD) {
       best = b;
       bestD = d;
     }
@@ -157,7 +180,37 @@ export function pickCells(sim: Simulation, r: RobotState, o: WorldObject): Cell[
 /** Furthest forward reach with any success, for explanations. */
 export function maxReachM(model: MeasuredModel): number {
   const bins = model.skills.pickDishes?.bins ?? [];
-  return Math.max(0, ...bins.filter((b) => b.ok > 0).map((b) => b.forwardM));
+  return Math.max(0, ...bins.filter((b) => b.ok > 0).map((b) => b.forwardM ?? 0));
+}
+
+/** Botville skills that run the same measured program as another one. */
+const MEASURED_AS: Record<string, string> = { returnCleanDishes: "loadDishes" };
+
+/** The measured program behind a Botville skill, if this robot has one. */
+export function measuredId(model: MeasuredModel, skillId: string): string | null {
+  const id = MEASURED_AS[skillId] ?? skillId;
+  return model.skills[id] ? id : null;
+}
+
+/** The situation a measured skill finds at a piece of furniture (or a type, as furnished). */
+export function situationFor(id: string, objectType: string, o?: WorldObject): SkillContext {
+  switch (id) {
+    case "takeDrink":
+      return { shelfH: reachHeight("fridge", o) }; // the drinks shelf
+    case "putAwayDishes":
+      return { shelfH: reachHeight(objectType, o) ?? CATALOG[objectType]?.h ?? 1 };
+    case "serveDrink":
+      return { surfaceH: SERVE_H };
+    case "loadDishes":
+    case "unloadDishes":
+      return { rackH: RACK_H };
+    case "takeTrash": {
+      const b = binOf(o);
+      return { binH: b.binH, massKg: b.trashKg };
+    }
+    default:
+      return {};
+  }
 }
 
 /** The situation for a measured skill on this object, as seen from the robot's current cell. */
@@ -166,44 +219,121 @@ export function contextFor(
   skillId: string,
   o: WorldObject,
   cell: Cell,
-): { ctx: SkillContext; slot?: number; bin: Bin | null } | null {
-  const ms = model.skills[skillId];
-  if (!ms) return null;
-  if (skillId === "pickDishes") {
+): { id: string; ctx: SkillContext; slot?: number; bin: Bin | null } | null {
+  const id = measuredId(model, skillId);
+  if (!id) return null;
+  const ms = model.skills[id] as MeasuredSkill;
+  if (id === "pickDishes") {
     const best = reachableSlots(model, o, cell)[0];
-    if (!best) return { ctx: { forwardM: 99, lateralM: 0 }, bin: null };
+    if (!best) return { id, ctx: { forwardM: 99, lateralM: 0 }, bin: null };
     return {
+      id,
       ctx: slotContext(o, cell, best.k, model.spec.standoffM),
       slot: best.k,
       bin: best.bin,
     };
   }
-  const shelfH = REACH_HEIGHT[o.type] ?? CATALOG[o.type]?.h ?? 1;
-  const ctx = { forwardM: 0.3, lateralM: 0, shelfH };
-  return { ctx, bin: findBin(ms, ctx) };
+  const ctx = situationFor(id, o.type, o);
+  return { id, ctx, bin: findBin(ms, ctx) };
 }
+
+/** Where the robot stood in the rollouts of this bin (pelvis to the furniture's near edge). */
+export function binStandoff(model: MeasuredModel, id: string, b: Bin | null): number {
+  return b?.standoffM ?? STANDOFF[id] ?? model.spec.standoffM;
+}
+
+/** Stand-offs of the skills whose bins do not name one (measure/g1/measure.py). */
+const STANDOFF: Record<string, number> = {
+  pickDishes: 0.15,
+  serveDrink: 0.15,
+  loadDishes: 0.2,
+  unloadDishes: 0.2,
+  takeTrash: 0.15,
+};
+
+/** Why a measured skill cannot work at this piece of furniture (or this type, as furnished). */
+export function measuredBlocker(
+  spec: RobotSpec,
+  skillId: string,
+  objectType: string,
+  o?: WorldObject,
+): string | null {
+  const model = modelFor(spec);
+  const id = model && measuredId(model, skillId);
+  if (!model || !id || id === "pickDishes") return null;
+  const ctx = situationFor(id, objectType, o);
+  const b = findBin(model.skills[id] as MeasuredSkill, ctx);
+  if (b && b.ok > 0) return null;
+  return `${situationWords(id, ctx)}: ${b ? outcomeReason(id, dominantFailure(b), b) : "outside what was measured"} (measured${b ? ` ${b.ok}/${b.n}` : ""})`;
+}
+
+function dominantFailure(b: Bin): Outcome {
+  const fails: Outcome[] = ["unreachable", "collision", "miss"];
+  return fails.reduce((a, o) => (b[o] > b[a] ? o : a), "unreachable");
+}
+
+/** The situation in words, e.g. "drinks shelf at 1.2 m". */
+export function situationWords(id: string, ctx: SkillContext): string {
+  switch (id) {
+    case "takeDrink":
+      return `Drinks shelf at ${ctx.shelfH} m`;
+    case "putAwayDishes":
+      return `Shelf at ${ctx.shelfH} m`;
+    case "serveDrink":
+      return `Setting a drink down at ${ctx.surfaceH} m`;
+    case "loadDishes":
+    case "unloadDishes":
+      return `Dishwasher rack at ${ctx.rackH} m`;
+    case "takeTrash":
+      return `A ${ctx.massKg} kg bag in a ${ctx.binH} m bin`;
+    default:
+      return "Here";
+  }
+}
+
+const WHERE: Record<string, string> = {
+  pickDishes: "table",
+  putAwayDishes: "shelf",
+  takeDrink: "fridge",
+  serveDrink: "table",
+  loadDishes: "rack",
+  unloadDishes: "rack",
+  takeTrash: "bin",
+};
 
 /** What usually collides in this situation, in words. */
 function collisionWords(b: Bin | undefined, where: string): string {
   const top = Object.entries(b?.collisionWith ?? {}).sort((x, y) => y[1] - x[1])[0]?.[0] ?? "";
-  if (top.startsWith("bowl")) return `the bowl hit the ${where} edge`;
+  const held = top.split("/")[0] ?? "";
+  if (["bowl", "can", "bag"].includes(held)) return `the ${held} hit the ${where}`;
   if (top.includes("wrist")) return `the wrist pressed into the ${where}`;
   if (top.includes("torso")) return `the body bumped the ${where}`;
+  if (top.includes("shoulder") || top.includes("elbow")) return `the arm hit the ${where}`;
   return `the fingers hit the ${where}`;
 }
 
+const MISS: Record<string, string> = {
+  pickDishes: "missed the bowl rim",
+  putAwayDishes: "the bowl did not land on the shelf",
+  takeDrink: "missed the can",
+  serveDrink: "the can did not stand on the table",
+  loadDishes: "the bowl did not land in the rack",
+  unloadDishes: "missed the bowl rim",
+  takeTrash: "the bag was too heavy to lift clear",
+};
+
 /** Plain-language reason for a failed measured attempt. */
 export function outcomeReason(skillId: string, o: Outcome, b?: Bin): string {
-  const where = skillId === "putAwayDishes" ? "shelf" : "table";
+  const id = MEASURED_AS[skillId] ?? skillId;
   switch (o) {
     case "miss":
-      return skillId === "putAwayDishes"
-        ? "the bowl did not land on the shelf"
-        : "missed the bowl rim";
+      return MISS[id] ?? "it did not work";
     case "collision":
-      return collisionWords(b, where);
+      return collisionWords(b, WHERE[id] ?? "furniture");
     case "unreachable":
-      return "could not reach it";
+      return id === "takeTrash"
+        ? "can't lift the bag high enough"
+        : "out of reach for the palm-down pinch";
     default:
       return "done";
   }
