@@ -55,8 +55,11 @@ def scene_for(clip: dict) -> mujoco.MjModel:
                 contype=0, conaffinity=0)
     wb.add_geom(name="wall_side", type=G.mjGEOM_BOX, pos=[0.4, 1.8, 1.2], size=[3.0, 0.05, 1.2], rgba=L.COL["wall"],
                 contype=0, conaffinity=0)
+    spec.add_texture(name="sky", type=mujoco.mjtTexture.mjTEXTURE_SKYBOX, builtin=mujoco.mjtBuiltin.mjBUILTIN_FLAT,
+                     rgb1=L.COL["wall"][:3], rgb2=L.COL["wall"][:3], width=64, height=64)
+    spec.visual.rgba.haze = L.COL["wall"]
     m = spec.compile()
-    if clip["skill"] == "takeDrink":  # see into the fridge: its right wall is drawn see-through
+    if clip["skill"] in ("takeDrink", "putAwayDishes"):  # see inside: the right wall is drawn see-through
         for n in sit.furniture:
             if n.endswith("side_r"):
                 m.geom_rgba[m.geom(n).id][3] = 0.25

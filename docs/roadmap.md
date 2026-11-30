@@ -10,20 +10,21 @@ Each version is a complete release (see [releases](releases.md)): one headline c
 
 ## Overview
 
-| Version  | Theme                      | Headline claim (target)                                                                                 | New deps / decisions                   | Size |
-| -------- | -------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------- | ---- |
-| **v0.2** | Realistic fleet ops        | "Battery runtime and realistic robot speed change which fleet you should buy"                           | none                                   | M    |
-| **v0.3** | G1 in Botville             | "A Unitree G1, measured in physics, doing the chores in your home: and failing for reasons you can see" | ANTS G1 cell (offline), asset licences | L    |
-| **v0.4** | Your home, shareable       | "Draw your floor plan, share a link, get a fleet recommendation"                                        | none                                   | M    |
-| **v0.5** | A living home              | "Robots that work around people: avoid, yield, respect quiet hours"                                     | none                                   | M    |
-| **v0.6** | Open robot & skill library | "Add your own robot from a spec sheet; every number shows its source"                                   | none                                   | M    |
-| **v0.7** | Language supervision       | "Tell the house what you want; the plan is checked before robots move"                                  | LLM API + key handling (ask)           | M    |
-| **v0.8** | Scan your room             | "From a phone scan to a robot-ready home"                                                               | twinkit / scan format (ask)            | L    |
-| **v0.9** | Skills from one demo       | "Teach a new household skill from one video" (ANTS)                                                     | ANTS pipeline (ask)                    | L    |
-| **v1.0** | Accounts & community       | "Share homes, compete on fleet challenges"                                                              | backend hosting, auth, privacy (ask)   | L    |
-| **v1.x** | Factory district           | "Same engine, factory floor: throughput instead of comfort"                                             | none                                   | L    |
+| Version   | Theme                            | Headline claim (target)                                                                                                     | New deps / decisions                   | Size |
+| --------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ---- |
+| **v0.2**  | Realistic fleet ops              | "Battery runtime and realistic robot speed change which fleet you should buy"                                               | none                                   | M    |
+| **v0.3**  | G1 in Botville                   | "A Unitree G1, measured in physics, doing the chores in your home: and failing for reasons you can see"                     | ANTS G1 cell (offline), asset licences | L    |
+| **v0.4**  | Your home, shareable             | "Draw your floor plan, share a link, get a fleet recommendation"                                                            | none                                   | M    |
+| **v0.5**  | Measured G1, robot-friendly home | "The assumed humanoid is gone: seven G1 skills are programs measured in physics, and your furniture decides what it can do" | none (measure/g1, uv)                  | L    |
+| **v0.6**  | A living home                    | "Robots that work around people: avoid, yield, respect quiet hours"                                                         | none                                   | M    |
+| **v0.7**  | Open robot & skill library       | "Add your own robot from a spec sheet; every number shows its source"                                                       | none                                   | M    |
+| **v0.8**  | Language supervision             | "Tell the house what you want; the plan is checked before robots move"                                                      | LLM API + key handling (ask)           | M    |
+| **v0.9**  | Scan your room                   | "From a phone scan to a robot-ready home"                                                                                   | twinkit / scan format (ask)            | L    |
+| **v0.10** | Skills from one demo             | "Teach a new household skill from one video" (ANTS)                                                                         | ANTS pipeline (ask)                    | L    |
+| **v1.0**  | Accounts & community             | "Share homes, compete on fleet challenges"                                                                                  | backend hosting, auth, privacy (ask)   | L    |
+| **v1.x**  | Factory district                 | "Same engine, factory floor: throughput instead of comfort"                                                                 | none                                   | L    |
 
-Order logic: v0.2 first, because measured failures only matter once robots are busy. v0.3 makes the robots real, the second half of the core claim. v0.4 to v0.6 are pure TypeScript and widen who can use it. v0.7 onwards each needs a decision (API key, data or hosting).
+Order logic: v0.2 first, because measured failures only matter once robots are busy. v0.3 makes the robots real, the second half of the core claim. v0.4 to v0.7 are pure TypeScript (plus offline measurement for v0.5) and widen who can use it. v0.8 onwards each needs a decision (API key, data or hosting).
 
 ## v0.2: Realistic fleet ops
 
@@ -114,7 +115,18 @@ A G1 at Botville's dining table in MuJoCo, with a whole-body reach check:
 
 **Outcome (2026-11-29, [benchmark](results/benchmark-v0.4.0.md)):** wall editing, three preset homes and share links work end to end, checked on desktop and at phone width (a shared link reproduces the home exactly; the same seed gives the same day). Humanoid + Sweeper is the cheapest fleet meeting the targets in all three homes. Not done: room painting, resizing the lot, touch-specific controls, and a much smaller first load (three.js dominates; the panels now load on demand).
 
-## v0.5: A living home
+## v0.5: Measured G1, robot-friendly home
+
+**Goal:** no assumed humanoid abilities left. Requested 2026-11-30: collect household skills as code-as-policy programs for the G1 with the palm-down gripper pose of the ANTS deployment, and replace the simplified humanoid.
+
+- **Skills as programs** (`measure/g1/programs`): pick and shelve a bowl, take a can from the fridge and serve it, load and unload the dishwasher rack, lift a trash bag, on a small robot API modelled on the ANTS recovery API, with a wrist-camera second look before grasping.
+- **Physics fixes:** motor torque limits enforced and the carried load not compensated (so payload is measured); the kinematic base no longer absorbs arm torques.
+- **G1 replaces the humanoid** everywhere (fleets, saves and share links); reach and payload come from the rollouts.
+- **Robot-friendly furniture:** cabinet, fridge, wardrobe and bin each have a variant a short robot can serve; reach, payload and coverage now depend on the actual piece. ([idea](../ideas/2026-11-30-robot-friendly-furniture.md))
+
+**Outcome (2026-11-30, [benchmark](results/benchmark-v0.5.0.md)):** measured reach 1.1 m and payload 3 kg. As furnished, no fleet meets the targets (best 77.9); putting dishes away, drinks, trash and laundry have no robot. Robot-friendly, G1 + Sweeper reaches 92.0 comfort but 71% of drinks on time (the 1.05 m fridge shelf works 7 times in 20, so it asks for help 3.2 times a day); the cheapest fleet meeting both targets is Rover + Sweeper ($26k), with the rover still assumed. Folding laundry stays uncovered (two arms and 3.5 kg). Not done: the hinged fridge door, the left hand, cloth, a measured rover.
+
+## v0.6: A living home
 
 **Goal:** human-aware robots, and a scene that feels alive.
 
@@ -125,7 +137,7 @@ A G1 at Botville's dining table in MuJoCo, with a whole-body reach check:
 
 **Benchmark / figure:** a side-by-side GIF of robots yielding in a hallway; fleet ranking with 1 vs. 3 residents.
 
-## v0.6: Open robot & skill library
+## v0.7: Open robot & skill library
 
 **Goal:** turn the hand-written catalog into data, so others can add robots, skills and furniture.
 
@@ -133,20 +145,20 @@ A G1 at Botville's dining table in MuJoCo, with a whole-body reach check:
 - **Skill registry as data** on top of v0.3's `SkillModel`; more measured skills and a second measured robot (e.g. a one-arm mobile manipulator).
 - **Source badges** on every number in the UI: assumed, from a spec sheet, measured.
 
-**Done when:** v0.5's behavior is reproduced exactly by the data-driven registry (same benchmark numbers), plus one user-made robot works end to end.
+**Done when:** v0.6's behavior is reproduced exactly by the data-driven registry (same benchmark numbers), plus one user-made robot works end to end.
 
-## v0.7: Language supervision
+## v0.8: Language supervision
 
 - "Make the house ready for guests at 18:00" → an LLM proposes a job plan over the existing job types; the simulator checks every step against preconditions and robot limits before you approve. ([idea](../ideas/2026-11-28-natural-language-commands.md))
 - **Decisions needed:** which model and who pays (bring-your-own-key in the browser vs. a small proxy server).
 
-## v0.8: Scan your room
+## v0.9: Scan your room
 
 - Import a room scan into walls, rooms and catalog objects; keep scanned meshes for rendering. ([idea](../ideas/2026-11-28-real2sim-import.md))
 - Furniture models from the web (e.g. retailer CAD) only where the license allows it.
 - **Decisions needed:** scan format (phone room-scan export vs. twinkit output), and how much articulation (doors, drawers) to support.
 
-## v0.9: Skills from one demonstration
+## v0.10: Skills from one demonstration
 
 - Record a task, convert it with ANTS into a skill, harden it in simulation on the v0.3 stations, and register it as a new affordance on a furniture type. ([idea](../ideas/2026-11-28-demo-to-skill.md))
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0] - 2026-11-30
+
+The assumed humanoid is gone: the measured Unitree G1 takes its place, its household skills are programs run in physics, and furniture can be made robot-friendly.
+
+- **Seven G1 skills as programs** (code as policy, `measure/g1/programs`): pick and shelve a bowl, take a can from the fridge, set it down by the sofa, load and unload the dishwasher rack, lift the trash bag. They use the ANTS palm-down top pinch and look again with the wrist camera before grasping; each runs 20 times per situation in MuJoCo physics, with the motors' torque limits and the carried load not compensated.
+- **Measured spec:** reach 1.1 m, payload 3 kg (was 1.3 m measured and 3 kg assumed). Picking bowls: 20/20 up to 0.55 m in front.
+- **No assumed humanoid:** the archetype humanoid is removed; fleets, saves and share links with it load the G1.
+- **Robot-friendly furniture:** cabinet, fridge, wardrobe and trash bin each have a variant (lower shelves, drinks on the middle shelf, a small bin with lighter bags), switched in the piece's info popup and shown with a green outline. Whether a robot can do a job now depends on the actual furniture.
+- **Robot info:** every measured skill with its result in your home and the program it runs.
+- **Replays:** the recorded rollouts show the bowl, can or trash bag being handled, with its rotation.
+- **Fix:** the kinematic base no longer absorbs arm torques in the measurement (a steady 1 to 2 cm hand offset before).
+- **Benchmark:** the G1 instead of the humanoid in every fleet, a robot-friendly apartment section, the three homes robot-friendly, and a table of the measured skills.
+
 ## [0.4.0] - 2026-11-29
 
 Your home, shareable: draw walls, start from a preset home, and share a home as a link.

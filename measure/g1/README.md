@@ -1,14 +1,14 @@
-# Measuring Botville skills on the Unitree G1
+# Measuring Botville skills on the Unitree G1 in MuJoCo
 
-This folder produces everything Botville v0.3 needs for the measured G1:
+Seven household skills of the G1 are **programs** (code as policy): short plain-Python files in [`programs/`](programs/) that call a small robot API. `measure.py` runs every program over a grid of situations in MuJoCo physics and writes what Botville needs:
 
-| Output                                                     | Made by         | What                                                                                    |
-| ---------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------- |
-| `src/data/g1/skills.json`                                  | `measure.py`    | outcome counts and durations per situation ("bin") for `pickDishes` and `putAwayDishes` |
-| `public/g1/clips/*.json`                                   | `measure.py`    | one recorded rollout per bin and outcome: joint angles, pelvis pose, bowl track         |
-| `public/g1/g1.gltf.json`, `joints.json`, `clips/walk.json` | `export_glb.py` | the robot model for three.js, the joint order and standing pose, a walking cycle        |
-| `public/g1/LICENSE-unitree.txt`, `NOTICE.md`               | `export_glb.py` | the model's BSD-3 licence and source                                                    |
-| `docs/images/g1-*.png`, `g1-measured.mp4`                  | `render.py`     | MuJoCo renders of measured clips                                                        |
+| Output                                                                              | Made by         | What                                                                                                                   |
+| ----------------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `src/data/g1/skills.json`                                                           | `measure.py`    | outcome counts and motion times per skill and situation ("bin"), each program's source, the measured reach and payload |
+| `public/g1/clips/*.json`                                                            | `measure.py`    | one recorded rollout per bin and outcome: joint angles, pelvis pose, the item's pose                                   |
+| `public/g1/g1.gltf.json`, `joints.json`, `clips/walk.json`                          | `export_glb.py` | the robot model for three.js, the joint order and standing pose, a walking cycle                                       |
+| `public/g1/LICENSE-unitree.txt`, `NOTICE.md`                                        | `export_glb.py` | the model's BSD-3 licence and source                                                                                   |
+| `docs/images/g1-*-ok.png`, `g1-*-limit.png`, `g1-skills.mp4`, `g1-skills-sheet.png` | `render.py`     | MuJoCo renders of measured clips, captioned                                                                            |
 
 ## Run
 
@@ -16,41 +16,55 @@ The robot model comes from the ANTS checkout next to this repo (read-only): `../
 
 ```bash
 cd measure/g1
-uv sync                                    # Python 3.10, MuJoCo 3.3.0, mink 0.0.13 (pinned in uv.lock)
-uv run python measure.py                   # 20 seeds per bin; about 3 minutes on 16 cores
-MUJOCO_GL=egl uv run python export_glb.py  # about 1 minute; --with-logo keeps the torso wordmark
-MUJOCO_GL=egl uv run python render.py      # needs the clips from measure.py
+uv sync                                     # Python 3.10, MuJoCo 3.3.0, mink 0.0.13 (pinned in uv.lock)
+uv run python measure.py                    # 20 seeds per bin, all skills; about 20 min on 24 cores
+uv run python measure.py --seeds 4 --dry --skills takeDrink   # quick check, writes nothing
+MUJOCO_GL=egl uv run python export_glb.py   # about 1 minute; --with-logo keeps the torso wordmark
+MUJOCO_GL=egl uv run python render.py       # needs the clips from measure.py
 cd ../.. && npx biome format --write src/data/g1/skills.json public/g1/joints.json
 ```
 
-The clips in `public/g1/clips/` are generated data (minified JSON), excluded from Biome.
+Behind a proxy that `uv` cannot resolve: `HTTPS_PROXY= https_proxy= uv sync`.
 
-`uv run python measure.py --seeds 4 --skills pickDishes` is a quick check. Behind a proxy that `uv` cannot resolve: `HTTPS_PROXY= https_proxy= uv sync`.
+## The programs and the robot API
+
+A program is plain Python with the API in scope and nothing else (no imports; a static check refuses imports, private attributes and `eval`-like builtins). Example, [`programs/take_can_from_fridge.py`](programs/take_can_from_fridge.py):
+
+```python
+can = look()
+pad, R = top_grip(can)
+move([task["front_x"], pad[1], pad[2] + 0.035], R, via=3)  # palm down at the fridge face, just above the can
+move(offset(pad, dz=0.035), via=2)                    # in over the can
+can = look(wrist=True)                                # closer look with the wrist camera
+pad, R = top_grip(can)
+move(offset(pad, dz=0.035))                           # correct the aim
+move(pad, slow=True)                                  # down around its top
+hold(0.3)                                             # let the arm settle
+close_hand()
+...
+```
+
+The API ([`policy.py`](policy.py)) follows the ANTS G1 recovery API (`ANTS/tools/g1/recovery_api.py`):
+
+- `look(wrist=False)`: the item's base centre as the head camera believes it (true pose + 1.5 cm noise in x and y, 0.5 cm in z); with `wrist=True` and the hand within 20 cm of the grasp point, the wrist camera (0.5 cm, an assumption).
+- `move(xyz, R=None, via=1, slow=False)`: move the pad point (midway between thumb and finger pads) to `xyz`; `via` splits the straight line into IK keyframes. `carry_to(xyz)` moves a held item's base centre instead.
+- `top_pinch()`, `rim_grip(bowl)`, `top_grip(item)`: the **palm-down top pinch** of the ANTS deployment (pack station and recovery API default): palm down, closing axis level. On a bowl it pinches across the wall at the rim point facing the right shoulder, the closing axis tilted 20° to be normal to the flared wall (ANTS grip D); on a can it closes 2 cm below the top; on a trash bag around its tie.
+- `close_hand()`, `open_hand()`, `hold(s)`, `holding()`, `pad()`, `offset(p, dx, dy, dz)`, and `task`: what the skill knows about the furniture.
+
+Each call runs at once: whole-body IK (mink) for the believed target, then the motion plays in physics, so the program sees the real result of each step. A target the arm cannot reach raises `Unreachable`; the robot gives up and returns to its standing pose. Collisions and give-ups record the program line they happened on.
 
 ## What "measured" means here
 
-A rollout is a **physics simulation in MuJoCo**, set up like the ANTS G1 cell:
+1. **Plan.** Whole-body IK: the feet stay fixed, the centre of mass stays over the feet, the torso may lean and the knees bend when the arm alone cannot reach, the working arm, hand and torso keep clear of the furniture (2 cm, the hand 4 mm). If IK misses, it tries once more with three times the iterations.
+2. **Play.** Keyframes are interpolated in joint space at up to 1.5 rad/s (0.8 rad/s for `slow` moves). Base and legs are kinematic (no balance, as in ANTS) and fixed for the arm's dynamics (huge armature, so they cannot soak up arm torques); waist, arms and hands are PD-tracked with gravity compensation of the robot's own weight. Torques are capped at the motors' limits (shoulder and elbow 25 Nm, wrist pitch and yaw 5 Nm) and a carried load is **not** compensated: the arm must hold it.
+3. **Grasp.** A weld locks the item to the wrist when the closing pad is within 2.5 cm of its grasp feature (the ANTS grasp assist): the bowl's rim circle, a point 2 cm below the can's top, the bag's tie. Slip is not simulated.
+4. **Judge** (by simulator truth, not by what the program thinks):
+   - `ok`: the item is held and lifted (bowl from a table 5 cm, from the rack over its walls), carried out of the fridge, resting upright where it should be (shelf, table, rack), or the bag clears the bin's rim with the hand sagging at most 5 cm under the load.
+   - `miss`: no grasp, the item did not end where it should, or the load was too heavy to hold.
+   - `collision`: an arm link or the torso pressed more than 4 mm into the furniture, the held item did, or the hand did by more than 1.5 cm.
+   - `unreachable`: IK cannot bring the pad within 1.5 cm of a believed target (3 cm when carrying), holds the hand more than 30° off the commanded pinch, or the centre of mass leaves the feet.
 
-1. **Plan.** Whole-body IK (mink) computes keyframes for where the robot _believes_ the bowl or shelf is: the true position plus Gaussian perception noise (1.5 cm in x and y, 0.5 cm in height for shelves). The feet stay fixed, the centre of mass stays over the feet, the torso leans only when the arm alone cannot reach, and the working arm, hand and torso keep clear of the furniture (2 cm, the hand 4 mm).
-2. **Play.** The keyframes are interpolated in joint space at up to 1.5 rad/s. Base and legs are kinematic (no balance simulation, as in ANTS); waist, arms and hands are PD-tracked with gravity compensation.
-3. **Grasp.** A weld locks the bowl to the wrist when the closed pinch is within 2.5 cm of the bowl rim (the ANTS grasp assist). Slip is not simulated.
-4. **Judge.**
-   - `ok`: the bowl is lifted at least 5 cm (pick), or rests upright on the shelf (put).
-   - `miss`: no grasp, the bowl was not lifted, or it fell or tipped.
-   - `collision`: an arm link or the torso pressed more than 4 mm into the furniture, the held bowl did, or the hand did by more than 1.5 cm. Fingertips may brush the table while grasping.
-   - `unreachable`: IK cannot bring the pinch within 1.5 cm of a believed keyframe target (3 cm when placing), or the centre of mass leaves the feet.
-
-`seconds` is the simulated duration of the motion (reach, grasp, lift or place, retreat), **not** including perception, planning or walking.
-
-### The situations
-
-- **`pickDishes`:** a bowl (rim radius 8 cm, 5.5 cm high, about the LIBERO bowl used in ANTS) on Botville's dining table (0.75 m). The pelvis stands 0.15 m from the table edge.
-  - Bins: forward distance pelvis to bowl centre {0.25, 0.35, 0.45, 0.55, 0.65, 0.75} m × sideways offset {0, 0.15, 0.30} m towards the working (right) hand.
-  - Grip: a top-down rim pinch on the rim nearest the robot (ANTS grip).
-- **`putAwayDishes`:** the robot holds the bowl and puts it 12 cm deep onto a shelf of Botville's tall cabinet (0.6 m wide, shelves 35 cm apart).
-  - Bins: shelf height {0.9, 1.1, 1.3, 1.5, 1.6, 1.8} m.
-  - Stand-off: each height tries standing 0.20 m and 0.28 m from the cabinet and keeps the better one (`standoffM` in the bin), as a person would step closer or back.
-  - Grip: the hand level, fingers forward, pinching the bowl's right rim.
+`seconds` is the simulated motion time (look, reach, grasp, lift or place, retreat), **not** including perception, planning or walking. Reach (`maxShelfH`) is the highest shelf with any success; payload (`payloadKg`) the heaviest bag lifted clear of the 0.45 m bin in at least half the rollouts.
 
 ## Coordinate frames
 
@@ -65,39 +79,91 @@ A rollout is a **physics simulation in MuJoCo**, set up like the ANTS G1 cell:
 ## Simplifications (say them wherever the numbers are shown)
 
 - Legs and base are kinematic: no balance or falling. The feet do not move during a skill.
-- Grasping uses the weld assist: no slip, no finger forces.
-- Only the right hand works. The idle left arm hangs at the side and is not collision-checked against furniture. The held bowl does not collide with the robot's own body.
-- The joint-space motion is a planned trajectory, not a learned or teleoperated policy. A real controller may be faster, slower or more careful.
+- Grasping uses the weld assist: no slip, no finger forces; the hand passes through the item it grasps.
+- Items are rigid: the trash bag is a box with a tie, so it does not swing or deform.
+- Only the right hand works. The idle left arm hangs at the side and is not collision-checked against furniture. A held item does not collide with the robot's own body.
+- The fridge door is assumed open and out of the way; opening it is not measured.
+- The programs were developed on these scenes (waypoints, approach heights); the numbers measure the programs as written, not the best the G1 could do.
 
-## Results (logged run, 2026-11-29, ANTS `89411d7`, unitree_rl_gym `276801e`)
+## Results (logged run, 2026-11-30, ANTS `89411d7`, unitree_rl_gym `276801e`)
 
-From `src/data/g1/skills.json` (20 rollouts per bin).
+From `src/data/g1/skills.json` (20 rollouts per bin). Forward = pelvis to the item, sideways = towards the right hand.
 
-**pickDishes**, bowl on the 0.75 m table, pelvis 0.15 m from the edge (forward = pelvis to bowl centre, sideways = towards the right hand):
+**pickDishes** (`pick_bowl.py`), bowl on the 0.75 m table, pelvis 0.15 m from the edge:
 
-| Forward \ sideways | 0.00 m                        | 0.15 m                               | 0.30 m               |
-| ------------------ | ----------------------------- | ------------------------------------ | -------------------- |
-| 0.25 m             | 0/20 ok, 20 miss              | 6/20 ok, 14 miss                     | 19/20 ok, 1 miss     |
-| 0.35 m             | 16/20 ok, 3 miss, 1 coll.     | 18/20 ok, 2 coll.                    | 12/20 ok, 8 miss     |
-| 0.45 m             | 6/20 ok, 5 miss, 9 coll.      | 3/20 ok, 4 miss, 13 coll.            | 15/20 ok, 5 miss     |
-| 0.55 m             | 3/20 ok, 16 miss, 1 coll.     | 14/20 ok, 6 miss                     | 9/20 ok, 11 miss     |
-| 0.65 m             | 0/20 ok, 20 unreach.          | 0/20 ok, 8 miss, 5 coll., 7 unreach. | 0/20 ok, 20 unreach. |
-| 0.75 m             | 0/20 ok, 4 coll., 16 unreach. | 0/20 ok, 20 unreach.                 | 0/20 ok, 20 unreach. |
+| Forward \ sideways | 0.00 m                                | 0.15 m                        | 0.30 m               |
+| ------------------ | ------------------------------------- | ----------------------------- | -------------------- |
+| 0.25 m             | 20/20 ok                              | 20/20 ok                      | 20/20 ok             |
+| 0.35 m             | 20/20 ok                              | 20/20 ok                      | 20/20 ok             |
+| 0.45 m             | 20/20 ok                              | 20/20 ok                      | 20/20 ok             |
+| 0.55 m             | 19/20 ok, 1 unreach.                  | 20/20 ok                      | 20/20 ok             |
+| 0.65 m             | 8/20 ok, 1 miss, 1 coll., 10 unreach. | 12/20 ok, 1 coll., 7 unreach. | 17/20 ok, 3 unreach. |
+| 0.75 m             | 1/20 ok, 1 miss, 18 unreach.          | 0/20 ok, 20 unreach.          | 0/20 ok, 20 unreach. |
 
-- The G1 reaches bowls up to 0.55 m in front of its pelvis (a bowl 0.40 m in from the table edge); at 0.65 m and beyond it mostly cannot reach. A bowl straight in front at 0.25 m is too close to the body for the pinch.
-- Collisions are the wrist or hand pressing into the table top when the arm is stretched (0.45 m).
-- Picks that succeed take 8.9 to 13.4 s of motion (median per bin).
+**putAwayDishes** (`put_bowl_on_shelf.py`), bowl set 14 cm deep onto a cabinet shelf (35 cm apart); each height keeps the better of two stand-offs:
 
-**putAwayDishes**, bowl placed 12 cm deep on a cabinet shelf:
+| Shelf height | Stand-off | Result               | Seconds (p50) |
+| ------------ | --------- | -------------------- | ------------- |
+| 0.9 m        | 0.28 m    | 20/20 ok             | 7.31          |
+| 1.1 m        | 0.20 m    | 20/20 ok             | 5.58          |
+| 1.3 m        | 0.20 m    | 0/20 ok, 20 unreach. | –             |
+| 1.5 m        | 0.20 m    | 0/20 ok, 20 unreach. | –             |
+| 1.6 m        | 0.20 m    | 0/20 ok, 20 unreach. | –             |
+| 1.8 m        | 0.20 m    | 0/20 ok, 20 unreach. | –             |
 
-| Shelf height | Stand-off | Result                         | Seconds (p50) |
-| ------------ | --------- | ------------------------------ | ------------- |
-| 0.9 m        | 0.20 m    | 19/20 ok, 1 coll. (bowl/shelf) | 7.55          |
-| 1.1 m        | 0.28 m    | 8/20 ok, 12 coll. (bowl/shelf) | 8.3           |
-| 1.3 m        | 0.20 m    | 20/20 ok                       | 6.72          |
-| 1.5 m        | 0.28 m    | 0/20 ok, 20 unreach.           | –             |
-| 1.6 m        | 0.20 m    | 0/20 ok, 20 unreach.           | –             |
-| 1.8 m        | 0.20 m    | 0/20 ok, 20 unreach.           | –             |
+**takeDrink** (`take_can_from_fridge.py`), a 330 ml can from a fridge shelf (shelves 30 cm apart), carried out in front of the fridge:
 
-- Highest shelf with any success: **1.3 m**. Botville's tall cabinet is used at 1.6 m, which the G1 cannot reach with a bowl (0/20).
-- The 1.1 m failures are the held bowl pressing into the shelf edge while sliding it in.
+| Fridge shelf | Stand-off | Result                                | Seconds (p50) |
+| ------------ | --------- | ------------------------------------- | ------------- |
+| 0.45 m       | 0.28 m    | 0/20 ok, 4 miss, 1 coll., 15 unreach. | 14.96         |
+| 0.75 m       | 0.20 m    | 18/20 ok, 2 unreach.                  | 13.09         |
+| 1.05 m       | 0.20 m    | 7/20 ok, 6 miss, 7 coll.              | 13.69         |
+| 1.2 m        | 0.28 m    | 0/20 ok, 20 unreach.                  | –             |
+| 1.35 m       | 0.20 m    | 0/20 ok, 20 unreach.                  | –             |
+| 1.5 m        | 0.20 m    | 0/20 ok, 20 unreach.                  | –             |
+
+**serveDrink** (`serve_can.py`), set a held can down on a side table:
+
+| Surface | Result   | Seconds (p50) |
+| ------- | -------- | ------------- |
+| 0.45 m  | 20/20 ok | 5.45          |
+| 0.6 m   | 20/20 ok | 4.41          |
+| 0.75 m  | 20/20 ok | 3.4           |
+
+**loadDishes** (`load_bowl_into_rack.py`), set a held bowl into a pulled-out dishwasher rack (10 cm walls):
+
+| Rack   | Result   | Seconds (p50) |
+| ------ | -------- | ------------- |
+| 0.25 m | 20/20 ok | 7.68          |
+| 0.4 m  | 20/20 ok | 5.99          |
+| 0.55 m | 20/20 ok | 6.36          |
+
+**unloadDishes** (`unload_bowl_from_rack.py`), pick a bowl out of the rack and lift it over the walls:
+
+| Rack   | Result                       | Seconds (p50) |
+| ------ | ---------------------------- | ------------- |
+| 0.25 m | 18/20 ok, 1 miss, 1 unreach. | 9.05          |
+| 0.4 m  | 20/20 ok                     | 7.12          |
+| 0.55 m | 16/20 ok, 4 miss             | 7.33          |
+
+**takeTrash** (`lift_trash_bag.py`), lift a full bag by its tie until it clears the rim, hold it 1 s (ok only if the hand sags at most 5 cm):
+
+| Bin · bag         | Result                    | Seconds (p50) |
+| ----------------- | ------------------------- | ------------- |
+| 0.45 m bin · 1 kg | 20/20 ok                  | 10.07         |
+| 0.45 m bin · 2 kg | 20/20 ok                  | 10.11         |
+| 0.45 m bin · 3 kg | 19/20 ok, 1 miss          | 10.11         |
+| 0.45 m bin · 4 kg | 5/20 ok, 13 miss, 2 coll. | 10.06         |
+| 0.45 m bin · 5 kg | 1/20 ok, 19 miss          | 10.09         |
+| 0.45 m bin · 6 kg | 0/20 ok, 20 miss          | 10.1          |
+| 0.7 m bin · 1 kg  | 0/20 ok, 20 unreach.      | –             |
+| 0.7 m bin · 2 kg  | 0/20 ok, 20 unreach.      | –             |
+| 0.7 m bin · 3 kg  | 0/20 ok, 20 unreach.      | –             |
+| 0.7 m bin · 4 kg  | 0/20 ok, 20 unreach.      | –             |
+| 0.7 m bin · 5 kg  | 0/20 ok, 20 unreach.      | –             |
+| 0.7 m bin · 6 kg  | 0/20 ok, 20 unreach.      | –             |
+
+- **Reach:** the palm-down pinch reaches shelves up to **1.1 m** (20/20) and none from 1.3 m. Botville's cabinet is used at 1.6 m, the fridge's drinks shelf at 1.2 m, both out of reach; the robot-friendly variants (1.1 m and 1.05 m) are in reach.
+- **Fridge:** the 30 cm between fridge shelves is tight for a palm-down hand: at 1.05 m the wrist or fingers touch a shelf or the pinch misses the can in 13 of 20 rollouts; at 0.45 m the robot cannot bend low enough.
+- **Payload:** with the motors' torque limits, the arm lifts a bag of up to **3 kg** clear of a 0.45 m bin; at 4 kg it sags more than 5 cm in most rollouts. A full bag cannot come out of Botville's 0.7 m bin at any weight: the tie would have to go to 1.38 m.
+- **Development fixes on the way, not tuning to the test:** the base reaction fix (before it, the hand stayed 1 to 2 cm off target, a steady offset ANTS corrects with a one-shot trim); a 0.3 s settle and a wrist-camera look before closing; carry poses outside the furniture.

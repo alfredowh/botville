@@ -1,6 +1,6 @@
 [project]
 name = "botville-measure-g1"
-version = "0.3.0"
+version = "0.5.0"
 description = "Measure Botville skills on the Unitree G1 in MuJoCo and export the model and clips"
 requires-python = ">=3.10,<3.13"
 dependencies = [
