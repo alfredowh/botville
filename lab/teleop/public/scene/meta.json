@@ -1,0 +1,66 @@
+{
+ "source": "measure/g1 g1lib.base_spec + add_table + add_item(bowl) + add_grasp",
+ "mujoco_python": "3.3.0",
+ "timestep": 0.002,
+ "table_h": 0.75,
+ "bowl_pos": [
+  0.44999999999999996,
+  -0.18,
+  0.75
+ ],
+ "pad_in_wrist": [
+  0.11439158652502104,
+  0.07740804939431001,
+  1.8482125251711133e-06
+ ],
+ "pinch_quat": [
+  0.6875430427293097,
+  -0.6854527959644836,
+  0.1736504088808087,
+  0.16518039954704894
+ ],
+ "grasp_capture_m": 0.025,
+ "bowl_rim": {
+  "r": 0.075,
+  "dz": 0.05
+ },
+ "hand_open": {
+  "thumb_0": 0.0,
+  "thumb_1": 0.3,
+  "thumb_2": 0.0,
+  "middle_0": 0.75,
+  "middle_1": 0.75,
+  "index_0": 0.75,
+  "index_1": 0.75
+ },
+ "hand_closed": {
+  "thumb_0": 0.0,
+  "thumb_1": -0.2,
+  "thumb_2": -1.1,
+  "middle_0": 1.1,
+  "middle_1": 1.1,
+  "index_0": 1.1,
+  "index_1": 1.1
+ },
+ "pad_closure": 0.9,
+ "dynamic_joints": [
+  "right_shoulder_pitch_joint",
+  "right_shoulder_roll_joint",
+  "right_shoulder_yaw_joint",
+  "right_elbow_joint",
+  "right_wrist_roll_joint",
+  "right_wrist_pitch_joint",
+  "right_wrist_yaw_joint",
+  "right_hand_thumb_0_joint",
+  "right_hand_thumb_1_joint",
+  "right_hand_thumb_2_joint",
+  "right_hand_middle_0_joint",
+  "right_hand_middle_1_joint",
+  "right_hand_index_0_joint",
+  "right_hand_index_1_joint"
+ ],
+ "meshes_mb": {
+  "raw": 26.3,
+  "decimated": 2.32
+ }
+}

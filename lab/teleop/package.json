@@ -1,0 +1,13 @@
+{
+  "name": "botville-lab-teleop",
+  "private": true,
+  "type": "module",
+  "description": "Spike: G1 teleop in browser MuJoCo (not shipped; see README)",
+  "scripts": {
+    "bench": "node bench.mjs",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@mujoco/mujoco": "4.1.0"
+  }
+}
