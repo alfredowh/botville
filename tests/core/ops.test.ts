@@ -21,6 +21,8 @@ describe("batteries", () => {
     sim.runFor(30);
     expect(r.battery).toBeLessThan(100);
     r.battery = 50;
+    // sent somewhere, it would wait there; sent to its dock, it charges
+    sim.command(r.id, "dock", r.dockId ?? "");
     sim.setAutonomy(r.id, true);
     sim.runFor(600);
     expect(r.charging).toBe(true);

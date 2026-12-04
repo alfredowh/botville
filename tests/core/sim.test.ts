@@ -168,6 +168,30 @@ describe("simulation", () => {
     expect(sim.events.some((e) => e.kind === "task_cancel")).toBe(true);
   });
 
+  it("a robot sent somewhere stays there when idle; sent to its dock it docks again", () => {
+    const sim = new Simulation(layout, { seed: 1, fleet: ["tester"], specs: TEST_SPECS });
+    const r = sim.robots[0];
+    if (!r) throw new Error("no robot");
+    sim.command(r.id, "goto", "8,3");
+    sim.runFor(120);
+    expect(r.cell).toEqual({ x: 8, y: 3 });
+    sim.runFor(60);
+    expect(r.cell).toEqual({ x: 8, y: 3 });
+    // after a job it walks back to its spot, not to the dock
+    const fridge = sim.objectsOfType("fridge")[0];
+    if (!fridge) throw new Error("no fridge");
+    fridge.state.open = true;
+    sim.runFor(400);
+    expect(fridge.state.open).toBe(false);
+    expect(r.cell).toEqual({ x: 8, y: 3 });
+    const dock = sim.objectsOfType("dock")[0];
+    if (!dock) throw new Error("no dock");
+    sim.command(r.id, "dock", dock.id);
+    sim.runFor(300);
+    expect(sim.atDock(r)).toBe(true);
+    expect(r.parkAt).toBeNull();
+  });
+
   it("idle robots step aside for a robot that needs to pass", () => {
     const sim = tester(layout, ["tester", "tester"]);
     const [a, b] = sim.robots;

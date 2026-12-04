@@ -8,6 +8,7 @@ Only the measured G1: the assumed Rover and Sweeper, the fleet planner and price
 - **No fleet planner:** the planner, its cost ranking and targets, and all robot prices are removed.
 - **Floors and laundry removed:** with the Sweeper gone nobody vacuums, and the G1 cannot fold (two arms, 3.5 kg); room dirt, vacuuming, the laundry basket, the washing machine and the laundry jobs leave the simulation and the comfort score (the remaining weights are unchanged).
 - **Older homes still open:** saves, share links and imported files drop retired robots and furniture and say what was removed.
+- **A G1 stays where you send it:** after "Go here" it waits at that spot when idle (and walks back to it after a job) instead of returning to its dock; click its dock and choose "Return to dock" to dock it again.
 - **Robot-friendly furniture you can see:** a green frame on the floor and around the top; the v0.5 floor ring was hidden under tall pieces.
 - **Benchmark:** a G1 report: 0 to 3 G1s as furnished vs robot-friendly, three homes, speed sensitivity, measured skills, interruptions on and off. Headline: robot-friendly, one G1 keeps the starter apartment at 94.9 comfort (72.8 as furnished) and serves 72% of drinks on time; more G1s do not help the drinks.
 

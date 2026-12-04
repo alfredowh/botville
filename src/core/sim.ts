@@ -83,6 +83,8 @@ export interface RobotState {
   blockedCount: number;
   autonomy: boolean;
   dockId: string | null;
+  /** where the user last sent it ("Go here"): it waits there when idle instead of at its dock */
+  parkAt: Cell | null;
   stats: RobotStats;
 }
 
@@ -142,7 +144,7 @@ export interface SimOptions {
   specs?: Record<string, RobotSpec>;
 }
 
-const BACKGROUND = new Set(["dock", "stow", "charge"]);
+const BACKGROUND = new Set(["dock", "park", "stow", "charge"]);
 const MAX_LOG = 400;
 const RETRY_LIMIT = 3;
 const BLOCKED_LIMIT = 120; // retries, one per second
@@ -285,7 +287,9 @@ export class Simulation {
     const t = r.queue[0];
     if (!t) return true;
     if (t.source !== "auto") return false;
-    return t.def === "dock" || (t.def === "charge" && r.battery >= RESUME_BATTERY);
+    return (
+      t.def === "dock" || t.def === "park" || (t.def === "charge" && r.battery >= RESUME_BATTERY)
+    );
   }
 
   /** Standing on (or next to) its own dock. */
@@ -718,6 +722,12 @@ export class Simulation {
     if (this.preempt) this.preemptFor(cands.filter((c) => !this.claims.has(c.key)));
     for (const r of free) {
       if (taken.has(r.id) || r.queue.length > 0) continue;
+      if (r.parkAt) {
+        // sent somewhere by the user: wait there, and walk back after a job
+        if (!same(r.parkAt, r.cell))
+          r.queue.push(this.makeTask("park", `${r.parkAt.x},${r.parkAt.y}`, "auto"));
+        continue;
+      }
       this.ensureDock(r);
       const dock = r.dockId ? this.obj(r.dockId) : undefined;
       if (dock && !this.grid.accessCells(dock).some((c) => same(c, r.cell)))
@@ -936,6 +946,14 @@ export class Simulation {
         : this.blocker(r, d);
     if (blocker) return blocker;
     if (mode === "replace") this.clearQueue(r, true);
+    if (def === "goto") {
+      const [x, y] = target.split(",").map(Number);
+      r.parkAt = { x: x ?? 0, y: y ?? 0 };
+    } else if (def === "dock") {
+      r.parkAt = null;
+      this.ensureDock(r);
+      if (r.dockId) target = r.dockId;
+    }
     const t = this.makeTask(def, target, "user", arg);
     this.enqueue(r, t);
     return t;
@@ -991,6 +1009,7 @@ export class Simulation {
       attempt: null,
       autonomy: true,
       dockId: null,
+      parkAt: null,
       stats: {
         busy: 0,
         idle: 0,

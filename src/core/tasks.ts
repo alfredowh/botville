@@ -248,11 +248,24 @@ const DEFS: TaskDef[] = [
     },
   },
   {
+    id: "park",
+    label: () => "Back to its spot",
+    need: "dock",
+    priority: 0,
+    skills: [],
+    next: (c) => {
+      if (has(c.task, "goto")) return DONE;
+      const [x, y] = c.task.target.split(",").map(Number);
+      return { kind: "goto", goals: [{ x: x ?? 0, y: y ?? 0 }], label: "Back to its spot" };
+    },
+  },
+  {
     id: "dock",
     label: () => "Return to dock",
     need: "dock",
     priority: 0,
     skills: [],
+    menuOn: "dock",
     next: (c) => {
       if (has(c.task, "goto")) return DONE;
       const dock = c.sim.obj(c.task.target);
