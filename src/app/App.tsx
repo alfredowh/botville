@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect } from "react";
 import type { Rot } from "../core/types";
 import { Scene } from "./scene/Scene";
 import { sharedHome } from "./share";
-import { SPEEDS, store, useStore } from "./store";
+import { CAMERA_MODES, SPEEDS, store, useStore } from "./store";
 import { BottomBar } from "./ui/BottomBar";
 import { InfoPopup } from "./ui/InfoPopup";
 import { RadialMenu } from "./ui/RadialMenu";
@@ -54,6 +54,9 @@ function useKeys() {
             ? { mode: "live", placing: null, buildSelected: null }
             : { mode: "build", menu: null },
         );
+      } else if ((e.key === "c" || e.key === "C") && ui.mode === "live") {
+        const i = CAMERA_MODES.indexOf(ui.camera);
+        store.set({ camera: CAMERA_MODES[(i + 1) % CAMERA_MODES.length] ?? "overview" });
       } else if ((e.key === "r" || e.key === "R") && ui.placing) {
         store.set({ placing: { ...ui.placing, rot: ((ui.placing.rot + 1) % 4) as Rot } });
       } else if (

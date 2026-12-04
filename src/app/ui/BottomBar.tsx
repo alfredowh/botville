@@ -1,6 +1,6 @@
 import { clock } from "../../core/needs";
 import { LOW_BATTERY, RESUME_BATTERY, type RobotState } from "../../core/sim";
-import { store, useStore } from "../store";
+import { CAMERA_MODES, type CameraMode, store, useStore } from "../store";
 import { ITEM_LABEL, robotStatus } from "./describe";
 import {
   IconBolt,
@@ -66,7 +66,9 @@ function Portrait({ r, selected }: { r: RobotState; selected: boolean }) {
 
 function Queue({ r }: { r: RobotState }) {
   const { sim } = useStore();
-  const jobs = r.queue.map((t, i) => ({ t, i })).filter(({ t }) => t.def !== "dock");
+  const jobs = r.queue
+    .map((t, i) => ({ t, i }))
+    .filter(({ t }) => t.def !== "dock" && t.def !== "park");
   if (jobs.length === 0)
     return (
       <div className="queue-tiles empty small muted">
@@ -105,6 +107,32 @@ function Queue({ r }: { r: RobotState }) {
   );
 }
 
+const CAMERA_LABEL: Record<CameraMode, { text: string; title: string }> = {
+  overview: { text: "Home", title: "See the whole home" },
+  follow: { text: "Follow", title: "Keep the selected robot centred" },
+  ego: { text: "Eyes", title: "See through the robot's head camera" },
+};
+
+/** Overview, follow the robot, or see through its eyes (C cycles). */
+function CameraSwitch() {
+  const { ui } = useStore();
+  return (
+    <fieldset className="modes camera-modes" aria-label="Camera (C)">
+      {CAMERA_MODES.map((m) => (
+        <button
+          key={m}
+          type="button"
+          className={ui.camera === m ? "on" : ""}
+          onClick={() => store.set({ camera: m })}
+          title={`${CAMERA_LABEL[m].title} (C)`}
+        >
+          {CAMERA_LABEL[m].text}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
 function RobotDetail({ r }: { r: RobotState }) {
   const { sim } = useStore();
   return (
@@ -116,6 +144,7 @@ function RobotDetail({ r }: { r: RobotState }) {
           onClick={() => store.set({ info: { kind: "robot", id: r.id } })}
         />
         <span className="spacer" />
+        <CameraSwitch />
         <label className="switch small" title="Pick household jobs automatically when idle">
           <input
             type="checkbox"
@@ -230,7 +259,7 @@ function TimeControls() {
 /** The control bar at the bottom: who (portraits), what they do (detail, queue), when (time). */
 export function BottomBar() {
   const { sim, ui } = useStore();
-  const r = ui.selectedRobot ? sim.robot(ui.selectedRobot) : undefined;
+  const r = (ui.selectedRobot ? sim.robot(ui.selectedRobot) : undefined) ?? sim.robots[0];
   return (
     <div className="hud-bottom panel">
       <div className="portraits" role="toolbar" aria-label="Robots (Tab to switch)">

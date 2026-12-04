@@ -6,6 +6,11 @@ import type { Cell, Layout, Rot, WallEdge } from "../core/types";
 
 export type Mode = "live" | "build";
 
+/** overview: the whole home; follow: the camera keeps the selected robot centred; ego: the view
+ * from the selected robot's head. */
+export type CameraMode = "overview" | "follow" | "ego";
+export const CAMERA_MODES: CameraMode[] = ["overview", "follow", "ego"];
+
 export type MenuTarget =
   | { kind: "object"; id: string; sx: number; sy: number }
   | { kind: "floor"; cell: Cell; sx: number; sy: number };
@@ -20,6 +25,7 @@ export type InfoTarget =
 export interface UiState {
   mode: Mode;
   speed: number;
+  camera: CameraMode;
   selectedRobot: string | null;
   menu: MenuTarget | null;
   /** build mode: catalog type being placed, or object being moved */
@@ -79,6 +85,7 @@ class Store {
   ui: UiState = {
     mode: "live",
     speed: 3,
+    camera: "overview",
     selectedRobot: null,
     menu: null,
     placing: null,

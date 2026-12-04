@@ -43,8 +43,9 @@ export function Help() {
         </p>
         <p className="small muted">
           Keys: <kbd>Space</kbd> pause · <kbd>1</kbd>–<kbd>5</kbd> speed · <kbd>Tab</kbd> next robot
-          (click its portrait again to zoom to it) · <kbd>B</kbd> build · <kbd>R</kbd> rotate ·{" "}
-          <kbd>Esc</kbd> close. Drag to pan, scroll to zoom, right-drag to rotate.
+          (click its portrait again to zoom to it) · <kbd>C</kbd> camera (home, follow, robot's
+          eyes) · <kbd>B</kbd> build · <kbd>R</kbd> rotate · <kbd>Esc</kbd> close. Drag to pan,
+          scroll to zoom, right-drag to rotate.
         </p>
         <button type="button" className="btn primary" onClick={() => store.dismissHelp()}>
           Start

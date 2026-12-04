@@ -1,7 +1,14 @@
-import { MapControls, OrthographicCamera } from "@react-three/drei";
+import { MapControls, OrthographicCamera, PerspectiveCamera } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
-import { BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
+import {
+  BufferGeometry,
+  Float32BufferAttribute,
+  type PerspectiveCamera as PCam,
+  Vector3,
+} from "three";
+import { robotPose } from "../../core/sim";
+import { CELL_M } from "../../core/slots";
 import type { Layout, WallEdge, WorldObject } from "../../core/types";
 import { store, useStore } from "../store";
 import { ObjectMesh } from "./ObjectMesh";
@@ -13,6 +20,7 @@ const WALL_H = 0.7;
 function CameraFit({ w, h }: { w: number; h: number }) {
   const { camera, size } = useThree();
   useEffect(() => {
+    if (camera.type !== "OrthographicCamera") return;
     // the HUD leaves the full width and the height between the top widgets and the bottom bar
     const reservedH = size.width > 760 ? 230 : 300;
     const avail = Math.max(240, size.width - 48);
@@ -32,7 +40,7 @@ function FocusDriver() {
   };
   const f = ui.focus;
   useEffect(() => {
-    if (!f || !controls) return;
+    if (!f || !controls || camera.type !== "OrthographicCamera") return;
     const offset = camera.position.clone().sub(controls.target);
     if (f.azimuth !== undefined) {
       // view from another side, same elevation and distance
@@ -48,6 +56,85 @@ function FocusDriver() {
   return null;
 }
 
+/** Eye height of the G1's head camera (m) and how far ahead of the head centre it sits (m). */
+const EYE_H = 1.22;
+const EYE_AHEAD = 0.12;
+
+/** The selected robot, or the first one if nothing (valid) is selected. */
+function cameraRobot() {
+  const { sim, ui } = store;
+  return (ui.selectedRobot ? sim.robot(ui.selectedRobot) : undefined) ?? sim.robots[0];
+}
+
+/** Follow mode: keep the robot centred (the user still rotates and zooms). */
+function FollowDriver() {
+  const { ui } = useStore();
+  const { camera, controls } = useThree() as unknown as {
+    camera: import("three").OrthographicCamera;
+    controls: { target: Vector3; update: () => void } | null;
+  };
+  useEffect(() => {
+    if (ui.camera !== "follow") return;
+    camera.zoom = Math.max(camera.zoom, 90);
+    camera.updateProjectionMatrix();
+  }, [ui.camera, camera]);
+  useFrame(() => {
+    if (store.ui.camera !== "follow" || !controls || camera.type !== "OrthographicCamera") return;
+    const r = cameraRobot();
+    if (!r) return;
+    const p = robotPose(r, store.renderTick());
+    const goal = new Vector3(p.x + 0.5, 0, p.y + 0.5);
+    const offset = camera.position.clone().sub(controls.target);
+    controls.target.lerp(goal, 0.12);
+    camera.position.copy(controls.target).add(offset);
+    controls.update();
+  });
+  return null;
+}
+
+/** Robot's-eye view: a perspective camera at the robot's head, looking ahead and down at its
+ * hands, turning with the robot. */
+function EgoCamera() {
+  const { ui } = useStore();
+  // smoothed heading, reset when the camera switches to another robot or comes back to ego
+  const heading = useMemo(() => ({ h: 0, key: "" }), []);
+  useFrame(({ camera }) => {
+    if (store.ui.camera !== "ego") {
+      heading.key = "";
+      return;
+    }
+    const r = cameraRobot();
+    if (!r) return;
+    const p = robotPose(r, store.renderTick());
+    if (heading.key !== r.id) {
+      heading.h = p.heading;
+      heading.key = r.id;
+    }
+    let dh = p.heading - heading.h;
+    dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    heading.h += dh * 0.15;
+    const f = { x: Math.sin(heading.h), z: Math.cos(heading.h) };
+    const eye = EYE_H / CELL_M;
+    const ahead = EYE_AHEAD / CELL_M;
+    if (camera.zoom !== 1) {
+      camera.zoom = 1;
+      camera.updateProjectionMatrix();
+    }
+    camera.position.set(p.x + 0.5 + f.x * ahead, eye, p.y + 0.5 + f.z * ahead);
+    // look 1.2 m ahead at table height
+    camera.lookAt(p.x + 0.5 + f.x * 2, 0.75 / CELL_M, p.y + 0.5 + f.z * 2);
+  });
+  return (
+    <PerspectiveCamera
+      makeDefault={ui.camera === "ego"}
+      fov={80}
+      near={0.05}
+      far={200}
+      ref={(c: PCam | null) => c?.updateProjectionMatrix()}
+    />
+  );
+}
+
 function Driver() {
   const { camera, size } = useThree();
   useFrame(() => store.frame(performance.now()));
@@ -56,6 +143,7 @@ function Driver() {
     if (!new URLSearchParams(window.location.search).has("debug")) return;
     const w = window as unknown as Record<string, unknown>;
     w.__bv = store;
+    w.__bvCamera = camera;
     w.__bvProject = (x: number, y: number, z: number) => {
       const v = new Vector3(x, y, z).project(camera);
       return { x: ((v.x + 1) / 2) * size.width, y: ((1 - v.y) / 2) * size.height };
@@ -251,15 +339,19 @@ export function Scene() {
       <Driver />
       <CameraFit w={L.width} h={L.height} />
       <OrthographicCamera
-        makeDefault
+        makeDefault={ui.camera !== "ego"}
         position={[L.width / 2 + 14, 18, L.height / 2 + 16]}
         zoom={44}
         near={-100}
         far={200}
       />
       <FocusDriver />
+      <FollowDriver />
+      <EgoCamera />
       <MapControls
         makeDefault
+        enabled={ui.camera !== "ego"}
+        enablePan={ui.camera === "overview"}
         target={[L.width / 2, 0, L.height / 2]}
         enableDamping
         maxPolarAngle={1.2}
