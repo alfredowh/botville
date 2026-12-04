@@ -164,6 +164,16 @@ def main() -> None:
         "hand_closed": g.HAND_CLOSED,
         "pad_closure": g.PAD_CLOSURE,
         "dynamic_joints": dynamic,
+        # hinge angles of the home pose (baked joints are rigid at these); pelvis fixed here
+        "pose": pose,
+        "stand_z": g.STAND_Z,
+        # measured-program rules (g1lib.Player): hand PD gains, grasp on while closing past
+        # 0.6 x pad closure within the capture radius, off when opening below 0.5
+        "hand_kp": 3.0,
+        "hand_kd": 0.05,
+        "grasp_on_closure": 0.6 * g.PAD_CLOSURE,
+        "grasp_off_closure": 0.5,
+        "contact_depth_m": {"furniture": 0.004, "hand": 0.015},
         "meshes_mb": {"raw": round(raw / 1e6, 1), "decimated": round(small / 1e6, 2)},
     }
     (OUT / "meta.json").write_text(json.dumps(meta, indent=1))
