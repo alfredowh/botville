@@ -10,6 +10,7 @@ import { taskFromScene } from "../../src/core/teleop";
 const dir = join(import.meta.dirname, "..", "..", "public", "teleop", "scene");
 let sim: TeleopSim;
 let can: TeleopSim;
+let rack: TeleopSim;
 
 beforeAll(async () => {
   const mj = await loadMujoco();
@@ -23,6 +24,7 @@ beforeAll(async () => {
   };
   sim = load("table_bowl");
   can = load("fridge_can");
+  rack = load("rack_bowl");
 }, 60_000);
 
 /** Hold a target for `s` seconds; returns the verdict if one came. */
@@ -110,5 +112,28 @@ describe("teleop: take a can from the fridge", () => {
     can.reset();
     hold([0.1, -0.08, 1.205], 0, 3, can);
     expect(hold([GRIP[0], GRIP[1], 1.205], 0, 2, can)?.outcome).toBe("collision");
+  }, 60_000);
+});
+
+// bowl in the upper dishwasher rack at 0.55 m (near edge 0.20 m ahead, walls 10 cm); grasped at the
+// far rim (x = 0.34 + 0.075): at the near rim the open thumb hits the rack's front wall. Done when
+// lifted 12 cm, clear of the walls
+describe("teleop: unload a bowl from the dishwasher rack", () => {
+  const RIM: [number, number, number] = [0.415, -0.1, 0.601];
+  it("reaching down to the far rim, closing and lifting clear of the walls is done", () => {
+    rack.reset();
+    hold([RIM[0], RIM[1], 0.75], 0, 3, rack);
+    hold(RIM, 0, 2, rack);
+    expect(rack.featureDistance()).toBeLessThan(0.025);
+    hold(RIM, 1, 1, rack);
+    expect(rack.state().grasped).toBe(true);
+    const v = hold([RIM[0], RIM[1], 0.8], 1, 4, rack);
+    expect(v?.outcome).toBe("done");
+  }, 60_000);
+
+  it("going down at the near rim puts the thumb on the rack's front wall", () => {
+    rack.reset();
+    hold([0.265, -0.1, 0.75], 0, 3, rack);
+    expect(hold([0.265, -0.1, 0.601], 0, 3, rack)?.outcome).toBe("collision");
   }, 60_000);
 });

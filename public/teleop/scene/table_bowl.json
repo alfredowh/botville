@@ -6,6 +6,7 @@
   "timestep": 0.002,
   "item": "bowl",
   "item_pos": [0.45, -0.18, 0.75],
+  "ready": [0.18, -0.2, 0.92],
   "surface_z": 0.75,
   "lift_m": 0.05,
   "out_before_x": null,

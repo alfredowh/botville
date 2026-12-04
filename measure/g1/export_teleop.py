@@ -47,6 +47,7 @@ TASKS = {
         "furniture_body": "table",
         "item": "bowl",
         "item_pos": [0.45, -0.18, 0.75],  # bowl base centre, right of the robot's midline
+        "ready": [0.18, -0.2, 0.92],  # pad position an attempt starts from (in front, above)
         "surface_z": 0.75,
         "lift_m": 0.05,
         "out_before_x": None,
@@ -60,11 +61,26 @@ TASKS = {
         "furniture_body": "fridge",
         "item": "can",
         "item_pos": [0.32, -0.08, 1.051],
+        "ready": [0.1, -0.08, 1.175],  # in front of the fridge, at the height that fits in
         "surface_z": 1.05,
         "lift_m": 0.01,
         "out_before_x": 0.20,
         "feature": {"kind": "point", "dz": g.CAN_GRIP_DZ},
         "measured": {"skill": "takeDrink", "shelfH": 1.05, "standoffM": 0.20},
+    },
+    "rack_bowl": {
+        "label": "Unload a bowl from the dishwasher",
+        # upper rack pulled out at 0.55 m, near edge 0.20 m ahead (measure.unload_dishes)
+        "furniture": lambda spec: g.add_dishwasher(spec, 0.20, 0.55),
+        "furniture_body": "dishwasher",
+        "item": "bowl",
+        "item_pos": [0.34, -0.10, 0.551],
+        "ready": [0.12, -0.12, 0.8],
+        "surface_z": 0.55,
+        "lift_m": 0.12,  # clear of the rack's 10 cm walls (measure: lifted(0.12))
+        "out_before_x": None,
+        "feature": {"kind": "rim", "r": g.BOWL_RIM_R, "dz": g.BOWL_RIM_DZ},
+        "measured": {"skill": "unloadDishes", "rackH": 0.55},
     },
 }
 
@@ -222,6 +238,7 @@ def main() -> None:
             "timestep": m.opt.timestep,
             "item": task["item"],
             "item_pos": task["item_pos"],
+            "ready": task["ready"],
             "surface_z": task["surface_z"],
             "lift_m": task["lift_m"],
             "out_before_x": task["out_before_x"],

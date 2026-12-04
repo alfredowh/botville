@@ -6,6 +6,7 @@
   "timestep": 0.002,
   "item": "can",
   "item_pos": [0.32, -0.08, 1.051],
+  "ready": [0.1, -0.08, 1.175],
   "surface_z": 1.05,
   "lift_m": 0.01,
   "out_before_x": 0.2,

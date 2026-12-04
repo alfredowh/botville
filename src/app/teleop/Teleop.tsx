@@ -15,6 +15,7 @@ import type { FromWorker, ToWorker } from "./worker";
 const TASKS = [
   { id: "table_bowl", label: "Bowl at the table" },
   { id: "fridge_can", label: "Can in the fridge" },
+  { id: "rack_bowl", label: "Bowl in the dishwasher" },
 ] as const;
 type TaskId = (typeof TASKS)[number]["id"];
 
@@ -41,6 +42,7 @@ function situationText(meta: Meta | null, bin: Bin | null): string {
   const b = bin as unknown as Record<string, number>;
   if (meta.measured.skill === "takeDrink")
     return `drinks shelf at ${b.shelfH} m, fridge front ${b.standoffM} m ahead`;
+  if (meta.measured.skill === "unloadDishes") return `dishwasher rack at ${b.rackH} m`;
   return `bowl ${b.forwardM} m ahead, ${b.lateralM} m to the side`;
 }
 

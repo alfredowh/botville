@@ -33,6 +33,8 @@ export interface Meta {
   timestep: number;
   item: "bowl" | "can";
   item_pos: Vec3;
+  /** pad position an attempt starts from: in front of the furniture, above its surface */
+  ready: Vec3;
   surface_z: number;
   lift_m: number;
   out_before_x: number | null;
@@ -86,7 +88,7 @@ export interface TeleopState {
 }
 
 /** Reachable box for the pad in front of the robot (m); every target is clamped to it. */
-export const WORKSPACE = { x: [0.12, 0.62], y: [-0.5, 0.1], z: [0.72, 1.25] } as const;
+export const WORKSPACE = { x: [0.08, 0.62], y: [-0.5, 0.1], z: [0.5, 1.25] } as const;
 export const PRESS_LIMIT_N = 30;
 
 const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.max(lo, Math.min(hi, v));
@@ -139,6 +141,7 @@ export class TeleopSim {
   private closure = 0;
   private grasped = false;
   private started = false;
+  private resetting = false;
   private furnitureHit = false;
   private stepCount = 0;
   private readonly wristR: [Vec3, Vec3, Vec3];
@@ -221,7 +224,9 @@ export class TeleopSim {
     this.reset();
   }
 
-  /** Back to the start: home pose, the item where it was, a fresh attempt. */
+  /** Back to the start: home pose, the item where it was, the hand moved to the task's ready
+   * point (like the measured programs' ready pose), and a fresh attempt. The move to the ready
+   * point is simulated before the attempt starts and does not count. */
   reset(): void {
     const { mj, model: m, data: d } = this;
     mj.mj_resetDataKeyframe(m, d, this.ids.home);
@@ -229,11 +234,17 @@ export class TeleopSim {
     mj.mj_forward(m, d);
     this.grasped = false;
     this.closure = 0;
+    this.started = false;
+    this.padTarget = this.padWorld();
+    this.monitor = new Monitor(this.monitor.task);
+    this.resetting = true;
+    this.advance({ target: this.meta.ready, pinch: 0 }, 1.5);
+    this.advance({ pinch: 0 }, 0.3); // settle
+    this.resetting = false;
+    this.started = false;
     this.furnitureHit = false;
     this.pressN = 0;
-    this.padTarget = this.padWorld(); // start where the hand is, so the arm does not jump
     this.monitor = new Monitor(this.monitor.task);
-    this.started = false;
   }
 
   private padWorld(): Vec3 {
@@ -256,7 +267,11 @@ export class TeleopSim {
     const { mj, model: m, data: d, meta } = this;
     const dt = meta.timestep;
     const n = Math.max(1, Math.round(seconds / dt));
-    if (!this.started && (cmd.target || cmd.vel?.some((v) => v !== 0) || cmd.pinch > 0))
+    if (
+      !this.resetting &&
+      !this.started &&
+      (cmd.target || cmd.vel?.some((v) => v !== 0) || cmd.pinch > 0)
+    )
       this.started = true;
     let verdict: Verdict | null = null;
     const want = Math.max(0, Math.min(1, cmd.pinch));
