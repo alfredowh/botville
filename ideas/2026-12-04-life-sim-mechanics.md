@@ -43,4 +43,4 @@
 
 **Sketch.** (1) `src/app/scene/RobotMesh.tsx`: an icon bubble above the tag from the current step and the last blocker; `src/core/sim.ts` already logs causes. (2) `src/core/goals.ts`: goal definitions evaluated on `Metrics` at day end; a day-end panel with medals; tests on fixed seeds. (3) After teleop exists: a `demos` store per skill and situation, shown next to the measured rate. (4) `RobotState.autonomy` becomes a level; `WorldObject.state.noAuto`. Visual look stays Botville's own (icons, colours, names), no copied UI.
 
-**Status.** new (analysis); items 1 and 2 proposed for v0.7 next to camera and teleop, 3 with teleop, 4 to 6 later.
+**Status.** new (analysis); items 1 and 2 proposed for v0.8 (v0.7 shipped cameras and teleop); 3 builds on teleop (v0.7), 4 to 6 later.

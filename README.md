@@ -2,11 +2,13 @@
 
 **Design a home, put a measured Unitree G1 into it, and supervise it at the level of jobs, in your browser.**
 
-![As furnished the G1 can't reach the drinks; switched robot-friendly, it takes a can from the 1.05 m shelf (one miss, one retry) and serves it](docs/images/g1-v06-demo.gif)
+![Teleop in live physics: the G1's hand at the bowl rim, pinch closed, bowl lifted; the success monitor calls it done and shows your rate next to the measured program's](docs/images/teleop.png)
+
+**New in v0.7: drive the G1 yourself.** Press Teleop and the G1 stands at the dining table in live MuJoCo physics, running in your browser. Steer its hand with the keyboard, a gamepad, or your own hand in front of the webcam (hand tracking runs locally; frames never leave the browser). Every attempt gets a verdict (done, dropped, knocked over, collision, timed out) and your success rate is shown next to the G1 program's measured rate for the same bowl. The browser physics matches the Python MuJoCo used for the measurements to 1.2 mm on the same script.
 
 Select the G1 in the bottom bar, click the fridge, and a ring of actions shows what it can do and **why it can't**: _"Drinks shelf at 1.2 m: out of reach for the palm-down pinch (measured 0/20)"_. Seven of its household skills are programs run in MuJoCo physics; Botville looks up the outcome for the situation in your home and replays the recorded motion. Switch a cabinet, fridge or bin to its robot-friendly variant and see which chores the G1 takes over. The G1 picks jobs itself, plans collision-free paths, and you can interrupt it at any time. Build mode lets you redesign the home, walls included, and share it as a link.
 
-**[▶ Play it in your browser](https://alfredowh.github.io/botville/)** · [demo video (mp4)](docs/images/g1-v06-demo.mp4) · [G1 skills in MuJoCo (mp4)](docs/images/g1-skills.mp4) · [releases](https://github.com/alfredowh/botville/releases) · [roadmap](docs/roadmap.md)
+**[▶ Play it in your browser](https://alfredowh.github.io/botville/)** · [robot-friendly demo (mp4)](docs/images/g1-v06-demo.mp4) · [G1 skills in MuJoCo (mp4)](docs/images/g1-skills.mp4) · [releases](https://github.com/alfredowh/botville/releases) · [roadmap](docs/roadmap.md)
 
 ## Headline result
 
@@ -14,7 +16,7 @@ Select the G1 in the bottom bar, click the fridge, and a ring of actions shows w
 
 ![The G1 in three homes: average comfort, as furnished vs robot-friendly](docs/images/homes.svg)
 
-10 simulated days per setup (5 per home), logged in [`docs/results/benchmark-v0.6.0.md`](docs/results/benchmark-v0.6.0.md) at commit `2057c98`. The measured skills and their programs come from [`measure/g1`](measure/g1/README.md), with the simplifications listed there; the G1's speed, battery, work time and every unmeasured skill are assumptions ([assumptions](docs/assumptions.md)). Since v0.6 Botville models dishes, plants, trash, the toilet and drink requests; floors and laundry are out (see [changelog](CHANGELOG.md)).
+10 simulated days per setup (5 per home), logged in [`docs/results/benchmark-v0.7.0.md`](docs/results/benchmark-v0.7.0.md) at commit `532066a` (the same numbers as v0.6.0: v0.7 adds teleop and cameras, the household simulation is unchanged). The measured skills and their programs come from [`measure/g1`](measure/g1/README.md), with the simplifications listed there; the G1's speed, battery, work time and every unmeasured skill are assumptions ([assumptions](docs/assumptions.md)). Since v0.6 Botville models dishes, plants, trash, the toilet and drink requests; floors and laundry are out (see [changelog](CHANGELOG.md)).
 
 ![Seven G1 skills in MuJoCo, and the limits: a 1.2 m fridge shelf, a full bag in a 0.7 m bin](docs/images/g1-skills-sheet.png)
 
@@ -29,6 +31,8 @@ Earlier versions compared mixed fleets with assumed robots and prices; their res
 - **Robot-friendly furniture.** Lower shelves, drinks on the middle shelf, a small bin with lighter bags, marked with a green frame.
 - **Jobs, not joints.** Multi-step jobs ("bring a drink to the sofa": open fridge, take drink, close fridge, serve) re-plan after every step; after three failed measured attempts the G1 asks you for help.
 - **Autonomy and batteries.** Household needs create jobs; the G1 works at a calibrated multiple of a person's time, charges at its dock, and urgent requests may interrupt other jobs.
+- **Teleop in live physics.** MuJoCo's WebAssembly build in a Web Worker, the measured skills' physics settings and grasp rule, keyboard, gamepad or webcam hand tracking (MediaPipe, self-hosted), and a success monitor with Wilson intervals.
+- **Cameras.** Home, Follow and the G1's Eyes (C cycles).
 - **Several G1s.** Cooperative space-time A*: robots reserve cells over time, never collide, idle robots step aside.
 - **Deterministic core.** Pure TypeScript, fixed tick, seeded RNG; a full simulated day runs in well under a second.
 
@@ -45,4 +49,4 @@ npm run bench      # re-run the G1 benchmark
 
 ## Limitations
 
-Grid world (one cell ~ 0.6 m), three preset homes plus your own, residents who don't move yet. Seven G1 skills are measured (legs kinematic, weld grasp, right hand, rigid items); every other skill is assumed. Floors and laundry are not modelled. The G1 model is BSD-3 from Unitree's `unitree_rl_gym`; Botville is not affiliated with Unitree.
+Grid world (one cell ~ 0.6 m), three preset homes plus your own, residents who don't move yet. Teleop has one task so far (pick up a bowl at the table); hand tracking uses a 2D webcam (depth from apparent hand size), and no success rates from human operators are reported yet. Seven G1 skills are measured (legs kinematic, weld grasp, right hand, rigid items); every other skill is assumed. Floors and laundry are not modelled. The G1 model is BSD-3 from Unitree's `unitree_rl_gym`; Botville is not affiliated with Unitree.
