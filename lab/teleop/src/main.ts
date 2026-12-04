@@ -25,6 +25,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import g1Url from "../../../public/g1/g1.gltf.json?url";
 import skills from "../../../src/data/g1/skills.json";
+import { type HandInput, hand } from "./hand";
 import { gamepad, type Input, type InputKind, keyboard } from "./input";
 import { PICK_BOWL, stats, type Verdict } from "./monitor";
 import type { Meta } from "./sim";
@@ -186,14 +187,65 @@ function newAttempt() {
   $("verdict").textContent = "";
 }
 
-function setInput(kind: InputKind) {
+async function setInput(kind: InputKind) {
   input.dispose();
-  input = kind === "gamepad" ? gamepad() : keyboard();
+  input = keyboard(); // while the camera starts
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-input]"))
     b.classList.toggle("on", b.dataset.input === kind);
+  $("preview").style.display = kind === "hand" ? "block" : "none";
+  if (kind === "gamepad") input = gamepad();
+  else if (kind === "hand") {
+    $("hud-input").textContent = "Starting the camera and hand tracking…";
+    try {
+      input.dispose();
+      input = await hand();
+    } catch (e) {
+      $("hud-input").textContent = `Hand tracking failed: ${String(e)}`;
+      input = keyboard();
+    }
+  }
 }
+
+/** webcam preview with the tracked hand (mirrored like a selfie) */
+const preview = $("preview") as HTMLCanvasElement;
+const pctx = preview.getContext("2d") as CanvasRenderingContext2D;
+const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
+function drawPreview() {
+  if (input.kind !== "hand") return;
+  const h = input as HandInput;
+  const W = preview.width;
+  const H = preview.height;
+  pctx.save();
+  pctx.translate(W, 0);
+  pctx.scale(-1, 1);
+  pctx.drawImage(h.video, 0, 0, W, H);
+  const p = h.landmarks;
+  if (p) {
+    pctx.strokeStyle = "#1baf7a";
+    pctx.lineWidth = 2;
+    for (const [a, b] of BONES) {
+      const A = p[a as number];
+      const B = p[b as number];
+      if (!A || !B) continue;
+      pctx.beginPath();
+      pctx.moveTo(A.x * W, A.y * H);
+      pctx.lineTo(B.x * W, B.y * H);
+      pctx.stroke();
+    }
+    const t = p[4];
+    const i = p[8];
+    if (t && i) {
+      pctx.fillStyle = "#ff7a59";
+      pctx.beginPath();
+      pctx.arc(((t.x + i.x) / 2) * W, ((t.y + i.y) / 2) * H, 5, 0, 7);
+      pctx.fill();
+    }
+  }
+  pctx.restore();
+}
+
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-input]"))
-  b.onclick = () => setInput(b.dataset.input as InputKind);
+  b.onclick = () => void setInput(b.dataset.input as InputKind);
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-cam]"))
   b.onclick = () => {
     cam = b.dataset.cam === "eyes" ? camEyes : camSide;
@@ -213,6 +265,7 @@ $("export").onclick = () => {
 };
 window.addEventListener("keydown", (e) => {
   if (e.code === "KeyN") newAttempt();
+  if (e.code === "KeyK" && input.kind === "hand") (input as HandInput).calibrate();
   if (e.code === "KeyC") (document.querySelector('[data-cam]:not(.on)') as HTMLButtonElement)?.click();
 });
 
@@ -245,6 +298,7 @@ function frame() {
     $("hud-input").textContent = input.status();
     $("meter").textContent = `pad ${(st.featureDist * 100).toFixed(1)} cm from the rim · hand ${Math.round(st.closure * 100)}% closed${st.grasped ? " · grasped" : ""} · press on table ${lastState?.pressN.toFixed(0)} N · ${lastState?.stepsPerS} steps/s`;
   }
+  drawPreview();
   renderer.render(scene, cam);
   requestAnimationFrame(frame);
 }

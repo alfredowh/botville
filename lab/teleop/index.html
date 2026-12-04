@@ -33,7 +33,7 @@
         <span class="small">Input</span>
         <button data-input="keyboard" class="on">Keyboard</button>
         <button data-input="gamepad">Gamepad</button>
-        <button data-input="hand" disabled title="next step">Hand (webcam)</button>
+        <button data-input="hand" title="Laptop webcam, MediaPipe hand tracking, frames stay in the browser">Hand (webcam)</button>
         <span class="small">View</span>
         <button data-cam="side" class="on">Side</button>
         <button data-cam="eyes">Eyes</button>
@@ -43,6 +43,8 @@
       <div class="small" id="meter"></div>
       <div id="verdict"></div>
       <div class="small" id="load">loading physics…</div>
+      <canvas id="preview" width="320" height="240" style="display:none; position:static; width:320px; height:240px; border-radius:8px; margin-top:6px"></canvas>
+      <div class="small">Hand: pinch thumb and index to close, move your hand to steer, closer to the camera to reach forward; K re-centres.</div>
     </div>
     <div id="side" class="panel">
       <h1>Success monitor</h1>

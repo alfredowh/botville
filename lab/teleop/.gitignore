@@ -1,0 +1,3 @@
+public/mediapipe/
+node_modules/
+results/*.webm

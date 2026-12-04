@@ -9,6 +9,20 @@ Goal (requested 2026-12-04, planned for v0.7): drive the G1 yourself, with a gam
 - **Arm control:** a mocap body `hand_target` welded to the right wrist; the input moves it. The wrist orientation is held at the ANTS palm-down top pinch (`meta.json` `pinch_quat`); the input steers position, pinch open/close and the closing direction.
 - **Hand tracking:** MediaPipe Tasks Vision HandLandmarker in the browser (the model `../ANTS/hurobo` uses), from npm, model file self-hosted (no runtime download from Google); webcam frames never leave the laptop. As in hurobo: the thumb-index midpoint is the hand position, the thumb-index distance the pinch. Not added yet.
 
+## Run it
+
+```bash
+cd lab/teleop
+npm install
+npm run setup     # self-host MediaPipe (copies the runtime and the hand model; hurobo's cache if present)
+npm run dev       # http://127.0.0.1:5174/
+npm test          # scripted teleop in Node: done, miss, collision, drop
+```
+
+Keyboard: W/S A/D R/F move the pinch point, hold Space to close, Shift for fine moves. Gamepad: left stick, right stick up/down, right trigger closes. Hand: thumb-index pinch closes, move the hand to steer, closer to the camera reaches forward, K re-centres. N starts a new attempt.
+
+Inputs status (2026-12-04): keyboard and gamepad mapped (gamepad not tried with a real pad yet); hand tracking runs on the CPU and was checked headless with a hurobo phone clip as a fake webcam (tracked, steered, pinch 0 to 71 %, holds still when the hand is lost). Not yet tried with a person at a webcam.
+
 ## Files
 
 - `export_scene.py`: builds the scene from `measure/g1` and writes `public/scene/` (XML, decimated collision meshes 26.3 MB -> 2.3 MB, `meta.json`). Run: `cd measure/g1 && uv run python ../../lab/teleop/export_scene.py`.
@@ -24,6 +38,7 @@ Goal (requested 2026-12-04, planned for v0.7): drive the G1 yourself, with a gam
 
 1. ~~Bench in WebAssembly~~: done, about 12× real time.
 2. **Worker + render:** physics in a Web Worker (8 to 9 steps per 60 Hz frame, accumulator with a catch-up cap); body poses posted each frame; rendered with the existing G1 glTF in a three.js view (an "Eyes" camera from the head and a side view).
+2b. ~~Worker + render~~: done. Checked in headless Chrome (software rendering): physics ready in 3.7 s, about 500 steps/s (real time), a scripted grasp ends "done", no console errors.
 3. **Inputs:** keyboard (WASD + R/F height, Space pinch), gamepad (Gamepad API: left stick x/y, triggers height and pinch), hand (MediaPipe, with a calibration step: a box in the camera image maps to the reachable box in front of the G1).
 4. **Success monitor:** per attempt a verdict with the cause: done (bowl lifted 5 cm above the table and held 1 s with the grasp active), missed (pinch closed farther than 2.5 cm from the rim), dropped (grasp released above the table), knocked over (bowl tilted > 45°), timed out. Session table per task: attempts, successes, Wilson 95% interval, mean time, next to the measured autonomous rate for the same situation; JSON export.
 5. **More tasks:** can from the 1.05 m fridge shelf, bowl into the dishwasher rack (scenes from the same builders).
