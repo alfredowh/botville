@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import loadMujoco from "@mujoco/mujoco";
-const here = import.meta.dirname, scene = join(here, "..", "public", "scene");
+const here = import.meta.dirname, scene = join(here, "..", "..", "..", "public", "teleop", "scene");
 const S = JSON.parse(readFileSync(join(here, "script.json"), "utf-8"));
 const meta = JSON.parse(readFileSync(join(scene, "meta.json"), "utf-8"));
 const mj = await loadMujoco();

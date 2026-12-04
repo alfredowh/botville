@@ -65,11 +65,7 @@ export function gamepad(): Input {
       if (!g) return { pinch: 0 };
       const ax = g.axes;
       return {
-        vel: [
-          -dead(ax[1] ?? 0) * SPEED,
-          -dead(ax[0] ?? 0) * SPEED,
-          -dead(ax[3] ?? 0) * SPEED,
-        ],
+        vel: [-dead(ax[1] ?? 0) * SPEED, -dead(ax[0] ?? 0) * SPEED, -dead(ax[3] ?? 0) * SPEED],
         pinch: g.buttons[7]?.value ?? 0,
       };
     },

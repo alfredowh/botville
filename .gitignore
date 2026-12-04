@@ -17,3 +17,6 @@ questions/
 runs/local/
 .venv/
 __pycache__/
+
+# teleop: MediaPipe runtime and model, copied by scripts/setup-teleop.ts
+public/teleop/mediapipe/

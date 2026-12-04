@@ -1,5 +1,5 @@
-// Success monitor for a teleop task: decides per attempt whether the task was done, and why not.
-// Pure (no DOM, no physics): fed one sample every few physics steps, so it is unit-tested alone.
+// Teleop success monitor: decides per attempt whether the operator did the task, and why not.
+// Pure (no DOM, no physics): fed one sample every few physics steps by src/app/teleop/sim.ts.
 
 /** One observation of the task state. Heights in metres, world frame (z up). */
 export interface Sample {

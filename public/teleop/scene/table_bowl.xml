@@ -25,7 +25,6 @@
     <mesh name="right_knee_link" file="right_knee_link.STL"/>
     <mesh name="right_ankle_pitch_link" file="right_ankle_pitch_link.STL"/>
     <mesh name="torso_link" file="torso_link_rev_1_0.STL"/>
-    <mesh name="logo_link" file="logo_link.STL"/>
     <mesh name="head_link" file="head_link.STL"/>
     <mesh name="left_shoulder_yaw_link" file="left_shoulder_yaw_link.STL"/>
     <mesh name="left_elbow_link" file="left_elbow_link.STL"/>
@@ -121,7 +120,6 @@
           <body name="torso_link">
             <inertial pos="0.00203158 0.000339683 0.184568" quat="0.999803 -6.03319e-05 0.0198256 0.00131986" mass="7.818" diaginertia="0.121847 0.109825 0.0273735"/>
             <geom type="mesh" rgba="0 0 0 0" mesh="torso_link"/>
-            <geom pos="0.0039635 0 -0.044" quat="1 0 0 0" type="mesh" rgba="0 0 0 0" mesh="logo_link"/>
             <geom pos="0.0039635 0 -0.044" type="mesh" rgba="0 0 0 0" mesh="head_link"/>
             <site name="imu_in_torso" pos="-0.03959 -0.00224 0.14792" size="0.01"/>
             <body name="left_shoulder_pitch_link" pos="0.0039563 0.10022 0.24778" quat="0.965301 0.135714 0.220948 0.0309604">

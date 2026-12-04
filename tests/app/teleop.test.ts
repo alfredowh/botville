@@ -1,12 +1,13 @@
+/// <reference types="node" />
 // Scripted teleop in Node: the same physics and monitor the browser runs, driven by a script.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import loadMujoco from "@mujoco/mujoco";
 import { beforeAll, describe, expect, it } from "vitest";
-import { PICK_BOWL } from "./monitor";
-import { type Meta, TeleopSim } from "./sim";
+import { type Meta, TeleopSim } from "../../src/app/teleop/sim";
+import { PICK_BOWL } from "../../src/core/teleop";
 
-const dir = join(import.meta.dirname, "..", "public", "scene");
+const dir = join(import.meta.dirname, "..", "..", "public", "teleop", "scene");
 let sim: TeleopSim;
 
 beforeAll(async () => {
@@ -14,10 +15,14 @@ beforeAll(async () => {
   const meshes: Record<string, Uint8Array> = {};
   for (const f of readdirSync(join(dir, "meshes")))
     meshes[`meshes/${f}`] = new Uint8Array(readFileSync(join(dir, "meshes", f)));
-  const meta = JSON.parse(readFileSync(join(dir, "meta.json"), "utf-8")) as Meta & {
-    bowl_pos: number[];
-  };
-  sim = new TeleopSim(mj, readFileSync(join(dir, "table_bowl.xml"), "utf-8"), meshes, meta, PICK_BOWL);
+  const meta = JSON.parse(readFileSync(join(dir, "meta.json"), "utf-8")) as Meta;
+  sim = new TeleopSim(
+    mj,
+    readFileSync(join(dir, "table_bowl.xml"), "utf-8"),
+    meshes,
+    meta,
+    PICK_BOWL,
+  );
 }, 60_000);
 
 /** Hold a target for `s` seconds; returns the verdict if one came. */

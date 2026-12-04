@@ -33,6 +33,8 @@ export interface UiState {
   buildSelected: string | null;
   hover: Cell | null;
   help: boolean;
+  /** the teleop overlay is open (live physics; the house is paused meanwhile) */
+  teleop: boolean;
   info: InfoTarget | null;
   /** build mode: the wall tool is on, and the edge under the pointer */
   wallTool: boolean;
@@ -92,6 +94,7 @@ class Store {
     buildSelected: null,
     hover: null,
     help: !helpSeen(),
+    teleop: false,
     info: null,
     wallTool: false,
     wallHover: null,
@@ -210,6 +213,20 @@ class Store {
     const i = rs.findIndex((r) => r.id === this.ui.selectedRobot);
     const next = rs[(i + dir + rs.length) % rs.length];
     this.set({ selectedRobot: next?.id ?? null, menu: null });
+  }
+
+  private speedBeforeTeleop = 3;
+
+  /** Open teleop: the house pauses while you drive the G1 in live physics. */
+  openTeleop(): void {
+    if (this.ui.teleop) return;
+    this.speedBeforeTeleop = this.ui.speed;
+    this.set({ teleop: true, speed: 0, menu: null, info: null });
+  }
+
+  closeTeleop(): void {
+    if (!this.ui.teleop) return;
+    this.set({ teleop: false, speed: this.speedBeforeTeleop });
   }
 
   dismissHelp(): void {

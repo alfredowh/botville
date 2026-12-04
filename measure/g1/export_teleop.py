@@ -9,8 +9,8 @@ teleop success uses the same grasp rule as the measured rollouts.
 
 Visual geoms are dropped (Botville renders its own glTF); collision meshes are decimated.
 
-    cd measure/g1 && uv run python ../../lab/teleop/export_scene.py
-Writes lab/teleop/public/scene/{table_bowl.xml, meta.json, meshes/*.stl}.
+    cd measure/g1 && uv run python export_teleop.py
+Writes public/teleop/scene/{table_bowl.xml, meta.json, meshes/*.stl, licence notice}.
 """
 
 from __future__ import annotations
@@ -26,10 +26,11 @@ import mujoco
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / "measure" / "g1"))
+sys.path.insert(0, str(HERE))
 import g1lib as g  # noqa: E402
 
-OUT = HERE / "public" / "scene"
+ROOT = HERE.parents[1]
+OUT = ROOT / "public" / "teleop" / "scene"
 STANDOFF = 0.30  # near table edge in front of the pelvis (m)
 BOWL_POS = [STANDOFF + 0.15, -0.18, 0.75]  # bowl base centre, right of the robot's midline
 MAX_FACES = 400  # per collision mesh after decimation
@@ -84,7 +85,8 @@ def main() -> None:
 
     spec = g.base_spec()
     for geom in list(spec.geoms):
-        if geom.group == 1:
+        # visual geoms are drawn by Botville's own glTF; the wordmark plate is not shipped at all
+        if geom.group == 1 or "logo" in str(geom.meshname):
             geom.delete()
     for j in list(spec.joints):
         if j.type == mujoco.mjtJoint.mjJNT_FREE and j.parent.name == "pelvis":
@@ -177,6 +179,11 @@ def main() -> None:
         "meshes_mb": {"raw": round(raw / 1e6, 1), "decimated": round(small / 1e6, 2)},
     }
     (OUT / "meta.json").write_text(json.dumps(meta, indent=1))
+    shutil.copy(ROOT / "public" / "g1" / "LICENSE-unitree.txt", OUT / "LICENSE-unitree.txt")
+    (OUT / "NOTICE.md").write_text(
+        "# Notice\n\nThe collision meshes in `meshes/` are decimated from the Unitree G1 model "
+        "(`g1_29dof_with_hand_rev_1_0`, unitree_rl_gym, BSD-3-Clause, see `LICENSE-unitree.txt`). "
+        "Botville is not affiliated with or endorsed by Unitree.\n")
     print(f"wrote {OUT}: {len(spec.meshes)} meshes {raw / 1e6:.1f} MB -> {small / 1e6:.2f} MB, "
           f"nq={m.nq} nu={m.nu} ngeom={m.ngeom}")
 

@@ -144,6 +144,16 @@ function RobotDetail({ r }: { r: RobotState }) {
           onClick={() => store.set({ info: { kind: "robot", id: r.id } })}
         />
         <span className="spacer" />
+        {r.spec.measured && (
+          <button
+            type="button"
+            className="btn small"
+            onClick={() => store.openTeleop()}
+            title="Drive this G1 yourself in live physics: keyboard, gamepad or your hand (webcam)"
+          >
+            Teleop
+          </button>
+        )}
         <CameraSwitch />
         <label className="switch small" title="Pick household jobs automatically when idle">
           <input

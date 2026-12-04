@@ -5,6 +5,9 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   base: "./",
   plugins: [react()],
+  // the MuJoCo WebAssembly glue finds its .wasm next to itself; pre-bundling would break that
+  optimizeDeps: { exclude: ["@mujoco/mujoco"] },
+  worker: { format: "es" },
   test: {
     include: ["tests/**/*.test.ts"],
     environment: "node",

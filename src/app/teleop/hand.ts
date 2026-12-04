@@ -11,11 +11,11 @@
 // and the target holds still while the hand is lost (the grip does not drop).
 import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
 import type { Input } from "./input";
-import type { Command } from "./sim";
+import type { Command, Vec3 } from "./sim";
 
-const BASE = `${import.meta.env.BASE_URL}mediapipe/`;
+const BASE = new URL(`${import.meta.env.BASE_URL}teleop/mediapipe/`, document.baseURI).href;
 /** pad position the calibration pose maps to (robot frame, m) */
-const HOME: [number, number, number] = [0.3, -0.22, 0.92];
+const HOME: Vec3 = [0.3, -0.22, 0.92];
 const GAIN = { lateral: 0.7, vertical: 0.6, forward: 0.5 };
 /** thumb-index gap / hand size: open at or above OPEN, closed at or below CLOSED */
 const OPEN = 0.55;
@@ -53,7 +53,7 @@ export async function hand(): Promise<HandInput> {
 
   let calib: Calib | null = null;
   let wantCalib = true; // the first steady detection becomes the calibration
-  let target: [number, number, number] = [...HOME];
+  let target: Vec3 = [...HOME];
   let pinch = 0;
   let lostSince: number | null = null;
   let lastT = -1;
@@ -109,12 +109,16 @@ export async function hand(): Promise<HandInput> {
       wantCalib = false;
     }
     if (!calib) return;
-    const goal: [number, number, number] = [
+    const goal: Vec3 = [
       HOME[0] + GAIN.forward * (size / calib.size - 1),
       HOME[1] + GAIN.lateral * (mx - calib.x), // selfie mirror: hand to your right moves it right
       HOME[2] - GAIN.vertical * (my - calib.y),
     ];
-    for (let k = 0; k < 3; k++) target[k] += 0.35 * ((goal[k] as number) - target[k]);
+    target = [
+      target[0] + 0.35 * (goal[0] - target[0]),
+      target[1] + 0.35 * (goal[1] - target[1]),
+      target[2] + 0.35 * (goal[2] - target[2]),
+    ];
     const gap = Math.hypot(thumb.x - index.x, thumb.y - index.y) / Math.max(size, 1e-3);
     const want = Math.max(0, Math.min(1, (OPEN - gap) / (OPEN - CLOSED)));
     pinch += 0.5 * (want - pinch);

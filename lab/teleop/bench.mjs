@@ -1,11 +1,11 @@
 // Steps per second of the exported G1 teleop scene in the official MuJoCo WebAssembly build
 // (single-threaded, the build a static site can use). Node, not a browser: a lower bound check.
-//   npm run bench
+//   node lab/teleop/bench.mjs
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import loadMujoco from "@mujoco/mujoco";
 
-const dir = join(import.meta.dirname, "public", "scene");
+const dir = join(import.meta.dirname, "..", "..", "public", "teleop", "scene");
 const meta = JSON.parse(readFileSync(join(dir, "meta.json"), "utf-8"));
 const t0 = performance.now();
 const mj = await loadMujoco();

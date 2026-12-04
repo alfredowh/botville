@@ -1,7 +1,7 @@
 # Parity: play script.json in Python MuJoCo (the export version) and log wrist and bowl every 100 steps.
 import json, sys, numpy as np, mujoco
 from pathlib import Path
-here = Path(__file__).parent; scene = here.parent / "public" / "scene"
+here = Path(__file__).parent; scene = here.parents[2] / "public" / "teleop" / "scene"
 S = json.loads((here / "script.json").read_text()); meta = json.loads((scene / "meta.json").read_text())
 m = mujoco.MjModel.from_xml_path(str(scene / "table_bowl.xml")); d = mujoco.MjData(m)
 mujoco.mj_resetDataKeyframe(m, d, m.key("home").id)

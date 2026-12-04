@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased] (planned v0.7.0)
+
+- **Cameras:** Home (overview), Follow (keeps the selected G1 centred) and Eyes (the view from the G1's head, looking at its hands), in the bottom bar or with C.
+- **Teleop in live physics:** the Teleop button of a G1 opens MuJoCo (WebAssembly) running the G1 at the dining table with a bowl, with the measured programs' physics settings and grasp rule. Drive it with the keyboard, a gamepad, or your hand in front of the webcam (MediaPipe hand tracking, self-hosted, frames stay in the browser). The house pauses meanwhile.
+- **Success monitor:** every attempt gets a verdict (done, dropped, knocked over, collision, timed out) with the cause and the missed closes; the session's success rate with a 95% interval is shown next to the G1 program's measured rate for the same bowl position, and exports as JSON.
+- **Same physics as the measurements:** the browser build and the Python MuJoCo used for the measured skills agree to 1.2 mm on the same teleop script (`lab/teleop/parity`).
+
 ## [0.6.0] - 2026-12-04
 
 Only the measured G1: the assumed Rover and Sweeper, the fleet planner and prices are gone, and the furniture decides what the G1 can do.

@@ -53,6 +53,8 @@ This is the seam for other backends, and the G1 uses it: for a robot with a **me
 
 **Determinism.** Fixed tick (0.25 s), seeded RNG, no wall-clock in the core, so a full day with the same seed and layout reproduces exactly (a unit test checks this).
 
+**Teleop (live physics).** `src/app/teleop/` runs MuJoCo's official WebAssembly build (single-threaded, so it needs no cross-origin-isolation headers on GitHub Pages) in a Web Worker. The scene (`public/teleop/scene`, written by `measure/g1/export_teleop.py`) is the G1 at the dining table with a bowl, with the measured skills' physics: pelvis, legs, waist and left arm rigid at the home pose, right arm and Dex3 hand simulated, the grasp-assist weld. The operator's input (keyboard, gamepad, or MediaPipe hand tracking from the webcam, `hand.ts`) moves a mocap target welded to the right wrist, at the palm-down pinch orientation, and sets the hand closure. `src/core/teleop.ts` (pure, unit-tested) turns samples of the task state into one verdict per attempt and session statistics. The house simulation is paused while teleop is open and does not depend on it.
+
 ## Performance
 
 A simulated day with one to three G1s runs in well under a second in Node; `npm run bench` (about 190 days) takes about 100 s.
