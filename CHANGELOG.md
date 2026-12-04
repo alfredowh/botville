@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] (planned v0.7.0)
+## [0.7.0] - 2026-12-04
 
 - **Cameras:** Home (overview), Follow (keeps the selected G1 centred) and Eyes (the view from the G1's head, looking at its hands), in the bottom bar or with C.
 - **Teleop in live physics:** the Teleop button of a G1 opens MuJoCo (WebAssembly) running the G1 in one of three tasks, with the measured programs' physics settings and grasp rule: pick up a bowl at the table, take a can from the robot-friendly fridge's 1.05 m shelf (a tight corridor under the shelf above; the measured program manages 7 of 20), or unload a bowl from the dishwasher rack (the program: 16 of 20). Every attempt starts with the hand at a ready point in front of the furniture. Drive it with the keyboard, a gamepad, or your hand in front of the webcam (MediaPipe hand tracking, self-hosted, frames stay in the browser). The house pauses meanwhile.
