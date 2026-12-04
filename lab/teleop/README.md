@@ -13,6 +13,18 @@ Goal (requested 2026-12-04, planned for v0.7): drive the G1 yourself, with a gam
 
 **Promoted to the app (2026-12-04):** teleop now lives in `src/app/teleop/` (physics worker, view, inputs, overlay) and `src/core/teleop.ts` (success monitor), opened with the Teleop button of a selected G1; the scene is exported by `measure/g1/export_teleop.py` into `public/teleop/scene/`, MediaPipe is self-hosted by `scripts/setup-teleop.ts`. Tests: `tests/core/teleop.test.ts`, `tests/app/teleop.test.ts`. What stays here: the WebAssembly benchmark (`bench.mjs`) and the Python vs WebAssembly parity check (`parity/`).
 
+**Tasks (2026-12-04), each from a measured situation** (`measure/g1/export_teleop.py` `TASKS`):
+
+| Task | Situation | Measured program | What makes it hard in teleop (from the scripted tests) |
+| --- | --- | --- | --- |
+| Bowl at the table | bowl 0.45 m ahead, 0.18 m to the right, table 0.75 m | 20/20 (nearest bin) | little: pressing on the table harder than 30 N is a collision |
+| Can in the fridge | robot-friendly drinks shelf 1.05 m, fridge front 0.20 m ahead | 7/20 | a corridor under the shelf above: entering with the pad above about 1.18 m scrapes the wrist |
+| Bowl in the dishwasher | upper rack at 0.55 m, 10 cm walls | 16/20 | at the near rim the open thumb hits the rack's front wall; the far rim works |
+
+Since the fridge task the waist gives way (springs toward the home pose, 120 Nm/rad); with a rigid waist the hand cannot reach into the fridge. Every attempt starts with the hand at the task's ready point (simulated during reset, not counted). The JSON export carries every attempt's trajectory at 10 Hz.
+
+**Not yet tried:** a real gamepad, a person at a webcam (only a hurobo clip as fake webcam), success rates from people. A first operator session (5 attempts per task, each input) would give the first human numbers next to the measured ones.
+
 ## Measured so far (Python MuJoCo 3.3.0, the exported scene)
 
 - 15,000 steps/s on this machine (real time needs 500 at the 2 ms step).
