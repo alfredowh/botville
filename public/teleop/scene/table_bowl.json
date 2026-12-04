@@ -1,16 +1,60 @@
 {
-  "source": "measure/g1 g1lib.base_spec + add_table + add_item(bowl) + add_grasp",
+  "task": "table_bowl",
+  "label": "Pick up the bowl",
+  "source": "measure/g1 g1lib.base_spec + furniture + add_item(bowl) + add_grasp",
   "mujoco_python": "3.3.0",
   "timestep": 0.002,
-  "table_h": 0.75,
-  "bowl_pos": [0.44999999999999996, -0.18, 0.75],
-  "pad_in_wrist": [0.11439158652502104, 0.07740804939431001, 1.8482125251711133e-6],
-  "pinch_quat": [0.6875430427293097, -0.6854527959644836, 0.1736504088808087, 0.16518039954704894],
-  "grasp_capture_m": 0.025,
-  "bowl_rim": {
+  "item": "bowl",
+  "item_pos": [0.45, -0.18, 0.75],
+  "surface_z": 0.75,
+  "lift_m": 0.05,
+  "out_before_x": null,
+  "feature": {
+    "kind": "rim",
     "r": 0.075,
     "dz": 0.05
   },
+  "furniture_body": "table",
+  "boxes": [
+    {
+      "pos": [0.9, 0.0, 0.735],
+      "quat": [1.0, 0.0, 0.0, 0.0],
+      "size": [0.6, 0.6, 0.015],
+      "rgba": [0.6899999976158142, 0.5400000214576721, 0.3700000047683716, 1.0]
+    },
+    {
+      "pos": [0.35, -0.55, 0.36],
+      "quat": [1.0, 0.0, 0.0, 0.0],
+      "size": [0.03, 0.03, 0.36],
+      "rgba": [0.6899999976158142, 0.5400000214576721, 0.3700000047683716, 1.0]
+    },
+    {
+      "pos": [0.35, 0.55, 0.36],
+      "quat": [1.0, 0.0, 0.0, 0.0],
+      "size": [0.03, 0.03, 0.36],
+      "rgba": [0.6899999976158142, 0.5400000214576721, 0.3700000047683716, 1.0]
+    },
+    {
+      "pos": [1.45, -0.55, 0.36],
+      "quat": [1.0, 0.0, 0.0, 0.0],
+      "size": [0.03, 0.03, 0.36],
+      "rgba": [0.6899999976158142, 0.5400000214576721, 0.3700000047683716, 1.0]
+    },
+    {
+      "pos": [1.45, 0.55, 0.36],
+      "quat": [1.0, 0.0, 0.0, 0.0],
+      "size": [0.03, 0.03, 0.36],
+      "rgba": [0.6899999976158142, 0.5400000214576721, 0.3700000047683716, 1.0]
+    }
+  ],
+  "measured": {
+    "skill": "pickDishes",
+    "forwardM": 0.45,
+    "lateralM": 0.15
+  },
+  "pad_in_wrist": [0.11439158652502104, 0.07740804939431001, 1.8482125251711133e-6],
+  "pinch_quat": [0.6875430427293097, -0.6854527959644836, 0.1736504088808087, 0.16518039954704894],
+  "grasp_capture_m": 0.025,
   "hand_open": {
     "thumb_0": 0.0,
     "thumb_1": 0.3,
@@ -44,7 +88,10 @@
     "right_hand_middle_0_joint",
     "right_hand_middle_1_joint",
     "right_hand_index_0_joint",
-    "right_hand_index_1_joint"
+    "right_hand_index_1_joint",
+    "waist_yaw_joint",
+    "waist_roll_joint",
+    "waist_pitch_joint"
   ],
   "pose": {
     "left_hip_pitch_joint": -0.3,
@@ -99,9 +146,5 @@
   "contact_depth_m": {
     "furniture": 0.004,
     "hand": 0.015
-  },
-  "meshes_mb": {
-    "raw": 26.0,
-    "decimated": 2.3
   }
 }

@@ -1,10 +1,11 @@
-// The teleop 3D view: the G1 posed from the physics state, the table and bowl, a side camera the
+// The teleop 3D view: the G1 posed from the physics state, the task's furniture and item, a side camera the
 // user can orbit and the robot's head camera. Plain three.js on its own canvas (the house scene is
 // paused and hidden behind the teleop overlay).
 import {
   AmbientLight,
   BoxGeometry,
   Color,
+  CylinderGeometry,
   DirectionalLight,
   DoubleSide,
   Group,
@@ -41,7 +42,10 @@ export class TeleopView {
   private renderer: WebGLRenderer;
   private scene = new Scene();
   private world = new Group();
+  /** the item (bowl or can), posed from the physics state */
   private bowl = new Group();
+  private furniture = new Group();
+  private sceneTask = "";
   private bowlMat = new MeshStandardMaterial({
     color: "#f4f1ea",
     side: DoubleSide,
@@ -69,29 +73,13 @@ export class TeleopView {
     this.world.matrix.copy(MJ_TO_THREE);
     s.add(this.world);
 
-    const mat = (c: string) => new MeshStandardMaterial({ color: c, roughness: 0.8 });
-    this.world.add(new Mesh(new PlaneGeometry(6, 6), mat("#d8d2c4")));
-    // Botville's dining table as in measure/g1 (near edge 0.30 m in front of the pelvis)
-    const top = new Mesh(new BoxGeometry(1.2, 1.2, 0.03), mat("#a87b4f"));
-    top.position.set(0.9, 0, 0.735);
-    this.world.add(top);
-    for (const sx of [-1, 1])
-      for (const sy of [-1, 1]) {
-        const leg = new Mesh(new BoxGeometry(0.06, 0.06, 0.72), mat("#6b4a2e"));
-        leg.position.set(0.9 + sx * 0.55, sy * 0.55, 0.36);
-        this.world.add(leg);
-      }
-    // the bowl: base 4.5 cm, rim 8 cm radius, 5.5 cm high (measure/g1 constants), open on top
-    const profile = [
-      [0, 0],
-      [0.045, 0],
-      [0.06, 0.02],
-      [0.075, 0.045],
-      [0.08, 0.055],
-    ].map(([x, y]) => new Vector2(x, y));
-    const bowlMesh = new Mesh(new LatheGeometry(profile, 32), this.bowlMat);
-    bowlMesh.rotation.x = Math.PI / 2; // lathe axis (local y) to MuJoCo z
-    this.bowl.add(bowlMesh);
+    this.world.add(
+      new Mesh(
+        new PlaneGeometry(6, 6),
+        new MeshStandardMaterial({ color: "#d8d2c4", roughness: 0.8 }),
+      ),
+    );
+    this.world.add(this.furniture);
     this.world.add(this.bowl);
     this.targetDot = new Mesh(
       new SphereGeometry(0.012, 16, 12),
@@ -151,8 +139,60 @@ export class TeleopView {
     }
   }
 
+  /** Build the task's furniture (boxes from the exported scene) and item, once per task. */
+  private setScene(meta: Meta): void {
+    if (this.sceneTask === meta.task) return;
+    this.sceneTask = meta.task;
+    this.furniture.clear();
+    for (const b of meta.boxes) {
+      const box = new Mesh(
+        new BoxGeometry(b.size[0] * 2, b.size[1] * 2, b.size[2] * 2),
+        new MeshStandardMaterial({
+          color: new Color(b.rgba[0], b.rgba[1], b.rgba[2]),
+          roughness: 0.8,
+        }),
+      );
+      box.position.set(...b.pos);
+      box.quaternion.set(b.quat[1], b.quat[2], b.quat[3], b.quat[0]);
+      this.furniture.add(box);
+    }
+    this.bowl.clear();
+    if (meta.item === "can") {
+      // a 330 ml can, 3.3 cm radius, 12.2 cm tall (measure/g1), origin at its base
+      const can = new Mesh(new CylinderGeometry(0.033, 0.033, 0.122, 24), this.bowlMat);
+      can.rotation.x = Math.PI / 2; // cylinder axis (local y) to MuJoCo z
+      can.position.z = 0.061;
+      this.bowl.add(can);
+    } else {
+      // the bowl: base 4.5 cm, rim 8 cm radius, 5.5 cm high (measure/g1 constants), open on top
+      const profile = [
+        [0, 0],
+        [0.045, 0],
+        [0.06, 0.02],
+        [0.075, 0.045],
+        [0.08, 0.055],
+      ].map(([x, y]) => new Vector2(x, y));
+      const bowl = new Mesh(new LatheGeometry(profile, 32), this.bowlMat);
+      bowl.rotation.x = Math.PI / 2;
+      this.bowl.add(bowl);
+    }
+    this.bowlColor = meta.item === "can" ? "#d9483b" : "#f4f1ea";
+    // look at the item from the side and from the head
+    const [x, y, z] = meta.item_pos;
+    this.controls.target.copy(toThree([x - 0.05, y - 0.05, z + 0.05]));
+    // the table from the front right; the fridge over the right shoulder (the working hand), into the open front
+    this.side.position.copy(
+      toThree(meta.item === "can" ? [x - 1.05, y - 0.6, z + 0.2] : [x + 1.0, y - 1.15, z + 0.75]),
+    );
+    this.controls.update();
+    this.eyes.lookAt(toThree([x + 0.05, y, z]));
+  }
+
+  private bowlColor = "#f4f1ea";
+
   /** Pose everything from the physics state and draw one frame. */
   render(st: TeleopState | null, meta: Meta | null): void {
+    if (meta) this.setScene(meta);
     if (st && meta) {
       this.pelvis?.position.set(0, 0, meta.stand_z);
       for (const [name, j] of this.joints) {
@@ -164,7 +204,7 @@ export class TeleopView {
       this.bowl.quaternion.set(x, y, z, w);
       this.targetDot.position.set(...st.target);
       const near = st.featureDist < meta.grasp_capture_m;
-      this.bowlMat.color.set(st.grasped ? "#8fd3b6" : near ? "#cdeedd" : "#f4f1ea");
+      this.bowlMat.color.set(st.grasped ? "#8fd3b6" : near ? "#cdeedd" : this.bowlColor);
     }
     this.renderer.render(this.scene, this.camera === "eyes" ? this.eyes : this.side);
   }

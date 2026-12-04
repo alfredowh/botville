@@ -5,30 +5,30 @@ import { join } from "node:path";
 import loadMujoco from "@mujoco/mujoco";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Meta, TeleopSim } from "../../src/app/teleop/sim";
-import { PICK_BOWL } from "../../src/core/teleop";
+import { taskFromScene } from "../../src/core/teleop";
 
 const dir = join(import.meta.dirname, "..", "..", "public", "teleop", "scene");
 let sim: TeleopSim;
+let can: TeleopSim;
 
 beforeAll(async () => {
   const mj = await loadMujoco();
   const meshes: Record<string, Uint8Array> = {};
   for (const f of readdirSync(join(dir, "meshes")))
     meshes[`meshes/${f}`] = new Uint8Array(readFileSync(join(dir, "meshes", f)));
-  const meta = JSON.parse(readFileSync(join(dir, "meta.json"), "utf-8")) as Meta;
-  sim = new TeleopSim(
-    mj,
-    readFileSync(join(dir, "table_bowl.xml"), "utf-8"),
-    meshes,
-    meta,
-    PICK_BOWL,
-  );
+  const load = (task: string) => {
+    const meta = JSON.parse(readFileSync(join(dir, `${task}.json`), "utf-8")) as Meta;
+    const xml = readFileSync(join(dir, `${task}.xml`), "utf-8");
+    return new TeleopSim(mj, xml, meshes, meta, taskFromScene(meta));
+  };
+  sim = load("table_bowl");
+  can = load("fridge_can");
 }, 60_000);
 
 /** Hold a target for `s` seconds; returns the verdict if one came. */
-function hold(target: [number, number, number], pinch: number, s: number) {
+function hold(target: [number, number, number], pinch: number, s: number, on = sim) {
   let v = null;
-  for (let i = 0; i < s * 20 && !v; i++) v = sim.advance({ target, pinch }, 0.05);
+  for (let i = 0; i < s * 20 && !v; i++) v = on.advance({ target, pinch }, 0.05);
   return v;
 }
 
@@ -74,5 +74,41 @@ describe("teleop: pick up the bowl", () => {
     hold(above(0.04), 1, 0.5);
     const v = hold(above(0.04), 0, 2);
     expect(v?.outcome).toBe("dropped");
+  }, 60_000);
+});
+
+// can on the robot-friendly fridge's 1.05 m shelf, fridge front at x = 0.20; grip 10 cm up the can
+describe("teleop: take a can from the fridge", () => {
+  // the corridor between the can top (1.17 m) and the shelf above (1.33 m) is tight: entering with
+  // the pad higher than about 1.18 m scrapes the wrist on the shelf above (a collision)
+  const GRIP: [number, number, number] = [0.32, -0.08, 1.051 + 0.102];
+  const IN = 1.175;
+  function reachAndGrip() {
+    can.reset();
+    hold([0.1, -0.08, IN], 0, 3, can);
+    hold([GRIP[0], GRIP[1], IN], 0, 2, can);
+    hold(GRIP, 0, 2, can);
+    expect(can.featureDistance()).toBeLessThan(0.025);
+    hold(GRIP, 1, 1, can);
+    expect(can.state().grasped).toBe(true);
+    hold([GRIP[0], GRIP[1], IN], 1, 1, can);
+  }
+
+  it("rising in front, entering low, gripping and pulling it out is done", () => {
+    reachAndGrip();
+    const v = hold([0.1, GRIP[1], IN], 1, 4, can);
+    expect(v?.outcome).toBe("done");
+  }, 60_000);
+
+  it("lifted but still in the fridge is not done yet", () => {
+    reachAndGrip();
+    expect(can.monitor.verdict).toBeNull();
+    expect(can.monitor.status).toMatch(/bring it out/);
+  }, 60_000);
+
+  it("entering too high scrapes the shelf above", () => {
+    can.reset();
+    hold([0.1, -0.08, 1.205], 0, 3, can);
+    expect(hold([GRIP[0], GRIP[1], 1.205], 0, 2, can)?.outcome).toBe("collision");
   }, 60_000);
 });

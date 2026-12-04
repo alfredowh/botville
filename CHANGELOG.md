@@ -3,9 +3,9 @@
 ## [Unreleased] (planned v0.7.0)
 
 - **Cameras:** Home (overview), Follow (keeps the selected G1 centred) and Eyes (the view from the G1's head, looking at its hands), in the bottom bar or with C.
-- **Teleop in live physics:** the Teleop button of a G1 opens MuJoCo (WebAssembly) running the G1 at the dining table with a bowl, with the measured programs' physics settings and grasp rule. Drive it with the keyboard, a gamepad, or your hand in front of the webcam (MediaPipe hand tracking, self-hosted, frames stay in the browser). The house pauses meanwhile.
+- **Teleop in live physics:** the Teleop button of a G1 opens MuJoCo (WebAssembly) running the G1 in one of two tasks, with the measured programs' physics settings and grasp rule: pick up a bowl at the table, or take a can from the robot-friendly fridge's 1.05 m shelf (a tight corridor under the shelf above; the measured program manages 7 of 20). Drive it with the keyboard, a gamepad, or your hand in front of the webcam (MediaPipe hand tracking, self-hosted, frames stay in the browser). The house pauses meanwhile.
 - **Success monitor:** every attempt gets a verdict (done, dropped, knocked over, collision, timed out) with the cause and the missed closes; the session's success rate with a 95% interval is shown next to the G1 program's measured rate for the same bowl position, and exports as JSON.
-- **Same physics as the measurements:** the browser build and the Python MuJoCo used for the measured skills agree to 1.2 mm on the same teleop script (`lab/teleop/parity`).
+- **Same physics as the measurements:** the browser build and the Python MuJoCo used for the measured skills agree on the same teleop script (wrist within 4.8 mm, mean 0.2 mm; bowl within 0.01 mm; `lab/teleop/parity`). The teleop G1 stands still with a compliant waist (springs toward the home pose), so reaching far leans the torso as the measured programs' whole-body IK does.
 
 ## [0.6.0] - 2026-12-04
 

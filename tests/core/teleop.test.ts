@@ -3,6 +3,7 @@ import { Monitor, PICK_BOWL, type Sample, stats, wilson } from "../../src/core/t
 
 const base: Sample = {
   t: 0,
+  itemX: 0.45,
   itemZ: 0.75,
   itemUp: 1,
   grasped: false,
@@ -47,6 +48,23 @@ describe("teleop success monitor", () => {
     expect(run(new Monitor(PICK_BOWL), 0, 100, {})?.outcome).toBe("timed_out");
   });
 
+  it("a task that needs the item out of the furniture is done only once it is out", () => {
+    const m = new Monitor({
+      ...PICK_BOWL,
+      id: "fridge_can",
+      item: "can",
+      surfaceZ: 1.05,
+      liftM: 0.01,
+      outBeforeX: 0.2,
+    });
+    const held = { grasped: true, closure: 1, itemZ: 1.07 };
+    expect(run(m, 0, 2, { ...held, itemX: 0.3 })).toBeNull();
+    expect(m.status).toMatch(/bring it out/);
+    const v = run(m, 2, 1.5, { ...held, itemX: 0.15 });
+    expect(v?.outcome).toBe("done");
+    expect(v?.why).toMatch(/Taken out/);
+  });
+
   it("gives one verdict per attempt", () => {
     const m = new Monitor(PICK_BOWL);
     expect(run(m, 0, 1, { furnitureHit: true })).not.toBeNull();
@@ -57,7 +75,7 @@ describe("teleop success monitor", () => {
     const [lo, hi] = wilson(7, 20);
     expect(lo).toBeCloseTo(0.181, 2);
     expect(hi).toBeCloseTo(0.567, 2);
-    const s = stats("pickBowl", [
+    const s = stats("table_bowl", [
       { outcome: "done", t: 10, why: "", misses: 1 },
       { outcome: "dropped", t: 20, why: "", misses: 0 },
     ]);

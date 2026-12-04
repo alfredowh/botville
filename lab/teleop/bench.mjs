@@ -6,7 +6,7 @@ import { join } from "node:path";
 import loadMujoco from "@mujoco/mujoco";
 
 const dir = join(import.meta.dirname, "..", "..", "public", "teleop", "scene");
-const meta = JSON.parse(readFileSync(join(dir, "meta.json"), "utf-8"));
+const meta = JSON.parse(readFileSync(join(dir, "table_bowl.json"), "utf-8"));
 const t0 = performance.now();
 const mj = await loadMujoco();
 const tLoad = performance.now();

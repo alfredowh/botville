@@ -4,6 +4,8 @@
 /** One observation of the task state. Heights in metres, world frame (z up). */
 export interface Sample {
   t: number;
+  /** forward position of the item's base (robot frame) */
+  itemX: number;
   /** height of the item's base above the floor */
   itemZ: number;
   /** z component of the item's up axis: 1 upright, 0 on its side */
@@ -32,6 +34,10 @@ export interface Verdict {
 export interface TaskSpec {
   id: string;
   label: string;
+  /** what is picked ("bowl", "can"), for the status lines */
+  item: string;
+  /** the item must also leave the furniture: its base forward of the robot below this (m) */
+  outBeforeX?: number | null;
   /** surface the item starts on (m) */
   surfaceZ: number;
   /** lift above the surface that counts as done (m) */
@@ -45,8 +51,9 @@ export interface TaskSpec {
 }
 
 export const PICK_BOWL: TaskSpec = {
-  id: "pickBowl",
+  id: "table_bowl",
   label: "Pick up the bowl",
+  item: "bowl",
   surfaceZ: 0.75,
   liftM: 0.05,
   holdS: 1,
@@ -54,6 +61,31 @@ export const PICK_BOWL: TaskSpec = {
   closeAt: 0.54,
   captureM: 0.025,
 };
+
+/** A task from an exported teleop scene's description (public/teleop/scene/<task>.json). */
+export function taskFromScene(m: {
+  task: string;
+  label: string;
+  item: string;
+  surface_z: number;
+  lift_m: number;
+  out_before_x: number | null;
+  grasp_on_closure: number;
+  grasp_capture_m: number;
+}): TaskSpec {
+  return {
+    id: m.task,
+    label: m.label,
+    item: m.item,
+    surfaceZ: m.surface_z,
+    liftM: m.lift_m,
+    outBeforeX: m.out_before_x,
+    holdS: 1,
+    timeoutS: 90,
+    closeAt: m.grasp_on_closure,
+    captureM: m.grasp_capture_m,
+  };
+}
 
 /** Tracks one attempt; `update` returns a verdict once, then the attempt is over. */
 export class Monitor {
@@ -87,24 +119,33 @@ export class Monitor {
     } else if (s.closure < this.task.closeAt * 0.5) this.closing = false;
 
     if (s.itemUp < Math.cos((45 * Math.PI) / 180) && !s.grasped)
-      return end("knocked_over", "The bowl tipped over");
-    if (s.furnitureHit) return end("collision", "The hand or arm pressed hard into the table");
+      return end("knocked_over", `The ${this.task.item} tipped over`);
+    if (s.furnitureHit) return end("collision", "The hand or arm hit the furniture hard");
     if (this.wasGrasped && !s.grasped && above > 0.02)
-      return end("dropped", "The bowl was let go in the air");
+      return end("dropped", `The ${this.task.item} was let go in the air`);
     this.wasGrasped = s.grasped;
 
-    if (s.grasped && above >= this.task.liftM) {
+    const out = this.task.outBeforeX == null || s.itemX < this.task.outBeforeX;
+    if (s.grasped && above >= this.task.liftM && out) {
       this.liftedSince ??= s.t;
       if (s.t - this.liftedSince >= this.task.holdS)
-        return end("done", `Lifted ${(above * 100).toFixed(0)} cm and held`);
-      this.status = "holding it up…";
+        return end(
+          "done",
+          this.task.outBeforeX == null
+            ? `Lifted ${(above * 100).toFixed(0)} cm and held`
+            : `Taken out and held`,
+        );
+      this.status = "holding it…";
     } else {
       this.liftedSince = null;
+      const item = this.task.item;
       this.status = s.grasped
-        ? "grasped: lift it 5 cm"
+        ? this.task.outBeforeX == null
+          ? `grasped: lift it ${(this.task.liftM * 100).toFixed(0)} cm`
+          : `grasped: lift it and bring it out`
         : s.featureDist < 0.08
-          ? `rim ${(s.featureDist * 100).toFixed(1)} cm away: close the hand within 2.5 cm`
-          : "move the hand to the bowl rim";
+          ? `${item} ${(s.featureDist * 100).toFixed(1)} cm away: close the hand within ${(this.task.captureM * 100).toFixed(1)} cm`
+          : `move the hand to the ${item}`;
     }
     if (t >= this.task.timeoutS) return end("timed_out", `No grasp within ${this.task.timeoutS} s`);
     return null;

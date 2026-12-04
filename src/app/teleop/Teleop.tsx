@@ -3,7 +3,7 @@
 // rate next to the G1's measured autonomous rate for the same situation.
 import { useEffect, useRef, useState } from "react";
 import { type Bin, MODELS } from "../../core/measured";
-import { PICK_BOWL, stats, type Verdict } from "../../core/teleop";
+import { stats, type Verdict } from "../../core/teleop";
 import { store } from "../store";
 import { type HandInput, hand } from "./hand";
 import { gamepad, type Input, type InputKind, keyboard } from "./input";
@@ -11,14 +11,37 @@ import type { Meta, TeleopState } from "./sim";
 import { TeleopView } from "./view";
 import type { FromWorker, ToWorker } from "./worker";
 
-/** attempts of this browser session (kept while the page is open) */
-const session: (Verdict & { input: InputKind; at: string })[] = [];
+/** the teleop tasks (public/teleop/scene/<id>.xml, exported by measure/g1/export_teleop.py) */
+const TASKS = [
+  { id: "table_bowl", label: "Bowl at the table" },
+  { id: "fridge_can", label: "Can in the fridge" },
+] as const;
+type TaskId = (typeof TASKS)[number]["id"];
 
-/** the measured situation nearest to the teleop bowl (0.45 m ahead, 0.18 m to the side) */
-function measuredNearest(): Bin | null {
-  const bins = MODELS.g1?.skills.pickDishes?.bins ?? [];
-  const d = (b: Bin) => Math.hypot((b.forwardM ?? 9) - 0.45, (b.lateralM ?? 9) - 0.18);
+/** attempts of this browser session (kept while the page is open) */
+const session: (Verdict & { task: TaskId; input: InputKind; at: string })[] = [];
+
+/** The measured situation the task is compared with: the bin of the G1 program's rollouts that
+ * matches the scene (nearest in every key the scene names). */
+function measuredFor(meta: Meta | null): Bin | null {
+  if (!meta) return null;
+  const { skill, ...keys } = meta.measured;
+  const bins = MODELS.g1?.skills[skill]?.bins ?? [];
+  const d = (b: Bin) =>
+    Object.entries(keys).reduce((sum, [k, v]) => {
+      const bv = (b as unknown as Record<string, unknown>)[k];
+      return sum + (typeof v === "number" && typeof bv === "number" ? Math.abs(bv - v) : 9);
+    }, 0);
   return bins.reduce<Bin | null>((best, b) => (!best || d(b) < d(best) ? b : best), null);
+}
+
+/** "0.45 m ahead, 0.15 m to the side" from the matched keys */
+function situationText(meta: Meta | null, bin: Bin | null): string {
+  if (!meta || !bin) return "";
+  const b = bin as unknown as Record<string, number>;
+  if (meta.measured.skill === "takeDrink")
+    return `drinks shelf at ${b.shelfH} m, fridge front ${b.standoffM} m ahead`;
+  return `bowl ${b.forwardM} m ahead, ${b.lateralM} m to the side`;
 }
 
 const BONES = [
@@ -89,11 +112,13 @@ export function Teleop() {
   const viewRef = useRef<TeleopView | null>(null);
   const inputRef = useRef<Input | null>(null);
   const [kind, setKind] = useState<InputKind>("keyboard");
+  const [task, setTask] = useState<TaskId>("table_bowl");
+  const [meta, setMeta] = useState<Meta | null>(null);
   const [cam, setCam] = useState<"side" | "eyes">("side");
   const [load, setLoad] = useState("Loading physics…");
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [, setCount] = useState(session.length);
-  const near = measuredNearest();
+  const near = measuredFor(meta);
 
   useEffect(() => {
     const c = canvas.current;
@@ -106,19 +131,25 @@ export function Teleop() {
     worker.postMessage({
       type: "init",
       base: new URL(`${import.meta.env.BASE_URL}teleop/scene/`, document.baseURI).href,
+      task,
     } satisfies ToWorker);
-    inputRef.current = keyboard();
+    setMeta(null);
+    setVerdict(null);
+    setLoad("Loading physics…");
+    inputRef.current ??= keyboard();
     let meta: Meta | null = null;
     let last: { state: TeleopState; stepsPerS: number } | null = null;
     worker.onmessage = (e: MessageEvent<FromWorker>) => {
       const m = e.data;
       if (m.type === "ready") {
         meta = m.meta;
+        setMeta(m.meta);
         setLoad(`Physics ready in ${(m.loadMs / 1000).toFixed(1)} s`);
       } else if (m.type === "state") last = m;
       else if (m.type === "verdict") {
         session.push({
           ...m.verdict,
+          task,
           input: inputRef.current?.kind ?? "keyboard",
           at: new Date().toISOString(),
         });
@@ -138,7 +169,7 @@ export function Teleop() {
       if (hint.current) hint.current.textContent = input?.status() ?? "";
       if (st && status.current && meter.current) {
         status.current.textContent = st.verdict ? "" : st.status;
-        meter.current.textContent = `pad ${(st.featureDist * 100).toFixed(1)} cm from the rim · hand ${Math.round(st.closure * 100)}% closed${st.grasped ? " · grasped" : ""} · press on table ${st.pressN.toFixed(0)} N · ${last?.stepsPerS ?? 0} steps/s`;
+        meter.current.textContent = `pad ${(st.featureDist * 100).toFixed(1)} cm from the ${meta?.item === "can" ? "grip" : "rim"} · hand ${Math.round(st.closure * 100)}% closed${st.grasped ? " · grasped" : ""} · press on furniture ${st.pressN.toFixed(0)} N · ${last?.stepsPerS ?? 0} steps/s`;
       }
     };
     frame();
@@ -162,10 +193,12 @@ export function Teleop() {
       window.removeEventListener("resize", onResize);
       worker.postMessage({ type: "stop" } satisfies ToWorker);
       worker.terminate();
-      inputRef.current?.dispose();
       view.dispose();
     };
-  }, []);
+  }, [task]);
+
+  // the input device outlives a task switch; dispose it when the overlay closes
+  useEffect(() => () => inputRef.current?.dispose(), []);
 
   useEffect(() => {
     if (viewRef.current) viewRef.current.camera = cam;
@@ -204,11 +237,28 @@ export function Teleop() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const s = stats(PICK_BOWL.id, session);
+  const mine = session.filter((v) => v.task === task);
+  const s = stats(task, mine);
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   const exportJson = () => {
     const blob = new Blob(
-      [JSON.stringify({ task: PICK_BOWL, stats: s, measured: near, attempts: session }, null, 1)],
+      [
+        JSON.stringify(
+          {
+            tasks: TASKS.map((t) => ({
+              ...t,
+              stats: stats(
+                t.id,
+                session.filter((v) => v.task === t.id),
+              ),
+            })),
+            current: { task, scene: meta?.measured, measured: near },
+            attempts: session,
+          },
+          null,
+          1,
+        ),
+      ],
       { type: "application/json" },
     );
     const a = document.createElement("a");
@@ -223,11 +273,26 @@ export function Teleop() {
       <canvas ref={canvas} className="teleop-canvas" />
       <div className="teleop-top panel">
         <div className="row">
-          <b>Teleop the G1: pick up the bowl</b>
+          <b>Teleop the G1: {meta?.label.toLowerCase() ?? "…"}</b>
           <span className="spacer" />
           <button type="button" className="btn small" onClick={() => store.closeTeleop()}>
             Close (Esc)
           </button>
+        </div>
+        <div className="row">
+          <span className="small muted">Task</span>
+          <fieldset className="modes" aria-label="Teleop task">
+            {TASKS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={task === t.id ? "on" : ""}
+                onClick={() => setTask(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </fieldset>
         </div>
         <div className="row">
           <span className="small muted">Input</span>
@@ -312,8 +377,8 @@ export function Teleop() {
             .filter(([, n]) => n > 0)
             .map(([k, n]) => `${k.replace("_", " ")} ${n}`)
             .join(" · ") || "none yet"}
-          . 95% Wilson interval. Measured: the nearest situation ({near?.forwardM} m ahead,{" "}
-          {near?.lateralM} m to the side), 20 rollouts of the G1's program in MuJoCo.
+          . 95% Wilson interval. Measured: {situationText(meta, near)}, {near?.n ?? 20} rollouts of
+          the G1's program in MuJoCo.
         </div>
         <div className="row">
           <button type="button" className="btn small primary" onClick={newAttempt}>
@@ -325,9 +390,9 @@ export function Teleop() {
         </div>
         <div className="small muted">
           Live MuJoCo physics in your browser with the measured programs' grasp rule: the grasp
-          holds when the closed pinch is within 2.5 cm of the rim. Keys: W/S A/D R/F move, hold
-          Space to close, Shift fine, V view. Hand: pinch to close, move to steer, closer to the
-          camera reaches forward, K re-centres. Camera frames stay in your browser.
+          holds when the closed pinch is within 2.5 cm of the rim or the can's grip. Keys: W/S A/D
+          R/F move, hold Space to close, Shift fine, V view. Hand: pinch to close, move to steer,
+          closer to the camera reaches forward, K re-centres. Camera frames stay in your browser.
         </div>
       </div>
     </div>

@@ -5,7 +5,7 @@
 // Rules copied from measure/g1 (g1lib.Player), so teleop and measured outcomes mean the same thing:
 // hand joints PD-tracked (kp 3, kd 0.05) plus bias compensation toward open + closure x (closed -
 // open); the grasp-assist weld switches on while closing past 0.6 x pad closure with the pad within
-// 2.5 cm of the rim, and off when opening below 0.5. Pressing on the table harder than PRESS_LIMIT_N
+// 2.5 cm of the grasp feature, and off when opening below 0.5. Pressing on the furniture harder than PRESS_LIMIT_N
 // is a teleop-only collision rule (an operator presses slowly; the measured depth rule rarely fires).
 import type loadMujoco from "@mujoco/mujoco";
 import { Monitor, type Sample, type TaskSpec, type Verdict } from "../../core/teleop";
@@ -18,13 +18,34 @@ type Arr = { [i: number]: number; length: number };
 export type Vec3 = [number, number, number];
 type Quat = [number, number, number, number];
 
+/** A furniture box of the scene, world frame (for drawing it). */
+export interface SceneBox {
+  pos: Vec3;
+  quat: Quat;
+  size: Vec3;
+  rgba: [number, number, number, number];
+}
+
+/** Description of an exported teleop scene (public/teleop/scene/<task>.json). */
 export interface Meta {
+  task: string;
+  label: string;
   timestep: number;
-  table_h: number;
+  item: "bowl" | "can";
+  item_pos: Vec3;
+  surface_z: number;
+  lift_m: number;
+  out_before_x: number | null;
+  /** the grasp feature: the bowl's rim circle, or a point (the can's grip height) */
+  feature: { kind: "rim"; r: number; dz: number } | { kind: "point"; dz: number };
+  furniture_body: string;
+  boxes: SceneBox[];
+  /** the measured situation the teleop rate is compared with */
+  measured: { skill: string } & Record<string, number | string>;
   pad_in_wrist: Vec3;
   pinch_quat: Quat;
   grasp_capture_m: number;
-  bowl_rim: { r: number; dz: number };
+  pad_closure: number;
   hand_open: Record<string, number>;
   hand_closed: Record<string, number>;
   dynamic_joints: string[];
@@ -112,7 +133,7 @@ export class TeleopSim {
   readonly model: Model;
   readonly data: Data;
   monitor: Monitor;
-  /** total normal force of the robot on the table at the last check (N) */
+  /** total normal force of the robot on the furniture at the last check (N) */
   pressN = 0;
   private padTarget: Vec3 = [0.3, -0.25, 0.95];
   private closure = 0;
@@ -126,7 +147,7 @@ export class TeleopSim {
     item: number;
     pad: number;
     graspEq: number;
-    table: number;
+    furniture: number;
     home: number;
     hand: Set<number>;
     robot: Set<number>;
@@ -160,7 +181,7 @@ export class TeleopSim {
       const acc = m.body(b);
       const n = acc.name;
       acc.delete();
-      if (n === "item" || n === "table" || n === "hand_target") continue;
+      if (n === "item" || n === meta.furniture_body || n === "hand_target") continue;
       robot.add(b);
       if (n.includes("hand") || n.includes("wrist")) hand.add(b);
     }
@@ -169,7 +190,7 @@ export class TeleopSim {
       item: idOf(m.body("item")),
       pad: idOf(m.site("right_pad")),
       graspEq: idOf(m.eq("grasp")),
-      table: idOf(m.body("table")),
+      furniture: idOf(m.body(meta.furniture_body)),
       home: idOf(m.key("home")),
       hand,
       robot,
@@ -200,7 +221,7 @@ export class TeleopSim {
     this.reset();
   }
 
-  /** Back to the start: home pose, bowl on the table, a fresh attempt. */
+  /** Back to the start: home pose, the item where it was, a fresh attempt. */
   reset(): void {
     const { mj, model: m, data: d } = this;
     mj.mj_resetDataKeyframe(m, d, this.ids.home);
@@ -219,13 +240,15 @@ export class TeleopSim {
     return v3(this.data.site_xpos as Arr, this.ids.pad);
   }
 
-  /** Distance from the pad to the bowl's rim circle (item frame). */
+  /** Distance from the pad to the item's grasp feature, in the item frame
+   * (g1lib.item_feature_distance): the bowl's rim circle, or the can's grip point. */
   featureDistance(): number {
     const d = this.data;
     const i = this.ids.item;
     const loc = mulT(m3(d.xmat as Arr, i), sub(this.padWorld(), v3(d.xpos as Arr, i)));
-    const { r, dz } = this.meta.bowl_rim;
-    return Math.hypot(Math.hypot(loc[0], loc[1]) - r, loc[2] - dz);
+    const f = this.meta.feature;
+    if (f.kind === "rim") return Math.hypot(Math.hypot(loc[0], loc[1]) - f.r, loc[2] - f.dz);
+    return Math.hypot(loc[0], loc[1], loc[2] - f.dz);
   }
 
   /** Advance `seconds` of physics under the command; returns a verdict when the attempt ends. */
@@ -314,8 +337,8 @@ export class TeleopSim {
     this.grasped = true;
   }
 
-  /** The robot pressing into the table: deeper than the measured programs allow, or harder than
-   * PRESS_LIMIT_N. */
+  /** The robot pressing into the furniture: deeper than the measured programs allow, or harder
+   * than PRESS_LIMIT_N. */
   private furnitureContact(): boolean {
     const { mj, model: m, data: d, meta } = this;
     if (d.ncon === 0) {
@@ -334,7 +357,7 @@ export class TeleopSim {
       const b2 = gb[k.geom2] ?? -1;
       const body = this.ids.robot.has(b1) ? b1 : this.ids.robot.has(b2) ? b2 : -1;
       const other = body === b1 ? b2 : b1;
-      if (body >= 0 && other === this.ids.table) {
+      if (body >= 0 && other === this.ids.furniture) {
         const lim = this.ids.hand.has(body)
           ? meta.contact_depth_m.hand
           : meta.contact_depth_m.furniture;
@@ -352,9 +375,11 @@ export class TeleopSim {
   private sample(): Sample {
     const d = this.data;
     const i = this.ids.item;
+    const p = v3(d.xpos as Arr, i);
     return {
       t: this.stepCount * this.meta.timestep,
-      itemZ: v3(d.xpos as Arr, i)[2],
+      itemX: p[0],
+      itemZ: p[2],
       itemUp: m3(d.xmat as Arr, i)[2][2],
       grasped: this.grasped,
       closure: this.closure,

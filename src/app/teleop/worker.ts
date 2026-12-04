@@ -2,11 +2,11 @@
 // headers) and the scene, steps in real time with the catch-up capped at 50 ms per tick, and posts
 // the state to the page every tick.
 import loadMujoco from "@mujoco/mujoco";
-import { PICK_BOWL, type Verdict } from "../../core/teleop";
+import { taskFromScene, type Verdict } from "../../core/teleop";
 import { type Command, type Meta, TeleopSim, type TeleopState } from "./sim";
 
 export type ToWorker =
-  | { type: "init"; base: string }
+  | { type: "init"; base: string; task: string }
   | { type: "cmd"; cmd: Command }
   | { type: "reset" }
   | { type: "stop" };
@@ -20,6 +20,7 @@ const post = (m: FromWorker) => postMessage(m);
 /** absolute URL of public/teleop/scene/, sent by the page: a relative base would resolve against
  * this worker's own script location in a production build */
 let base = "";
+let task = "table_bowl";
 let cmd: Command = { pinch: 0 };
 let sim: TeleopSim | null = null;
 let running = true;
@@ -27,6 +28,7 @@ let running = true;
 self.addEventListener("message", (e: MessageEvent<ToWorker>) => {
   if (e.data.type === "init") {
     base = e.data.base;
+    task = e.data.task;
     boot().catch((err: unknown) =>
       post({ type: "error", message: err instanceof Error ? err.message : String(err) }),
     );
@@ -43,8 +45,8 @@ async function boot() {
   const t0 = performance.now();
   const [mj, xml, meta] = await Promise.all([
     loadMujoco(),
-    fetch(`${base}table_bowl.xml`).then((r) => r.text()),
-    fetch(`${base}meta.json`).then((r) => r.json() as Promise<Meta>),
+    fetch(`${base}${task}.xml`).then((r) => r.text()),
+    fetch(`${base}${task}.json`).then((r) => r.json() as Promise<Meta>),
   ]);
   const files = [...new Set([...xml.matchAll(/file="([^"]+)"/g)].map((m) => m[1] ?? ""))];
   const meshes: Record<string, Uint8Array> = {};
@@ -56,7 +58,7 @@ async function boot() {
     }),
   );
   if (!running) return;
-  sim = new TeleopSim(mj, xml, meshes, meta, PICK_BOWL);
+  sim = new TeleopSim(mj, xml, meshes, meta, taskFromScene(meta));
   post({ type: "ready", meta, loadMs: Math.round(performance.now() - t0) });
   let last = performance.now();
   let steps = 0;

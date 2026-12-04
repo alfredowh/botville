@@ -4,7 +4,7 @@ import { join } from "node:path";
 import loadMujoco from "@mujoco/mujoco";
 const here = import.meta.dirname, scene = join(here, "..", "..", "..", "public", "teleop", "scene");
 const S = JSON.parse(readFileSync(join(here, "script.json"), "utf-8"));
-const meta = JSON.parse(readFileSync(join(scene, "meta.json"), "utf-8"));
+const meta = JSON.parse(readFileSync(join(scene, "table_bowl.json"), "utf-8"));
 const mj = await loadMujoco();
 const vfs = new mj.MjVFS();
 for (const f of readdirSync(join(scene, "meshes"))) vfs.addBuffer(`meshes/${f}`, new Uint8Array(readFileSync(join(scene, "meshes", f))));

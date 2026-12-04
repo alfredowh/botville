@@ -2,7 +2,7 @@
 import json, sys, numpy as np, mujoco
 from pathlib import Path
 here = Path(__file__).parent; scene = here.parents[2] / "public" / "teleop" / "scene"
-S = json.loads((here / "script.json").read_text()); meta = json.loads((scene / "meta.json").read_text())
+S = json.loads((here / "script.json").read_text()); meta = json.loads((scene / "table_bowl.json").read_text())
 m = mujoco.MjModel.from_xml_path(str(scene / "table_bowl.xml")); d = mujoco.MjData(m)
 mujoco.mj_resetDataKeyframe(m, d, m.key("home").id)
 w, it, eq = m.body("right_wrist_yaw_link").id, m.body("item").id, m.equality("grasp").id

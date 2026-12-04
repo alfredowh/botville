@@ -1,16 +1,19 @@
-"""Export a browser teleop scene from measure/g1: the G1 at Botville's dining table with a bowl.
+"""Export the browser teleop scenes from measure/g1: the G1 at Botville's dining table with a bowl,
+and at the robot-friendly fridge with a can on the 1.05 m shelf.
 
 Physics as in the measured skills (g1lib.base_spec): base and legs kinematic, here baked into the
 model (pelvis fixed at the manipulation stance, legs, waist and the idle left arm rigid at the home
 pose), the right arm and right Dex3 hand simulated. A mocap body "hand_target" is welded to the
 right wrist; the browser moves it (keyboard, gamepad or a tracked hand). The grasp assist weld of
 the measured programs ("grasp", off until the closed pad is within 2.5 cm of the rim) is kept, so
-teleop success uses the same grasp rule as the measured rollouts.
+teleop success uses the same grasp rule as the measured rollouts. Each task's furniture and success
+condition follow the measured situation it is compared with (measure.py).
 
 Visual geoms are dropped (Botville renders its own glTF); collision meshes are decimated.
 
     cd measure/g1 && uv run python export_teleop.py
-Writes public/teleop/scene/{table_bowl.xml, meta.json, meshes/*.stl, licence notice}.
+Writes public/teleop/scene/{<task>.xml, <task>.json, meshes/*.stl, licence notice} for every task
+in TASKS (the meshes are shared).
 """
 
 from __future__ import annotations
@@ -31,9 +34,39 @@ import g1lib as g  # noqa: E402
 
 ROOT = HERE.parents[1]
 OUT = ROOT / "public" / "teleop" / "scene"
-STANDOFF = 0.30  # near table edge in front of the pelvis (m)
-BOWL_POS = [STANDOFF + 0.15, -0.18, 0.75]  # bowl base centre, right of the robot's midline
 MAX_FACES = 400  # per collision mesh after decimation
+WAIST_STIFFNESS = 120.0  # Nm/rad, spring of each waist joint toward the home pose
+WAIST_DAMPING = 12.0
+
+# The teleop tasks. Furniture and item placement follow the measured situation in measure.py that
+# the teleop rate is shown next to; "out_before_x": the item must also leave the furniture (x below).
+TASKS = {
+    "table_bowl": {
+        "label": "Pick up the bowl",
+        "furniture": lambda spec: g.add_table(spec, 0.30),
+        "furniture_body": "table",
+        "item": "bowl",
+        "item_pos": [0.45, -0.18, 0.75],  # bowl base centre, right of the robot's midline
+        "surface_z": 0.75,
+        "lift_m": 0.05,
+        "out_before_x": None,
+        "feature": {"kind": "rim", "r": g.BOWL_RIM_R, "dz": g.BOWL_RIM_DZ},
+        "measured": {"skill": "pickDishes", "forwardM": 0.45, "lateralM": 0.15},
+    },
+    "fridge_can": {
+        "label": "Take a can from the fridge",
+        # robot-friendly fridge: drinks on the 1.05 m shelf, front 0.20 m ahead (measure.take_drink)
+        "furniture": lambda spec: g.add_fridge(spec, 0.20, 1.05),
+        "furniture_body": "fridge",
+        "item": "can",
+        "item_pos": [0.32, -0.08, 1.051],
+        "surface_z": 1.05,
+        "lift_m": 0.01,
+        "out_before_x": 0.20,
+        "feature": {"kind": "point", "dz": g.CAN_GRIP_DZ},
+        "measured": {"skill": "takeDrink", "shelfH": 1.05, "standoffM": 0.20},
+    },
+}
 
 
 def read_stl(path: Path) -> tuple[np.ndarray, np.ndarray]:
@@ -77,12 +110,8 @@ def pinch_quat(close_dir) -> list[float]:
     return q.tolist()
 
 
-def main() -> None:
-    m0 = mujoco.MjModel.from_xml_path(str(g.ROBOT_XML))
-    home = g.home_q(m0)
-    pose = {m0.joint(i).name: float(home[m0.jnt_qposadr[i]]) for i in range(m0.njnt)
-            if m0.jnt_type[i] == mujoco.mjtJoint.mjJNT_HINGE}
-
+def build(task: dict, pose: dict[str, float]) -> tuple[mujoco.MjSpec, list[str], np.ndarray, np.ndarray]:
+    """The G1 with the measured physics, baked to a fixed base, plus the task's furniture and item."""
     spec = g.base_spec()
     for geom in list(spec.geoms):
         # visual geoms are drawn by Botville's own glTF; the wordmark plate is not shipped at all
@@ -94,18 +123,28 @@ def main() -> None:
     spec.body("pelvis").pos = [0, 0, g.STAND_Z]
     dynamic = [n for n in pose if n.startswith("right_") and any(
         k in n for k in ("shoulder", "elbow", "wrist", "hand"))]
+    # the waist gives way: springs toward the home pose, so reaching far or high leans the torso
+    # (the measured programs use whole-body IK with a free waist; a rigid waist cannot reach into
+    # the fridge at all)
+    waist = [n for n in pose if n.startswith("waist_")]
+    dynamic += waist
     for name, angle in pose.items():
         if name not in dynamic:
             bake(spec, name, angle)
+    for name in waist:
+        j = spec.joint(name)
+        j.stiffness, j.springref, j.damping = WAIST_STIFFNESS, pose[name], WAIST_DAMPING
     for a in list(spec.actuators):
         if not a.target.startswith("right_hand_"):
             a.delete()
-    for b in spec.bodies:  # the weld holds the hand; gravity compensation keeps the elbow up
-        if b.name.startswith("right_") and any(k in b.name for k in ("shoulder", "elbow", "wrist", "hand")):
+    for b in spec.bodies:  # the weld holds the hand; gravity compensation keeps the upper body up
+        upper = b.name in ("waist_yaw_link", "waist_roll_link", "torso_link", "head_link") or any(
+            k in b.name for k in ("shoulder", "elbow", "wrist", "hand"))
+        if upper:
             b.gravcomp = 1
 
-    g.add_table(spec, STANDOFF)
-    g.add_item(spec, "bowl", BOWL_POS)
+    task["furniture"](spec)
+    g.add_item(spec, task["item"], task["item_pos"])
     g.add_grasp(spec)
 
     # wrist pose at the home arm pose: the mocap target starts there, welded with identity offset
@@ -121,71 +160,102 @@ def main() -> None:
     spec.add_equality(type=mujoco.mjtEq.mjEQ_WELD, name="teleop", name1="hand_target",
                       name2="right_wrist_yaw_link", objtype=mujoco.mjtObj.mjOBJ_BODY,
                       data=[0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1], solref=[0.02, 1.0])
-
     m = spec.compile()
     d = mujoco.MjData(m)
     for n in dynamic:
         d.qpos[m.jnt_qposadr[m.joint(n).id]] = pose[n]
     spec.add_key(name="home", qpos=d.qpos.tolist(), mpos=wpos.tolist(), mquat=wquat.tolist())
+    return spec, dynamic, wpos, wquat
 
-    # decimated collision meshes, written next to the XML
+
+def furniture_boxes(m: mujoco.MjModel, body: str) -> list[dict]:
+    """The furniture's box geoms in world coordinates, so the browser can draw any task's scene."""
+    d = mujoco.MjData(m)
+    mujoco.mj_kinematics(m, d)
+    b = m.body(body).id
+    out = []
+    for i in range(m.ngeom):
+        if m.geom_bodyid[i] != b or m.geom_type[i] != mujoco.mjtGeom.mjGEOM_BOX:
+            continue
+        q = np.zeros(4)
+        mujoco.mju_mat2Quat(q, d.geom_xmat[i])
+        out.append({"pos": d.geom_xpos[i].round(4).tolist(), "quat": q.round(5).tolist(),
+                    "size": m.geom_size[i].round(4).tolist(), "rgba": m.geom_rgba[i].round(3).tolist()})
+    return out
+
+
+def main() -> None:
+    m0 = mujoco.MjModel.from_xml_path(str(g.ROBOT_XML))
+    home = g.home_q(m0)
+    pose = {m0.joint(i).name: float(home[m0.jnt_qposadr[i]]) for i in range(m0.njnt)
+            if m0.jnt_type[i] == mujoco.mjtJoint.mjJNT_HINGE}
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "meshes").mkdir(parents=True)
-    used = {geom.meshname for geom in spec.geoms if geom.type == mujoco.mjtGeom.mjGEOM_MESH}
-    for mesh in list(spec.meshes):
-        if mesh.name not in used:
-            mesh.delete()
-    meshdir = g.ROBOT_XML.parent / spec.meshdir
+    meshdir = g.ROBOT_XML.parent / g.base_spec().meshdir
     raw = small = 0
-    for mesh in spec.meshes:
-        src = meshdir / mesh.file
-        v, f = read_stl(src)
-        if len(f) > MAX_FACES:
-            v, f = fast_simplification.simplify(v, f, target_reduction=1 - MAX_FACES / len(f))
-        dst = OUT / "meshes" / Path(mesh.file).name
-        write_stl(dst, v, f)
-        raw += src.stat().st_size
-        small += dst.stat().st_size
-        mesh.file = Path(mesh.file).name
-    spec.meshdir = "meshes"
-    spec.compile()  # check the decimated hulls compile
-    (OUT / "table_bowl.xml").write_text(spec.to_xml())
-    meta = {
-        "source": "measure/g1 g1lib.base_spec + add_table + add_item(bowl) + add_grasp",
-        "mujoco_python": mujoco.__version__,
-        "timestep": m.opt.timestep,
-        "table_h": 0.75,
-        "bowl_pos": BOWL_POS,
-        "pad_in_wrist": g.pad_geometry()["mid"].tolist(),
-        # palm-down top pinch, closing forward (+x): the wrist orientation teleop holds (ANTS grip D)
-        "pinch_quat": pinch_quat([1.0, 0.0, 0.0]),
-        "grasp_capture_m": g.GRASP_CAPTURE_M,
-        "bowl_rim": {"r": g.BOWL_RIM_R, "dz": g.BOWL_RIM_DZ},
-        "hand_open": g.HAND_OPEN,
-        "hand_closed": g.HAND_CLOSED,
-        "pad_closure": g.PAD_CLOSURE,
-        "dynamic_joints": dynamic,
-        # hinge angles of the home pose (baked joints are rigid at these); pelvis fixed here
-        "pose": pose,
-        "stand_z": g.STAND_Z,
-        # measured-program rules (g1lib.Player): hand PD gains, grasp on while closing past
-        # 0.6 x pad closure within the capture radius, off when opening below 0.5
-        "hand_kp": 3.0,
-        "hand_kd": 0.05,
-        "grasp_on_closure": 0.6 * g.PAD_CLOSURE,
-        "grasp_off_closure": 0.5,
-        "contact_depth_m": {"furniture": 0.004, "hand": 0.015},
-        "meshes_mb": {"raw": round(raw / 1e6, 1), "decimated": round(small / 1e6, 2)},
-    }
-    (OUT / "meta.json").write_text(json.dumps(meta, indent=1))
+    for name, task in TASKS.items():
+        spec, dynamic, _, _ = build(task, pose)
+        used = {geom.meshname for geom in spec.geoms if geom.type == mujoco.mjtGeom.mjGEOM_MESH}
+        for mesh in list(spec.meshes):
+            if mesh.name not in used:
+                mesh.delete()
+        for mesh in spec.meshes:  # decimated collision meshes, shared by all tasks
+            dst = OUT / "meshes" / Path(mesh.file).name
+            if not dst.exists():
+                src = meshdir / mesh.file
+                v, f = read_stl(src)
+                if len(f) > MAX_FACES:
+                    v, f = fast_simplification.simplify(v, f, target_reduction=1 - MAX_FACES / len(f))
+                write_stl(dst, v, f)
+                raw += src.stat().st_size
+                small += dst.stat().st_size
+            mesh.file = Path(mesh.file).name
+        spec.meshdir = "meshes"
+        m = spec.compile()  # check the decimated hulls compile
+        (OUT / f"{name}.xml").write_text(spec.to_xml())
+        meta = {
+            "task": name,
+            "label": task["label"],
+            "source": f"measure/g1 g1lib.base_spec + furniture + add_item({task['item']}) + add_grasp",
+            "mujoco_python": mujoco.__version__,
+            "timestep": m.opt.timestep,
+            "item": task["item"],
+            "item_pos": task["item_pos"],
+            "surface_z": task["surface_z"],
+            "lift_m": task["lift_m"],
+            "out_before_x": task["out_before_x"],
+            "feature": task["feature"],
+            "furniture_body": task["furniture_body"],
+            "boxes": furniture_boxes(m, task["furniture_body"]),
+            "measured": task["measured"],
+            "pad_in_wrist": g.pad_geometry()["mid"].tolist(),
+            # palm-down top pinch, closing forward (+x): the wrist orientation teleop holds (ANTS grip D)
+            "pinch_quat": pinch_quat([1.0, 0.0, 0.0]),
+            "grasp_capture_m": g.GRASP_CAPTURE_M,
+            "hand_open": g.HAND_OPEN,
+            "hand_closed": g.HAND_CLOSED,
+            "pad_closure": g.PAD_CLOSURE,
+            "dynamic_joints": dynamic,
+            # hinge angles of the home pose (baked joints are rigid at these); pelvis fixed here
+            "pose": pose,
+            "stand_z": g.STAND_Z,
+            # measured-program rules (g1lib.Player): hand PD gains, grasp on while closing past
+            # 0.6 x pad closure within the capture radius, off when opening below 0.5
+            "hand_kp": 3.0,
+            "hand_kd": 0.05,
+            "grasp_on_closure": 0.6 * g.PAD_CLOSURE,
+            "grasp_off_closure": 0.5,
+            "contact_depth_m": {"furniture": 0.004, "hand": 0.015},
+        }
+        (OUT / f"{name}.json").write_text(json.dumps(meta, indent=1))
+        print(f"{name}: nq={m.nq} nu={m.nu} ngeom={m.ngeom}")
     shutil.copy(ROOT / "public" / "g1" / "LICENSE-unitree.txt", OUT / "LICENSE-unitree.txt")
     (OUT / "NOTICE.md").write_text(
         "# Notice\n\nThe collision meshes in `meshes/` are decimated from the Unitree G1 model "
         "(`g1_29dof_with_hand_rev_1_0`, unitree_rl_gym, BSD-3-Clause, see `LICENSE-unitree.txt`). "
         "Botville is not affiliated with or endorsed by Unitree.\n")
-    print(f"wrote {OUT}: {len(spec.meshes)} meshes {raw / 1e6:.1f} MB -> {small / 1e6:.2f} MB, "
-          f"nq={m.nq} nu={m.nu} ngeom={m.ngeom}")
+    print(f"wrote {OUT}: meshes {raw / 1e6:.1f} MB -> {small / 1e6:.2f} MB")
 
 
 if __name__ == "__main__":
