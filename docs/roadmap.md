@@ -16,15 +16,18 @@ Each version is a complete release (see [releases](releases.md)): one headline c
 | **v0.3**  | G1 in Botville                   | "A Unitree G1, measured in physics, doing the chores in your home: and failing for reasons you can see"                     | ANTS G1 cell (offline), asset licences | L    |
 | **v0.4**  | Your home, shareable             | "Draw your floor plan, share a link, get a fleet recommendation"                                                            | none                                   | M    |
 | **v0.5**  | Measured G1, robot-friendly home | "The assumed humanoid is gone: seven G1 skills are programs measured in physics, and your furniture decides what it can do" | none (measure/g1, uv)                  | L    |
-| **v0.6**  | A living home                    | "Robots that work around people: avoid, yield, respect quiet hours"                                                         | none                                   | M    |
-| **v0.7**  | Open robot & skill library       | "Add your own robot from a spec sheet; every number shows its source"                                                       | none                                   | M    |
-| **v0.8**  | Language supervision             | "Tell the house what you want; the plan is checked before robots move"                                                      | LLM API + key handling (ask)           | M    |
-| **v0.9**  | Scan your room                   | "From a phone scan to a robot-ready home"                                                                                   | twinkit / scan format (ask)            | L    |
-| **v0.10** | Skills from one demo             | "Teach a new household skill from one video" (ANTS)                                                                         | ANTS pipeline (ask)                    | L    |
+| **v0.6**  | G1 only                          | "One robot, measured: the furniture, not the fleet, decides what gets done"                                                 | none (removes Rover, Sweeper, planner) | M    |
+| **v0.7**  | A living home                    | "Robots that work around people: avoid, yield, respect quiet hours"                                                         | none                                   | M    |
+| **v0.8**  | Open robot & skill library       | "Add your own robot from a spec sheet; every number shows its source"                                                       | none                                   | M    |
+| **v0.9**  | Language supervision             | "Tell the house what you want; the plan is checked before robots move"                                                      | LLM API + key handling (ask)           | M    |
+| **v0.10** | Scan your room                   | "From a phone scan to a robot-ready home"                                                                                   | twinkit / scan format (ask)            | L    |
+| **v0.11** | Skills from one demo             | "Teach a new household skill from one video" (ANTS)                                                                         | ANTS pipeline (ask)                    | L    |
 | **v1.0**  | Accounts & community             | "Share homes, compete on fleet challenges"                                                                                  | backend hosting, auth, privacy (ask)   | L    |
 | **v1.x**  | Factory district                 | "Same engine, factory floor: throughput instead of comfort"                                                                 | none                                   | L    |
 
-Order logic: v0.2 first, because measured failures only matter once robots are busy. v0.3 makes the robots real, the second half of the core claim. v0.4 to v0.7 are pure TypeScript (plus offline measurement for v0.5) and widen who can use it. v0.8 onwards each needs a decision (API key, data or hosting).
+v0.6 (requested 2026-12-04) narrows Botville to the measured G1: the assumed Rover and Sweeper, floors and laundry, prices and the fleet planner are gone; later versions moved up by one.
+
+Order logic: v0.2 first, because measured failures only matter once robots are busy. v0.3 makes the robots real, the second half of the core claim. v0.4 to v0.8 are pure TypeScript (plus offline measurement for v0.5) and widen who can use it. v0.9 onwards each needs a decision (API key, data or hosting).
 
 ## v0.2: Realistic fleet ops
 
@@ -126,18 +129,32 @@ A G1 at Botville's dining table in MuJoCo, with a whole-body reach check:
 
 **Outcome (2026-11-30, [benchmark](results/benchmark-v0.5.0.md)):** measured reach 1.1 m and payload 3 kg. As furnished, no fleet meets the targets (best 77.9); putting dishes away, drinks, trash and laundry have no robot. Robot-friendly, G1 + Sweeper reaches 92.0 comfort but 71% of drinks on time (the 1.05 m fridge shelf works 7 times in 20, so it asks for help 3.2 times a day); the cheapest fleet meeting both targets is Rover + Sweeper ($26k), with the rover still assumed. Folding laundry stays uncovered (two arms and 3.5 kg). Not done: the hinged fridge door, the left hand, cloth, a measured rover.
 
-## v0.6: A living home
+## v0.6: G1 only
+
+**Goal:** requested 2026-12-04: release a Botville with only the measured G1, and no fleet planner optimization.
+
+- **Remove the assumed robots:** Rover and Sweeper, their meshes, glyphs and specs; no prices anywhere.
+- **Remove what only they did:** floors (vacuuming) and laundry (basket, washing machine, folding, wardrobe shelf) leave the needs, comfort, skills and catalog.
+- **Remove the fleet planner** (panel, Web Worker, cost ranking and targets).
+- **Old saves, share links and imports** drop retired robots and furniture and say what was removed.
+- **Visible robot-friendly marker:** the v0.5 floor ring was hidden under tall furniture.
+
+**Benchmark / figure:** comfort per home, as furnished vs robot-friendly, 1 and 2 G1s.
+
+**Outcome (2026-12-04, [benchmark](results/benchmark-v0.6.0.md)):** done as planned. A person needs 33 min/day for the remaining chores. As furnished, one G1 lifts comfort from 60.2 to 72.8 and serves no drinks (cabinet, drinks shelf and full bag out of measured reach and payload); robot-friendly it reaches 94.9 with 72% of drinks on time. Two or three G1s do not raise on-time drinks (65%, 74%): the bottleneck is the 7-in-20 can grasp from the 1.05 m shelf ([idea](../ideas/2026-12-04-fridge-can-grasp.md)).
+
+## v0.7: A living home
 
 **Goal:** human-aware robots, and a scene that feels alive.
 
 - **Residents as agents** with daily schedules; they occupy cells in the reservation table with the highest priority. ([idea](../ideas/2026-11-28-residents-as-agents.md))
 - **Needs at the resident's location** (a mess where they ate, a request from where they sit).
-- **Quiet hours and no-go rules:** "don't vacuum the bedroom while someone sleeps", set per room in the UI.
+- **Quiet hours and no-go rules:** "don't clean the bathroom while someone showers", set per room in the UI.
 - **Metrics:** close passes to people, rule violations, waits caused by people.
 
-**Benchmark / figure:** a side-by-side GIF of robots yielding in a hallway; fleet ranking with 1 vs. 3 residents.
+**Benchmark / figure:** a side-by-side GIF of a G1 yielding in a hallway; comfort and on-time drinks with 1 vs. 3 residents.
 
-## v0.7: Open robot & skill library
+## v0.8: Open robot & skill library
 
 **Goal:** turn the hand-written catalog into data, so others can add robots, skills and furniture.
 
@@ -147,18 +164,18 @@ A G1 at Botville's dining table in MuJoCo, with a whole-body reach check:
 
 **Done when:** v0.6's behavior is reproduced exactly by the data-driven registry (same benchmark numbers), plus one user-made robot works end to end.
 
-## v0.8: Language supervision
+## v0.9: Language supervision
 
 - "Make the house ready for guests at 18:00" → an LLM proposes a job plan over the existing job types; the simulator checks every step against preconditions and robot limits before you approve. ([idea](../ideas/2026-11-28-natural-language-commands.md))
 - **Decisions needed:** which model and who pays (bring-your-own-key in the browser vs. a small proxy server).
 
-## v0.9: Scan your room
+## v0.10: Scan your room
 
 - Import a room scan into walls, rooms and catalog objects; keep scanned meshes for rendering. ([idea](../ideas/2026-11-28-real2sim-import.md))
 - Furniture models from the web (e.g. retailer CAD) only where the license allows it.
 - **Decisions needed:** scan format (phone room-scan export vs. twinkit output), and how much articulation (doors, drawers) to support.
 
-## v0.10: Skills from one demonstration
+## v0.11: Skills from one demonstration
 
 - Record a task, convert it with ANTS into a skill, harden it in simulation on the v0.3 stations, and register it as a new affordance on a furniture type. ([idea](../ideas/2026-11-28-demo-to-skill.md))
 

@@ -8,4 +8,4 @@
 
 **Sketch.** `RobotSpec` validated from JSON; fleet stores spec ids plus custom specs in the layout/save; source badge "from spec sheet".
 
-**Status.** planned for v0.6
+**Status.** planned for v0.8 (open robot & skill library; Botville is G1-only since v0.6)

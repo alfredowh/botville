@@ -3,21 +3,20 @@
 ```
  browser
  ┌───────────────────────────────────────────────────────────────────────┐
- │ src/app   UI (React)  ── bottom bar, action ring, info popups, planner │
+ │ src/app   UI (React)  ── bottom bar, action ring, info popups, build  │
  │           scene (three.js / r3f)  ── renders state, never mutates it  │
  │           store  ── game loop: fixed-step sim, interpolated rendering │
- │           benchWorker  ── full-day simulations off the main thread   │
  ├───────────────────────────────────────────────────────────────────────┤
  │ src/core  headless, deterministic simulation (no DOM, unit-tested)    │
  │   Layout ─► Grid (walls, walkability, access cells, memoized BFS)     │
- │   Catalog (object types)   RobotSpecs (embodiments)                   │
+ │   Catalog (object types)   RobotSpecs (the G1)                        │
  │   Skills  (affordances: pre, effect, duration, assumed success)       │
  │   Tasks   (multi-step jobs, re-evaluated after every step)            │
  │   Needs   (household dynamics ─► job candidates, comfort metric)      │
  │   Allocator (greedy utility / travel-time matching, claims)           │
  │   Reservations + space-time A* (collision-free multi-robot motion)    │
  │   Simulation (tick = 0.25 s, seeded RNG, event log, metrics)          │
- │   Benchmark (full-day runs per fleet, summaries)                      │
+ │   Benchmark (full-day runs, summaries; scripts/benchmark.ts)          │
  └───────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -32,13 +31,13 @@
 - an effect on world and robot state;
 - the time a **person** needs for one attempt, multiplied by the embodiment's work factor (how many times slower than a person the robot is, an assumption), and, for manipulation, an **assumed** per-attempt success rate. A failed attempt costs time and is retried up to 3 times. The person times are calibrated against time-use data ([assumptions](assumptions.md)).
 
-This is the seam for other backends, and the G1 uses it: for a robot with a **measured model** (`src/core/measured.ts`, data in `src/data/g1/skills.json` from `measure/g1`), a measured skill looks up the situation (dish position relative to where the robot stands; the shelf, rack or bin height and the bag's weight of the actual piece of furniture) and draws its outcome and duration from the recorded rollouts. Since v0.5 each measured skill is a program run in physics (`measure/g1/programs`), and a measured skill's reach and load replace the static checks: whether a robot can ever do a job is decided per piece of furniture in the home (`taskBlocker` with the home's objects), so robot-friendly variants (`catalog.ts` `FRIENDLY`) change which jobs a fleet covers. The attempt carries the clip id of a recorded rollout with the same outcome, which the scene plays on the G1 model (`public/g1`). After three failed measured attempts the robot asks the user for help (try again, or skip; skipped after 5 minutes without an answer).
+This is the seam for other backends, and the G1 uses it: for a robot with a **measured model** (`src/core/measured.ts`, data in `src/data/g1/skills.json` from `measure/g1`), a measured skill looks up the situation (dish position relative to where the robot stands; the shelf, rack or bin height and the bag's weight of the actual piece of furniture) and draws its outcome and duration from the recorded rollouts. Since v0.5 each measured skill is a program run in physics (`measure/g1/programs`), and a measured skill's reach and load replace the static checks: whether a robot can ever do a job is decided per piece of furniture in the home (`taskBlocker` with the home's objects), so robot-friendly variants (`catalog.ts` `FRIENDLY`) change which jobs the G1 covers. The attempt carries the clip id of a recorded rollout with the same outcome, which the scene plays on the G1 model (`public/g1`). After three failed measured attempts the robot asks the user for help (try again, or skip; skipped after 5 minutes without an answer).
 
 **Places on surfaces.** The dining table has four places, one per seat (`src/core/slots.ts`); meals put one dish on each. Robots that reach the whole table take from any place; the G1 only from places it reaches from the side it stands on, so its job walks to the sides that have reachable dishes.
 
 **Tasks (jobs).** A task is a method that returns the next step from the current world state: `goto`, `skill(object)` or `work(at cells)`. Because it is re-evaluated after every step, it reacts to changes by other robots or the user (dishwasher started meanwhile, so put the dishes back). Every task has a claim key so two robots never do the same job.
 
-**Needs and comfort.** Needs grow over a 07:00–23:00 day (dirt per room, plant water, laundry, toilet, trash), meals put dishes on the table, groceries restock the fridge, and residents ask for drinks with an 8-minute deadline (Poisson arrivals). Needs generate job candidates with an urgency. Comfort = 100 × (1 − weighted mess index).
+**Needs and comfort.** Needs grow over a 07:00–23:00 day (plant water, toilet, trash), meals put dishes on the table, groceries restock the fridge, and residents ask for drinks with an 8-minute deadline (Poisson arrivals). Needs generate job candidates with an urgency. Comfort = 100 × (1 − weighted mess index). Floors and laundry were modelled until v0.5 and removed with the robots that did them.
 
 **Allocation.** Once per simulated second, idle autonomous robots are matched to open, unclaimed, statically feasible jobs by greedy maximization of `priority × urgency / (1 + travel_time / 120 s)`. Robots holding items get a stow job first. Idle robots return to their dock. Failed jobs cool down for 60 s.
 
@@ -48,7 +47,7 @@ This is the seam for other backends, and the G1 uses it: for a robot with a **me
 
 **Motion.** Prioritized cooperative A* in space-time (Silver 2005). Each robot reserves the cells it occupies over time, both cells during a move, and parks at its goal indefinitely. Planners route around reservations, so robots never share a cell or swap. Goals parked on by others are pruned before searching. When blocked, a robot asks idle robots on its path to step aside; after 2 minutes blocked the job fails.
 
-**Build mode and sharing.** Furniture, walls (any inner cell edge; never the outer walls or through furniture) and robots are edited through the public `Simulation` API, which rebuilds the immutable `Grid` and warns about furniture or rooms robots can no longer reach. Three preset homes live in `core/scenario.ts`. A share link carries the layout and fleet as deflated JSON in the URL hash (`app/share.ts`), so it works on any static host and nothing is uploaded.
+**Build mode and sharing.** Furniture, walls (any inner cell edge; never the outer walls or through furniture) and robots are edited through the public `Simulation` API, which rebuilds the immutable `Grid` and warns about furniture or rooms robots can no longer reach. Three preset homes live in `core/scenario.ts`. A share link carries the layout and robots as deflated JSON in the URL hash (`app/share.ts`), so it works on any static host and nothing is uploaded. Saves, share links and imports from older versions pass through `upgradeHome` (`core/scenario.ts`), which drops retired robots (Rover, Sweeper) and furniture (laundry basket, washing machine) and tells the player what was removed.
 
 **Interruption.** A user command either replaces the queue (the robot stops at the next cell boundary, cancels the current job and releases its claims) or is appended. Items in hand stay in hand and are stowed later.
 
@@ -56,7 +55,7 @@ This is the seam for other backends, and the G1 uses it: for a robot with a **me
 
 ## Performance
 
-One simulated day with three robots runs in about 0.6 s in Node. The fleet planner runs 12 fleets × 3 days in a Web Worker and ranks them by the cheapest fleet that meets the comfort and on-time targets.
+A simulated day with one to three G1s runs in well under a second in Node; `npm run bench` (about 190 days) takes about 100 s.
 
 ## Extension points
 
@@ -65,5 +64,5 @@ One simulated day with three robots runs in about 0.6 s in Node. The fleet plann
 | New object type | `CATALOG` + optional `REACH_HEIGHT` + mesh in `scene/ObjectMesh.tsx` |
 | New skill       | `SKILL_LIST` in `core/skills.ts`                                     |
 | New job         | `DEFS` in `core/tasks.ts` + candidate generation in `core/needs.ts`  |
-| New embodiment  | `ROBOT_SPECS` + mesh in `scene/RobotMesh.tsx`                        |
+| New robot       | `ROBOT_SPECS` + mesh in `scene/RobotMesh.tsx`                        |
 | New scenario    | a `Layout` (JSON); build mode exports one                            |

@@ -8,4 +8,4 @@
 
 **Sketch.** Skill registry loaded from data; a skill entry points to a backend (symbolic, physics, learned policy) and declares preconditions/effects.
 
-**Status.** planned for v0.9
+**Status.** planned for v0.11

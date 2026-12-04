@@ -15,7 +15,7 @@
 ## Checklist
 
 1. `npm ci && npm run lint && npm run typecheck && npm test && npm run build`
-2. Open the app (`npm run preview`) and walk through: command a robot, interrupt it, build mode place/move/delete, fleet planner.
+2. Open the app (`npm run preview`) and walk through: command the G1, interrupt it, switch furniture robot-friendly, build mode place/move/delete, share link.
 3. `npm run bench` and update the README headline if results changed.
 4. Update `CHANGELOG.md` (`## [X.Y.Z] - YYYY-MM-DD`) and `package.json` version.
 5. Commit, then `git tag vX.Y.Z && git push && git push --tags`.

@@ -8,4 +8,4 @@
 
 **Sketch.** Catalog entries with their own `REACH_HEIGHT`; a planner pass that swaps one piece of furniture per run.
 
-**Status.** new
+**Status.** done in v0.5 as robot-friendly furniture (lower cabinet shelves, drinks on the 1.05 m shelf)

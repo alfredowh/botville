@@ -8,4 +8,4 @@
 
 **Sketch.** Challenge = layout + seeds + metric; results verified by re-simulating the submitted fleet server-side (needs the v1.0 backend).
 
-**Status.** planned for v1.0
+**Status.** planned for v1.0 (as G1 challenges: Botville is G1-only since v0.6)

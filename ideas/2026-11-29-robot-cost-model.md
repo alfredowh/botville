@@ -8,4 +8,4 @@
 
 **Sketch.** `price` in `RobotSpec` (labelled as assumption); `FleetSummary.cost`; planner sorts by target-met then cost.
 
-**Status.** done in v0.2
+**Status.** done in v0.2; removed in v0.6 (G1 only: no prices, no fleet ranking)

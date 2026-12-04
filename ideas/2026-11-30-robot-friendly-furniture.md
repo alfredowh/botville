@@ -8,4 +8,4 @@
 
 **Sketch.** Make the shelf, rack or bin height an object property (`state.shelfH`, `state.binH`) instead of a constant per type; `situationFor` reads it, and the build panel offers the variants. The measured bins already cover these heights.
 
-**Status.** new
+**Status.** done in v0.5 (cabinet, fridge, wardrobe, bin variants); visible green frame in v0.6, wardrobe variant removed with laundry

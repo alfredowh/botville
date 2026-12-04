@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.6.0] - 2026-12-04
+
+Only the measured G1: the assumed Rover and Sweeper, the fleet planner and prices are gone, and the furniture decides what the G1 can do.
+
+- **G1 only:** the Rover and Sweeper are removed; new homes start with one G1, and build mode adds or removes G1s.
+- **No fleet planner:** the planner, its cost ranking and targets, and all robot prices are removed.
+- **Floors and laundry removed:** with the Sweeper gone nobody vacuums, and the G1 cannot fold (two arms, 3.5 kg); room dirt, vacuuming, the laundry basket, the washing machine and the laundry jobs leave the simulation and the comfort score (the remaining weights are unchanged).
+- **Older homes still open:** saves, share links and imported files drop retired robots and furniture and say what was removed.
+- **Robot-friendly furniture you can see:** a green frame on the floor and around the top; the v0.5 floor ring was hidden under tall pieces.
+- **Benchmark:** a G1 report: 0 to 3 G1s as furnished vs robot-friendly, three homes, speed sensitivity, measured skills, interruptions on and off. Headline: robot-friendly, one G1 keeps the starter apartment at 94.9 comfort (72.8 as furnished) and serves 72% of drinks on time; more G1s do not help the drinks.
+
 ## [0.5.0] - 2026-11-30
 
 The assumed humanoid is gone: the measured Unitree G1 takes its place, its household skills are programs run in physics, and furniture can be made robot-friendly.

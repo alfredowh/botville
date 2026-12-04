@@ -8,4 +8,4 @@
 
 **Sketch.** Log per-job failure reasons per fleet in the benchmark; add an allocator test with two rovers and a full dishwasher.
 
-**Status.** new
+**Status.** new. v0.6 data point (robot-friendly apartment, 10 seeds): 1 G1 serves 72% of drinks on time, 2 G1s 65%, 3 G1s 74%; comfort barely moves (94.9 to 95.2)

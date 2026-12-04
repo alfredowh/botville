@@ -8,4 +8,4 @@
 
 **Sketch.** Converter `scan -> Layout` (snap to grid, match object classes to catalog types, keep mesh for rendering). Articulation (doors, drawers) stays the hard part.
 
-**Status.** planned for v0.8
+**Status.** planned for v0.10
