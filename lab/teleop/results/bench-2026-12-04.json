@@ -1,0 +1,20 @@
+{
+ "mujoco_wasm": "4.1.0 single-threaded",
+ "node": "v26.13.1",
+ "scene": "table_bowl.xml",
+ "nq": 21,
+ "ngeom": 75,
+ "timestep": 0.002,
+ "load_wasm_ms": 160,
+ "compile_ms": 2449,
+ "steps": 20000,
+ "steps_per_s": 6017,
+ "realtime_factor": 12,
+ "ncon_end": 35,
+ "wrist_end": [
+  0.307,
+  -0.22,
+  0.921
+ ],
+ "mujoco_python_export": "3.3.0"
+}

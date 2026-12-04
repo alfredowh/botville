@@ -18,11 +18,11 @@ Goal (requested 2026-12-04, planned for v0.7): drive the G1 yourself, with a gam
 
 - 15,000 steps/s on this machine (real time needs 500 at the 2 ms step).
 - Tracking: with the palm-down pinch orientation the pad reaches a point 6 cm above the bowl's near rim with 0.0 mm error (closing forward), 7.3 mm closing sideways.
-- WebAssembly steps/s: **not measured yet** (running the downloaded package needs your permission).
+- WebAssembly (`@mujoco/mujoco` 4.1.0 single-threaded, Node 26, this machine, [`results/bench-2026-12-04.json`](results/bench-2026-12-04.json)): **about 6,000 steps/s, about 12× real time**; compiling the XML with its convex hulls takes about 2.3 s (a precompiled MJB could cut that). Python exported with MuJoCo 3.3.0, the browser runs 4.1.0: contacts at the end 32 vs 35, so grasp outcomes must be compared between the two before teleop rates are put next to measured ones.
 
 ## Plan
 
-1. **Bench in WebAssembly** (`npm run bench`): must be well above 500 steps/s; else fewer contacts (convex primitives for the hand) or a coarser step.
+1. ~~Bench in WebAssembly~~: done, about 12× real time.
 2. **Worker + render:** physics in a Web Worker (8 to 9 steps per 60 Hz frame, accumulator with a catch-up cap); body poses posted each frame; rendered with the existing G1 glTF in a three.js view (an "Eyes" camera from the head and a side view).
 3. **Inputs:** keyboard (WASD + R/F height, Space pinch), gamepad (Gamepad API: left stick x/y, triggers height and pinch), hand (MediaPipe, with a calibration step: a box in the camera image maps to the reachable box in front of the G1).
 4. **Success monitor:** per attempt a verdict with the cause: done (bowl lifted 5 cm above the table and held 1 s with the grasp active), missed (pinch closed farther than 2.5 cm from the rim), dropped (grasp released above the table), knocked over (bowl tilted > 45°), timed out. Session table per task: attempts, successes, Wilson 95% interval, mean time, next to the measured autonomous rate for the same situation; JSON export.
