@@ -7,7 +7,7 @@ import { stats, type Verdict } from "../../core/teleop";
 import { store } from "../store";
 import { type HandInput, hand } from "./hand";
 import { gamepad, type Input, type InputKind, keyboard } from "./input";
-import type { Meta, TeleopState } from "./sim";
+import type { Meta, TeleopState, TrajectorySample } from "./sim";
 import { TeleopView } from "./view";
 import type { FromWorker, ToWorker } from "./worker";
 
@@ -20,7 +20,13 @@ const TASKS = [
 type TaskId = (typeof TASKS)[number]["id"];
 
 /** attempts of this browser session (kept while the page is open) */
-const session: (Verdict & { task: TaskId; input: InputKind; at: string })[] = [];
+const session: (Verdict & {
+  task: TaskId;
+  input: InputKind;
+  at: string;
+  /** the attempt at 10 Hz: hand target, pad, closure, grasp, item pose (a demonstration) */
+  trajectory: TrajectorySample[];
+})[] = [];
 
 /** The measured situation the task is compared with: the bin of the G1 program's rollouts that
  * matches the scene (nearest in every key the scene names). */
@@ -152,6 +158,7 @@ export function Teleop() {
         session.push({
           ...m.verdict,
           task,
+          trajectory: m.trajectory,
           input: inputRef.current?.kind ?? "keyboard",
           at: new Date().toISOString(),
         });

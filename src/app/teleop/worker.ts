@@ -3,7 +3,7 @@
 // the state to the page every tick.
 import loadMujoco from "@mujoco/mujoco";
 import { taskFromScene, type Verdict } from "../../core/teleop";
-import { type Command, type Meta, TeleopSim, type TeleopState } from "./sim";
+import { type Command, type Meta, TeleopSim, type TeleopState, type TrajectorySample } from "./sim";
 
 export type ToWorker =
   | { type: "init"; base: string; task: string }
@@ -13,7 +13,7 @@ export type ToWorker =
 export type FromWorker =
   | { type: "ready"; meta: Meta; loadMs: number }
   | { type: "state"; state: TeleopState; stepsPerS: number }
-  | { type: "verdict"; verdict: Verdict }
+  | { type: "verdict"; verdict: Verdict; trajectory: TrajectorySample[] }
   | { type: "error"; message: string };
 
 const post = (m: FromWorker) => postMessage(m);
@@ -76,7 +76,7 @@ async function boot() {
       steps = 0;
       rateT = now;
     }
-    if (v) post({ type: "verdict", verdict: v });
+    if (v) post({ type: "verdict", verdict: v, trajectory: sim.trajectory });
     post({ type: "state", state: sim.state(), stepsPerS: Math.round(rate) });
     setTimeout(tick, 16);
   };

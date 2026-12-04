@@ -49,6 +49,12 @@ describe("teleop: pick up the bowl", () => {
     const v = hold(above(0.12), 1, 4);
     expect(v?.outcome).toBe("done");
     expect(v?.misses).toBe(0);
+    // the attempt's trajectory at 10 Hz: from the first input to the verdict, grasped at the end
+    const tr = sim.trajectory;
+    expect(tr.length).toBeGreaterThan(50);
+    expect(tr[0]?.t).toBe(0);
+    expect(tr.at(-1)?.grasped).toBe(true);
+    expect((tr.at(-1)?.itemPos[2] ?? 0) - 0.75).toBeGreaterThan(0.05);
   }, 60_000);
 
   it("closing the hand 6 cm from the rim is a miss, and no grasp", () => {

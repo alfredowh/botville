@@ -70,6 +70,18 @@ export interface Command {
   pinch: number;
 }
 
+/** One sample of an attempt's trajectory (10 Hz), for the JSON export: a teleop demonstration. */
+export interface TrajectorySample {
+  /** seconds since the attempt started */
+  t: number;
+  target: Vec3;
+  pad: Vec3;
+  closure: number;
+  grasped: boolean;
+  itemPos: Vec3;
+  itemQuat: Quat;
+}
+
 export interface TeleopState {
   t: number;
   /** hinge angles by joint name (the simulated joints) */
@@ -142,6 +154,9 @@ export class TeleopSim {
   private grasped = false;
   private started = false;
   private resetting = false;
+  private startStep = 0;
+  /** the current attempt's trajectory at 10 Hz, from the operator's first input */
+  trajectory: TrajectorySample[] = [];
   private furnitureHit = false;
   private stepCount = 0;
   private readonly wristR: [Vec3, Vec3, Vec3];
@@ -244,6 +259,7 @@ export class TeleopSim {
     this.started = false;
     this.furnitureHit = false;
     this.pressN = 0;
+    this.trajectory = [];
     this.monitor = new Monitor(this.monitor.task);
   }
 
@@ -271,8 +287,11 @@ export class TeleopSim {
       !this.resetting &&
       !this.started &&
       (cmd.target || cmd.vel?.some((v) => v !== 0) || cmd.pinch > 0)
-    )
+    ) {
       this.started = true;
+      this.startStep = this.stepCount;
+      this.record();
+    }
     let verdict: Verdict | null = null;
     const want = Math.max(0, Math.min(1, cmd.pinch));
     for (let s = 0; s < n; s++) {
@@ -308,6 +327,8 @@ export class TeleopSim {
         this.furnitureHit ||= this.furnitureContact();
         if (this.started && !verdict) verdict = this.monitor.update(this.sample());
       }
+      if (this.started && !this.monitor.verdict && (this.stepCount - this.startStep) % 50 === 0)
+        this.record();
     }
     return verdict;
   }
@@ -385,6 +406,20 @@ export class TeleopSim {
     contacts.delete();
     this.pressN = press;
     return hit || press > PRESS_LIMIT_N;
+  }
+
+  private record(): void {
+    const d = this.data;
+    const r = (v: number) => Math.round(v * 1e4) / 1e4;
+    this.trajectory.push({
+      t: r((this.stepCount - this.startStep) * this.meta.timestep),
+      target: this.padTarget.map(r) as Vec3,
+      pad: this.padWorld().map(r) as Vec3,
+      closure: r(this.closure),
+      grasped: this.grasped,
+      itemPos: v3(d.xpos as Arr, this.ids.item).map(r) as Vec3,
+      itemQuat: q4(d.xquat as Arr, this.ids.item).map(r) as Quat,
+    });
   }
 
   private sample(): Sample {
