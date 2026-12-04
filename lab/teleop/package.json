@@ -5,7 +5,9 @@
   "description": "Spike: G1 teleop in browser MuJoCo (not shipped; see README)",
   "scripts": {
     "bench": "node bench.mjs",
-    "dev": "vite"
+    "test": "../../node_modules/.bin/vitest run --root .",
+    "dev": "../../node_modules/.bin/vite",
+    "typecheck": "../../node_modules/.bin/tsc -p ."
   },
   "dependencies": {
     "@mujoco/mujoco": "4.1.0"
