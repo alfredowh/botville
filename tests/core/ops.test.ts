@@ -1,19 +1,14 @@
 import { describe, expect, it } from "vitest";
-import {
-  type FleetSummary,
-  fleetCost,
-  rankFleets,
-  referenceWorkloadMin,
-  runDay,
-} from "../../src/core/benchmark";
-import { starterApartment } from "../../src/core/scenario";
+import { referenceWorkloadMin, runDay } from "../../src/core/benchmark";
+import { robotFriendly, starterApartment } from "../../src/core/scenario";
 import { CRITICAL_BATTERY, LOW_BATTERY, Simulation } from "../../src/core/sim";
 import { CHARGE_TO } from "../../src/core/tasks";
+import { TEST_SPECS } from "./helpers";
 
 const layout = starterApartment();
 
 function setup(fleet: string[], opts: { autonomy?: boolean; preempt?: boolean } = {}) {
-  const sim = new Simulation(layout, { seed: 1, fleet, ...opts });
+  const sim = new Simulation(layout, { seed: 1, fleet, specs: TEST_SPECS, ...opts });
   const r = sim.robots[0];
   if (!r) throw new Error("no robot");
   return { sim, r };
@@ -21,7 +16,7 @@ function setup(fleet: string[], opts: { autonomy?: boolean; preempt?: boolean } 
 
 describe("batteries", () => {
   it("drain while moving and charge at the dock", () => {
-    const { sim, r } = setup(["rover"], { autonomy: false });
+    const { sim, r } = setup(["g1"], { autonomy: false });
     sim.command(r.id, "goto", "3,10");
     sim.runFor(30);
     expect(r.battery).toBeLessThan(100);
@@ -33,7 +28,7 @@ describe("batteries", () => {
   });
 
   it("an idle robot with a low battery charges before taking jobs", () => {
-    const { sim, r } = setup(["rover"]);
+    const { sim, r } = setup(["g1"]);
     r.battery = LOW_BATTERY - 10;
     sim.runFor(2);
     expect(r.queue[0]?.def).toBe("charge");
@@ -47,7 +42,7 @@ describe("batteries", () => {
   });
 
   it("a robot at a critical battery drops its job and goes to charge", () => {
-    const { sim, r } = setup(["rover"]);
+    const { sim, r } = setup(["tester"]);
     const table = sim.objectsOfType("table")[0];
     if (!table) throw new Error("no table");
     table.state.dirty = 4;
@@ -61,7 +56,7 @@ describe("batteries", () => {
 
   it("without a dock the battery runs flat and the robot stops", () => {
     const noDocks = { ...layout, objects: layout.objects.filter((o) => o.type !== "dock") };
-    const sim = new Simulation(noDocks, { seed: 1, fleet: ["rover"], autonomy: false });
+    const sim = new Simulation(noDocks, { seed: 1, fleet: ["g1"], autonomy: false });
     const r = sim.robots[0];
     if (!r) throw new Error("no robot");
     r.battery = 0.05;
@@ -72,15 +67,15 @@ describe("batteries", () => {
     expect(sim.command(r.id, "goto", "8,1")).toBe("Battery empty");
   });
 
-  it("default fleets never run flat over a full day", () => {
-    for (const fleet of [["rover"], ["rover", "g1", "sweeper"]])
-      expect(runDay(layout, fleet, 1).ranFlat).toBe(0);
+  it("one or two G1s never run flat over a full day", () => {
+    for (const home of [layout, robotFriendly(layout)])
+      for (const fleet of [["g1"], ["g1", "g1"]]) expect(runDay(home, fleet, 1).ranFlat).toBe(0);
   });
 });
 
 describe("preemption", () => {
   function busyWithTable(preempt: boolean) {
-    const { sim, r } = setup(["rover"], { preempt });
+    const { sim, r } = setup(["tester"], { preempt });
     const table = sim.objectsOfType("table")[0];
     const sofa = sim.objectsOfType("sofa")[0];
     if (!table || !sofa) throw new Error("setup");
@@ -108,41 +103,11 @@ describe("preemption", () => {
 });
 
 describe("workload calibration", () => {
-  it("a person needs 60 to 120 minutes a day for the household's chores", () => {
-    // ATUS 2024: housework 0.62 h + kitchen cleanup 0.13 h per person per day, two adults
+  it("a person needs 20 to 60 minutes a day for the chores Botville models", () => {
+    // dishes, plants, trash, toilet and drinks; floors and laundry are not modelled (since v0.6).
+    // For scale, ATUS 2024: housework 0.62 h + kitchen cleanup 0.13 h per person per day, all chores
     const min = referenceWorkloadMin(layout, 1);
-    expect(min).toBeGreaterThan(60);
-    expect(min).toBeLessThan(120);
-  });
-});
-
-describe("fleet ranking", () => {
-  const row = (fleet: string[], comfort: number, onTime = 100) =>
-    ({
-      fleet,
-      label: fleet.join("+"),
-      avgComfort: { mean: comfort, std: 0 },
-      servedPct: { mean: onTime, std: 0 },
-      cost: fleetCost(fleet),
-    }) as FleetSummary;
-
-  it("puts the cheapest fleet that meets comfort and on-time targets first", () => {
-    const ranked = rankFleets(
-      [
-        row(["rover", "g1", "sweeper"], 95),
-        row(["g1", "sweeper"], 91),
-        row(["g1"], 92, 80),
-        row(["rover"], 80),
-        row([], 60),
-      ],
-      90,
-    );
-    expect(ranked.map((r) => r.label)).toEqual([
-      "g1+sweeper",
-      "rover+g1+sweeper",
-      "g1",
-      "rover",
-      "",
-    ]);
+    expect(min).toBeGreaterThan(20);
+    expect(min).toBeLessThan(60);
   });
 });

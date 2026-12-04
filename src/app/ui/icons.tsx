@@ -51,12 +51,6 @@ export const IconList = () => (
   </Svg>
 );
 
-export const IconChart = () => (
-  <Svg>
-    <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
-  </Svg>
-);
-
 export const IconHouse = () => (
   <Svg>
     <path d="M3 11l9-7 9 7M5 9.5V20h14V9.5" />
@@ -92,39 +86,16 @@ export const Logo = () => (
   </svg>
 );
 
-/** White glyph of an embodiment, drawn on its colour in portraits. */
-export function RobotGlyph({ type, size = 26 }: { type: string; size?: number }) {
+/** White glyph of the G1, drawn on its colour in portraits. */
+export function RobotGlyph({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="#fff">
-      {type === "g1" ? (
-        <>
-          <circle cx="12" cy="5.5" r="3" />
-          <rect x="8" y="9.5" width="8" height="7" rx="2" />
-          <rect x="8.6" y="17" width="2.4" height="5" rx="1" />
-          <rect x="13" y="17" width="2.4" height="5" rx="1" />
-          <rect x="5" y="10" width="2.2" height="6" rx="1" />
-          <rect x="16.8" y="10" width="2.2" height="6" rx="1" />
-        </>
-      ) : type === "sweeper" ? (
-        <>
-          <ellipse cx="12" cy="14" rx="9" ry="5" />
-          <circle cx="12" cy="12.5" r="2" fill="rgba(0,0,0,0.25)" />
-        </>
-      ) : (
-        <>
-          <rect x="4" y="13" width="12" height="5" rx="1.5" />
-          <circle cx="7" cy="19.5" r="2" />
-          <circle cx="13" cy="19.5" r="2" />
-          <path
-            d="M12 13V7l5-2.5"
-            stroke="#fff"
-            strokeWidth="2.2"
-            fill="none"
-            strokeLinecap="round"
-          />
-          <path d="M17 4.5l3 1.5-1 2" stroke="#fff" strokeWidth="2" fill="none" />
-        </>
-      )}
+      <circle cx="12" cy="5.5" r="3" />
+      <rect x="8" y="9.5" width="8" height="7" rx="2" />
+      <rect x="8.6" y="17" width="2.4" height="5" rx="1" />
+      <rect x="13" y="17" width="2.4" height="5" rx="1" />
+      <rect x="5" y="10" width="2.2" height="6" rx="1" />
+      <rect x="16.8" y="10" width="2.2" height="6" rx="1" />
     </svg>
   );
 }

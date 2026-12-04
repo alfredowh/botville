@@ -162,7 +162,7 @@ export const CATALOG: Record<string, ObjectType> = {
     h: 0.6,
     access: "all",
     color: "#e2d7c3",
-    initial: { folded: 0 },
+    initial: {},
   },
   wardrobe: {
     type: "wardrobe",
@@ -173,29 +173,7 @@ export const CATALOG: Record<string, ObjectType> = {
     h: 2.2,
     access: "front",
     color: "#7b5d44",
-    initial: { clothes: 0 },
-  },
-  basket: {
-    type: "basket",
-    label: "Laundry basket",
-    category: "bedroom",
-    w: 1,
-    d: 1,
-    h: 0.6,
-    access: "all",
-    color: "#c9a96e",
-    initial: { fill: 30 },
-  },
-  washer: {
-    type: "washer",
-    label: "Washing machine",
-    category: "utility",
-    w: 1,
-    d: 1,
-    h: 0.9,
-    access: "front",
-    color: "#e8edf0",
-    initial: { load: 0, clean: 0, running: false, doneAt: 0 },
+    initial: {},
   },
   toilet: {
     type: "toilet",
@@ -248,7 +226,6 @@ export const CATALOG: Record<string, ObjectType> = {
 export const REACH_HEIGHT: Record<string, number> = {
   fridge: 1.2,
   cabinet: 1.6,
-  wardrobe: 1.8,
   bookshelf: 1.7,
 };
 
@@ -260,7 +237,6 @@ export const FRIENDLY: Record<
 > = {
   cabinet: { label: "Dishes on the shelves up to 1.1 m", reach: 1.1 },
   fridge: { label: "Drinks on the 1.05 m shelf", reach: 1.05 },
-  wardrobe: { label: "Clothes on the 1.1 m shelf", reach: 1.1 },
   trashbin: { label: "Small 0.45 m bin, 3 kg bags", binH: 0.45, trashKg: 3 },
 };
 
@@ -300,7 +276,4 @@ export const ITEM_WEIGHT = {
   drink: 0.4,
   water: 2,
   trash: 6,
-  laundryDirty: 3,
-  laundryClean: 3.5,
-  laundryFolded: 3,
 } as const;

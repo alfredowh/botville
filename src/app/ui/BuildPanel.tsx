@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CATALOG, type ObjectType } from "../../core/catalog";
 import { ROBOT_SPECS } from "../../core/robots";
-import { PRESETS, starterApartment, validateLayout } from "../../core/scenario";
+import { PRESETS, starterApartment, upgradeHome, validateLayout } from "../../core/scenario";
 import type { Layout, Rot } from "../../core/types";
 import { shareLink } from "../share";
 import { store, useStore } from "../store";
@@ -55,16 +55,15 @@ export function BuildPanel() {
 
   const importLayout = async (f: File) => {
     try {
-      const data = JSON.parse(await f.text()) as { layout?: Layout; fleet?: string[] };
-      const layout = data.layout ?? (data as unknown as Layout);
-      const why = validateLayout(layout);
+      const data = JSON.parse(await f.text()) as { layout?: unknown; fleet?: unknown };
+      const up = upgradeHome(data.layout ?? data, Array.isArray(data.fleet) ? data.fleet : []);
+      const why = validateLayout(up.layout);
       if (why) {
         store.toast(`Import failed: ${why}`);
         return;
       }
-      const fleet = (data.fleet ?? []).filter((id) => id in ROBOT_SPECS);
-      store.reset(layout, fleet);
-      store.toast("Home imported");
+      store.reset(up.layout as Layout, up.fleet);
+      store.toast(up.notice ?? "Home imported");
     } catch {
       store.toast("Import failed: not a valid JSON file");
     }

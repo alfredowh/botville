@@ -14,10 +14,7 @@ export const REQUEST_DEADLINE = 8 * 60;
 export const GROCERIES = 10 * 3600; // 17:00, fridge restocked
 
 const PER_HOUR = {
-  dirtKitchen: 5,
-  dirtOther: 3,
   plantDry: 3,
-  laundry: 6,
   toilet: 4,
   trash: 2,
 };
@@ -35,17 +32,10 @@ const num = (o: WorldObject, k: string) => Number(o.state[k] ?? 0);
 export function updateNeeds(sim: Simulation, t0: number, dt: number): void {
   const h = dt / 3600;
   const t1 = t0 + dt;
-  for (const r of sim.grid.rooms) {
-    const rate = r.id === "kitchen" ? PER_HOUR.dirtKitchen : PER_HOUR.dirtOther;
-    sim.roomDirt[r.id] = Math.min(100, (sim.roomDirt[r.id] ?? 0) + rate * h);
-  }
   for (const o of sim.layout.objects) {
     switch (o.type) {
       case "plant":
         o.state.water = Math.max(0, num(o, "water") - PER_HOUR.plantDry * h);
-        break;
-      case "basket":
-        o.state.fill = Math.min(100, num(o, "fill") + PER_HOUR.laundry * h);
         break;
       case "toilet":
         o.state.dirt = Math.min(100, num(o, "dirt") + PER_HOUR.toilet * h);
@@ -54,12 +44,11 @@ export function updateNeeds(sim: Simulation, t0: number, dt: number): void {
         o.state.fill = Math.min(100, num(o, "fill") + PER_HOUR.trash * h);
         break;
       case "dishwasher":
-      case "washer":
         if (o.state.running && sim.time >= num(o, "doneAt")) {
           o.state.running = false;
           o.state.clean = num(o, "clean") + num(o, "load");
           o.state.load = 0;
-          sim.log({ kind: "event", msg: `${o.type === "washer" ? "Washer" : "Dishwasher"} done` });
+          sim.log({ kind: "event", msg: "Dishwasher done" });
         }
         break;
       case "sofa":
@@ -93,8 +82,6 @@ export function updateNeeds(sim: Simulation, t0: number, dt: number): void {
 function meal(sim: Simulation): void {
   const table = sim.objectsOfType("table")[0];
   if (table) addToSlots(table, 4);
-  if ("kitchen" in sim.roomDirt)
-    sim.roomDirt.kitchen = Math.min(100, (sim.roomDirt.kitchen ?? 0) + 12);
   for (const bin of sim.objectsOfType("trashbin"))
     bin.state.fill = Math.min(100, num(bin, "fill") + 12);
   sim.log({ kind: "event", msg: "Meal finished: 4 dirty dishes on the table" });
@@ -157,19 +144,8 @@ export function candidates(sim: Simulation): Candidate[] {
     if (num(p, "water") < 55) add("waterPlant", p.id, (100 - num(p, "water")) / 100);
   for (const b of sim.objectsOfType("trashbin"))
     if (num(b, "fill") >= 60) add("takeOutTrash", b.id, num(b, "fill") / 100);
-  const washerFree = sim
-    .objectsOfType("washer")
-    .some((w) => !w.state.running && num(w, "load") === 0 && num(w, "clean") === 0);
-  for (const b of sim.objectsOfType("basket"))
-    if (num(b, "fill") >= 50 && washerFree) add("loadLaundry", b.id, num(b, "fill") / 100);
-  for (const w of sim.objectsOfType("washer"))
-    if (!w.state.running && num(w, "clean") > 0) add("foldLaundry", w.id, 0.6);
   for (const t of sim.objectsOfType("toilet"))
     if (num(t, "dirt") >= 40) add("cleanToilet", t.id, num(t, "dirt") / 100);
-  for (const r of sim.grid.rooms) {
-    const d = sim.roomDirt[r.id] ?? 0;
-    if (d >= 35) add("vacuumRoom", r.id, d / 100);
-  }
   const drinksAvailable =
     sim.objectsOfType("fridge").some((f) => num(f, "drinks") > 0) ||
     sim.robots.some((r) => r.holding.some((i) => i.kind === "drink"));
@@ -193,19 +169,15 @@ export function comfort(sim: Simulation): ComfortBreakdown {
   );
   const parts: Record<string, number> = {
     dishes,
-    floors: avg(sim.grid.rooms.map((r) => (sim.roomDirt[r.id] ?? 0) / 100)),
     plants: avg(sim.objectsOfType("plant").map((p) => clamp((60 - num(p, "water")) / 60))),
     trash: avg(sim.objectsOfType("trashbin").map((b) => clamp((num(b, "fill") - 50) / 50))),
-    laundry: avg(sim.objectsOfType("basket").map((b) => clamp((num(b, "fill") - 50) / 50))),
     bathroom: avg(sim.objectsOfType("toilet").map((t) => num(t, "dirt") / 100)),
     requests: sim.objectsOfType("sofa").some((s) => s.state.request) ? 1 : 0,
   };
   const weights: Record<string, number> = {
     dishes: 2,
-    floors: 2,
     plants: 1,
     trash: 1,
-    laundry: 1,
     bathroom: 1,
     requests: 2,
   };

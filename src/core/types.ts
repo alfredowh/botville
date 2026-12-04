@@ -8,15 +8,7 @@ export interface Cell {
   y: number;
 }
 
-export type ItemKind =
-  | "dishDirty"
-  | "dishClean"
-  | "drink"
-  | "water"
-  | "trash"
-  | "laundryDirty"
-  | "laundryClean"
-  | "laundryFolded";
+export type ItemKind = "dishDirty" | "dishClean" | "drink" | "water" | "trash";
 
 export interface Item {
   kind: ItemKind;
@@ -24,7 +16,7 @@ export interface Item {
   weight: number;
 }
 
-export type Capability = "manipulate" | "bimanual" | "vacuum";
+export type Capability = "manipulate" | "bimanual";
 
 export interface RobotSpec {
   id: string;
@@ -47,8 +39,6 @@ export interface RobotSpec {
   batteryMin: number;
   /** ASSUMED minutes to charge from empty to full at a dock */
   chargeMin: number;
-  /** ASSUMED purchase price in USD, for comparing fleets */
-  price: number;
   /** id of a measured skill model (src/data/<id>/skills.json); measured skills use it instead of
    * the assumed success rate */
   measured?: string;

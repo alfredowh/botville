@@ -1,7 +1,7 @@
 import { store, useStore } from "../store";
 import { InfoButton } from "./BottomBar";
 import { hhmm, NEED_LABEL } from "./describe";
-import { IconChart, IconList, Logo } from "./icons";
+import { IconList, Logo } from "./icons";
 
 export function mood(score: number): { word: string; cls: string } {
   if (score >= 90) return { word: "Spotless", cls: "good" };
@@ -15,14 +15,6 @@ function Brand() {
     <div className="hud-brand panel">
       <Logo />
       <b>Botville</b>
-      <button
-        type="button"
-        className="btn primary small"
-        onClick={() => store.set({ planner: true, menu: null })}
-        title="Which robots should this home get?"
-      >
-        <IconChart /> <span className="btn-text">Fleet planner</span>
-      </button>
       <button
         type="button"
         className="btn icon small"

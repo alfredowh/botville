@@ -45,7 +45,7 @@ describe.each(PRESETS)("preset home $id", ({ make }) => {
   });
 
   it("the measured G1 does not loop on jobs it cannot reach", () => {
-    expect(runDay(layout, ["g1", "sweeper"], 1).tasksFailed).toBeLessThan(10);
+    expect(runDay(layout, ["g1"], 1).tasksFailed).toBeLessThan(10);
   });
 });
 

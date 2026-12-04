@@ -2,14 +2,19 @@ import { describe, expect, it } from "vitest";
 import { runDay, uncoveredTasks } from "../../src/core/benchmark";
 import { Grid } from "../../src/core/grid";
 import { distanceField } from "../../src/core/pathfinding";
-import { ROBOT_SPECS } from "../../src/core/robots";
-import { robotFriendly, starterApartment, validateLayout } from "../../src/core/scenario";
+import {
+  robotFriendly,
+  starterApartment,
+  upgradeHome,
+  validateLayout,
+} from "../../src/core/scenario";
 import { Simulation } from "../../src/core/sim";
-import { SKILLS, staticBlocker } from "../../src/core/skills";
-import { TASKS, taskBlocker } from "../../src/core/tasks";
+import { TEST_SPECS } from "./helpers";
 
 const layout = starterApartment();
-const spec = (id: string) => ROBOT_SPECS[id] as (typeof ROBOT_SPECS)[string];
+const friendly = robotFriendly(layout);
+const tester = (l = layout, fleet = ["tester"]) =>
+  new Simulation(l, { seed: 1, fleet, autonomy: false, specs: TEST_SPECS });
 
 describe("grid", () => {
   const g = new Grid(layout);
@@ -35,26 +40,19 @@ describe("grid", () => {
   });
 
   it("front access respects rotation", () => {
-    const washer = layout.objects.find((o) => o.type === "washer");
-    expect(washer && g.accessCells(washer)).toEqual([{ x: 7, y: 10 }]);
+    const toilet = layout.objects.find((o) => o.type === "toilet");
+    expect(toilet && g.accessCells(toilet)).toEqual([{ x: 14, y: 11 }]);
   });
 });
 
-describe("embodiment feasibility", () => {
-  it("rover cannot carry the trash bag or reach the cabinet", () => {
-    expect(staticBlocker(spec("rover"), SKILLS.takeTrash as never)).toMatch(/Too heavy/);
-    expect(staticBlocker(spec("rover"), SKILLS.putAwayDishes as never)).toMatch(/reach/);
+describe("what the G1 can do", () => {
+  it("as furnished, the tall cabinet, the 1.2 m fridge shelf and the full bin are out of reach", () => {
+    // measured: shelves up to 1.1 m, cans from the 1.05 m shelf, 3 kg bags out of a 0.45 m bin
+    expect(uncoveredTasks(["g1"])).toEqual(["putAwayDishes", "serveDrink", "takeOutTrash"]);
   });
 
-  it("old saves with the archetype humanoid load the G1 instead", () => {
-    const sim = new Simulation(layout, { seed: 1, fleet: ["humanoid", "rover"] });
-    expect(sim.robots.map((r) => r.spec.id)).toEqual(["g1", "rover"]);
-  });
-
-  it("robot-friendly furniture lets the measured G1 do the shelves, drinks and trash", () => {
-    const friendly = robotFriendly(layout);
-    // left: folding needs two arms and 3.5 kg of clean laundry, over the G1's measured 3 kg
-    expect(uncoveredTasks(["g1", "sweeper"], {}, friendly)).toEqual(["foldLaundry"]);
+  it("robot-friendly furniture lets it do every household job", () => {
+    expect(uncoveredTasks(["g1"], {}, friendly)).toEqual([]);
     const sim = new Simulation(friendly, { seed: 1 });
     const bin = sim.objectsOfType("trashbin")[0];
     expect(bin?.state.friendly).toBe(true);
@@ -64,34 +62,64 @@ describe("embodiment feasibility", () => {
     ).toBeUndefined();
   });
 
-  it("sweeper only vacuums", () => {
-    expect(taskBlocker(spec("sweeper"), TASKS.vacuumRoom as never)).toBeNull();
-    expect(taskBlocker(spec("sweeper"), TASKS.clearTable as never)).not.toBeNull();
+  it("the click menu says why the cabinet is out of reach", () => {
+    const sim = new Simulation(layout, { seed: 1, fleet: ["g1"], autonomy: false });
+    const r = sim.robots[0];
+    const cabinet = sim.objectsOfType("cabinet")[0];
+    if (!r || !cabinet) throw new Error("setup");
+    const opt = sim.menuFor(r.id, cabinet.id).find((o) => o.id === "putAwayDishes");
+    expect(opt?.enabled).toBe(false);
+    expect(opt?.reason).toMatch(/out of reach/);
+    sim.setFriendly(cabinet.id, true);
+    const after = sim.menuFor(r.id, cabinet.id).find((o) => o.id === "putAwayDishes");
+    expect(after?.reason).toMatch(/Not holding clean dishes/);
   });
 
-  it("without the assumed humanoid, three jobs have no robot in the starter apartment", () => {
-    // measured G1: shelves up to 1.1 m (cabinet 1.6 m, wardrobe 1.8 m), no full bag out of a
-    // 0.7 m bin; the rover cannot reach the cabinet or carry 6 kg
-    expect(uncoveredTasks(["rover", "g1", "sweeper"])).toEqual([
-      "putAwayDishes",
-      "takeOutTrash",
-      "foldLaundry",
-    ]);
+  it("refuses commands it can never do", () => {
+    const sim = new Simulation(layout, { seed: 1, fleet: ["g1"], autonomy: false });
+    const bin = sim.objectsOfType("trashbin")[0];
+    const r = sim.robots[0];
+    if (!bin || !r) throw new Error("setup");
+    expect(typeof sim.command(r.id, "takeOutTrash", bin.id)).toBe("string");
+  });
+});
+
+describe("older saves and share links", () => {
+  it("the archetype humanoid becomes the G1; the rover and sweeper are dropped", () => {
+    const sim = new Simulation(layout, { seed: 1, fleet: ["humanoid", "rover", "sweeper"] });
+    expect(sim.robots.map((r) => r.spec.id)).toEqual(["g1"]);
+  });
+
+  it("removes retired robots and laundry furniture and says so", () => {
+    const old = {
+      ...layout,
+      objects: [
+        ...layout.objects,
+        { id: "basket-90", type: "basket", x: 8, y: 3, rot: 0, state: {} },
+        { id: "washer-91", type: "washer", x: 8, y: 4, rot: 0, state: {} },
+      ],
+    };
+    expect(validateLayout(old)).toMatch(/basket/);
+    const up = upgradeHome(old, ["rover", "g1", "sweeper", 7]);
+    expect(validateLayout(up.layout)).toBeNull();
+    expect(up.fleet).toEqual(["g1"]);
+    expect(up.notice).toMatch(
+      /the Rover, the Sweeper, the laundry basket and the washing machine were removed/,
+    );
+    expect(upgradeHome(layout, ["g1", "sweeper"]).notice).toMatch(/the Sweeper was removed/);
+    expect(upgradeHome(layout, ["g1"]).notice).toBeNull();
   });
 });
 
 describe("simulation", () => {
   it("is deterministic for a given seed", () => {
-    const a = runDay(layout, ["rover", "g1", "sweeper"], 7, { seconds: 4 * 3600 });
-    const b = runDay(layout, ["rover", "g1", "sweeper"], 7, { seconds: 4 * 3600 });
+    const a = runDay(friendly, ["g1", "g1"], 7, { seconds: 4 * 3600 });
+    const b = runDay(friendly, ["g1", "g1"], 7, { seconds: 4 * 3600 });
     expect({ ...a, runtimeMs: 0 }).toEqual({ ...b, runtimeMs: 0 });
   });
 
   it("robots never share a cell during a full day", () => {
-    const sim = new Simulation(layout, {
-      seed: 3,
-      fleet: ["rover", "g1", "sweeper", "rover"],
-    });
+    const sim = new Simulation(friendly, { seed: 3, fleet: ["g1", "g1", "g1"] });
     for (let i = 0; i < (16 * 3600) / 0.25; i++) {
       sim.step();
       const seen = new Set(sim.robots.map((r) => `${r.cell.x},${r.cell.y}`));
@@ -99,21 +127,20 @@ describe("simulation", () => {
     }
   });
 
-  it("robots keep the home more comfortable than no robots", () => {
-    const none = runDay(layout, [], 1);
-    const fleet = runDay(layout, ["rover", "g1", "sweeper"], 1);
-    expect(fleet.avgComfort).toBeGreaterThan(none.avgComfort + 10);
-    expect(fleet.tasksDone).toBeGreaterThan(20);
+  it("a G1 keeps a robot-friendly home more comfortable than no robots", () => {
+    const none = runDay(friendly, [], 1);
+    const g1 = runDay(friendly, ["g1"], 1);
+    expect(g1.avgComfort).toBeGreaterThan(none.avgComfort + 10);
+    expect(g1.tasksDone).toBeGreaterThan(20);
   });
 
-  it("does not loop on jobs a fleet cannot finish", () => {
-    // the rover cannot reach the cabinet, so clean dishes stay in the dishwasher all day
-    const r = runDay(layout, ["rover"], 1);
-    expect(r.tasksFailed).toBeLessThan(5);
+  it("does not loop on jobs it cannot finish", () => {
+    // as furnished the G1 cannot reach the cabinet: clean dishes stay in the dishwasher all day
+    expect(runDay(layout, ["g1"], 1).tasksFailed).toBeLessThan(10);
   });
 
   it("serves a drink request end to end", () => {
-    const sim = new Simulation(layout, { seed: 1, fleet: ["rover"], autonomy: false });
+    const sim = tester();
     const sofa = sim.objectsOfType("sofa")[0];
     if (!sofa) throw new Error("no sofa");
     sofa.state.request = true;
@@ -122,53 +149,35 @@ describe("simulation", () => {
     if (!r) throw new Error("no robot");
     const t = sim.command(r.id, "serveDrink", sofa.id);
     expect(typeof t).not.toBe("string");
-    sim.runFor(300);
+    sim.runFor(400);
     expect(sofa.state.request).toBe(false);
     expect(sim.metrics.requestsServed).toBe(1);
     expect(sim.objectsOfType("fridge")[0]?.state.open).toBe(false);
   });
 
-  it("refuses commands the embodiment can never do", () => {
-    const sim = new Simulation(layout, { seed: 1, fleet: ["rover"], autonomy: false });
-    const bin = sim.objectsOfType("trashbin")[0];
-    const r = sim.robots[0];
-    if (!bin || !r) throw new Error("setup");
-    expect(sim.command(r.id, "takeOutTrash", bin.id)).toMatch(/Too heavy/);
-  });
-
   it("interrupting replaces the queue and the robot goes to the new goal", () => {
-    const sim = new Simulation(layout, { seed: 1, fleet: ["rover"], autonomy: false });
+    const sim = tester();
     const r = sim.robots[0];
     if (!r) throw new Error("no robot");
     sim.command(r.id, "goto", "3,10");
     sim.runFor(3);
     sim.command(r.id, "goto", "8,1", "replace");
     expect(r.queue).toHaveLength(1);
-    sim.runFor(60);
+    sim.runFor(90);
     expect(r.cell).toEqual({ x: 8, y: 1 });
     expect(sim.events.some((e) => e.kind === "task_cancel")).toBe(true);
   });
 
-  it("menu explains why an option is disabled", () => {
-    const sim = new Simulation(layout, { seed: 1, fleet: ["rover"], autonomy: false });
-    const r = sim.robots[0];
-    const wardrobe = sim.objectsOfType("wardrobe")[0];
-    if (!r || !wardrobe) throw new Error("setup");
-    const opt = sim.menuFor(r.id, wardrobe.id).find((o) => o.id === "putAwayClothes");
-    expect(opt?.enabled).toBe(false);
-    expect(opt?.reason).toMatch(/reach/);
-  });
-
   it("idle robots step aside for a robot that needs to pass", () => {
-    const sim = new Simulation(layout, { seed: 1, fleet: ["rover", "rover"], autonomy: false });
+    const sim = tester(layout, ["tester", "tester"]);
     const [a, b] = sim.robots;
     if (!a || !b) throw new Error("setup");
     // park b in the bedroom doorway, then send a into the bedroom
     sim.command(b.id, "goto", "6,9");
-    sim.runFor(40);
+    sim.runFor(60);
     expect(b.cell).toEqual({ x: 6, y: 9 });
     sim.command(a.id, "goto", "6,9");
-    sim.runFor(60);
+    sim.runFor(90);
     expect(a.cell).toEqual({ x: 6, y: 9 });
   });
 });
@@ -182,14 +191,14 @@ describe("build mode", () => {
   });
 
   it("placed objects block paths and robots route around them", () => {
-    const sim = new Simulation(layout, { seed: 1, fleet: ["rover"], autonomy: false });
+    const sim = tester();
     const placed = sim.placeObject("plant", 8, 3, 0);
     expect(typeof placed).not.toBe("string");
     expect(sim.grid.walkable({ x: 8, y: 3 })).toBe(false);
     const r = sim.robots[0];
     if (!r) throw new Error("no robot");
     sim.command(r.id, "goto", "8,2");
-    sim.runFor(60);
+    sim.runFor(90);
     expect(r.cell).toEqual({ x: 8, y: 2 });
   });
 
@@ -202,7 +211,7 @@ describe("build mode", () => {
 
 describe("layout export", () => {
   it("exports the design with fresh object state", () => {
-    const sim = new Simulation(layout, { seed: 1, fleet: ["rover"] });
+    const sim = new Simulation(layout, { seed: 1, fleet: ["g1"] });
     const fridge = sim.objectsOfType("fridge")[0];
     if (!fridge) throw new Error("no fridge");
     fridge.state.open = true;
@@ -211,12 +220,12 @@ describe("layout export", () => {
     expect(out?.state).toEqual({ open: false, drinks: 12 });
   });
 
-  it("an autonomous robot closes a fridge left open", () => {
-    const sim = new Simulation(layout, { seed: 1, fleet: ["rover"] });
+  it("an autonomous G1 closes a robot-friendly fridge left open", () => {
+    const sim = new Simulation(friendly, { seed: 1, fleet: ["g1"] });
     const fridge = sim.objectsOfType("fridge")[0];
     if (!fridge) throw new Error("no fridge");
     fridge.state.open = true;
-    sim.runFor(120);
+    sim.runFor(180);
     expect(fridge.state.open).toBe(false);
   });
 });

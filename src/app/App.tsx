@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect } from "react";
-import { ROBOT_SPECS } from "../core/robots";
 import type { Rot } from "../core/types";
 import { Scene } from "./scene/Scene";
 import { sharedHome } from "./share";
@@ -11,9 +10,6 @@ import { TopHud } from "./ui/TopHud";
 
 // loaded on first use, so the first visit downloads less
 const BuildPanel = lazy(() => import("./ui/BuildPanel").then((m) => ({ default: m.BuildPanel })));
-const FleetPlanner = lazy(() =>
-  import("./ui/FleetPlanner").then((m) => ({ default: m.FleetPlanner })),
-);
 const Help = lazy(() => import("./ui/Help").then((m) => ({ default: m.Help })));
 
 /** Open a home shared by link (`#home=...`), now and whenever the hash changes. */
@@ -22,11 +18,8 @@ function useSharedHome() {
     const load = () =>
       void sharedHome().then((h) => {
         if (!h) return;
-        store.reset(
-          h.layout,
-          h.fleet.filter((f) => f in ROBOT_SPECS),
-        );
-        store.toast(`Opened a shared home: ${h.layout.name}`);
+        store.reset(h.layout, h.fleet);
+        store.toast(h.notice ?? `Opened a shared home: ${h.layout.name}`);
       });
     load();
     window.addEventListener("hashchange", load);
@@ -42,7 +35,6 @@ function useKeys() {
       const ui = store.ui;
       if (e.key === "Escape") {
         if (ui.info) store.set({ info: null });
-        else if (ui.planner) store.set({ planner: false });
         else if (ui.help) store.dismissHelp();
         else store.set({ menu: null, placing: null });
       } else if (e.key === " ") {
@@ -97,10 +89,7 @@ export function App() {
       )}
       <RadialMenu key={ui.menu ? `${ui.menu.sx},${ui.menu.sy}` : "none"} />
       <InfoPopup />
-      <Suspense fallback={null}>
-        {ui.planner && <FleetPlanner />}
-        {ui.help && <Help />}
-      </Suspense>
+      <Suspense fallback={null}>{ui.help && <Help />}</Suspense>
       {ui.toast && <div className="toast">{ui.toast}</div>}
     </div>
   );

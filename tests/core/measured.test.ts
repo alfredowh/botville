@@ -11,7 +11,7 @@ import {
 } from "../../src/core/measured";
 import { Rng } from "../../src/core/rng";
 import { ROBOT_SPECS } from "../../src/core/robots";
-import { starterApartment } from "../../src/core/scenario";
+import { robotFriendly, starterApartment } from "../../src/core/scenario";
 import { HELP_TIMEOUT, Simulation } from "../../src/core/sim";
 import { SKILLS, staticBlocker } from "../../src/core/skills";
 import { slotCounts } from "../../src/core/slots";
@@ -116,10 +116,17 @@ describe("G1 in the home", () => {
     if ((near.forwardM ?? 0) <= maxReachM(model)) expect(slots).toContain(0);
   });
 
-  it("clears dishes over a day and never runs flat", () => {
-    const r = runDay(layout, ["g1", "sweeper"], 1);
-    expect(r.tasksDone).toBeGreaterThan(10);
+  it("keeps up with a robot-friendly home over a day and never runs flat", () => {
+    const r = runDay(robotFriendly(layout), ["g1"], 1);
+    expect(r.tasksDone).toBeGreaterThan(20);
     expect(r.ranFlat).toBe(0);
+  });
+
+  it("as furnished it stalls: clean dishes it cannot shelve block the dishwasher", () => {
+    const furnished = runDay(layout, ["g1"], 1);
+    const friendly = runDay(robotFriendly(layout), ["g1"], 1);
+    expect(furnished.tasksDone).toBeLessThan(friendly.tasksDone / 2);
+    expect(furnished.uncovered).toContain("putAwayDishes");
   });
 
   it("a help request nobody answers is skipped after the timeout", () => {

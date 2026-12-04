@@ -65,12 +65,7 @@ export function RadialMenu() {
     let res: unknown;
     if (opt.kind === "skill")
       res = sim.command(robot.id, "skill", target, queue ? "queue" : "replace", opt.id);
-    else if (opt.id === "vacuumRoom") {
-      const room = menu.kind === "floor" ? sim.grid.room(menu.cell) : undefined;
-      res = room
-        ? sim.command(robot.id, "vacuumRoom", room.id, queue ? "queue" : "replace")
-        : "No room here";
-    } else res = sim.command(robot.id, opt.id, target, queue ? "queue" : "replace");
+    else res = sim.command(robot.id, opt.id, target, queue ? "queue" : "replace");
     if (typeof res === "string") store.toast(res);
     else store.toast(`${robot.label}: ${opt.label}${queue ? " (queued)" : ""}`);
     close();

@@ -12,13 +12,10 @@ const HOUSEHOLD_TASKS = [
   "waterPlant",
   "serveDrink",
   "takeOutTrash",
-  "loadLaundry",
-  "foldLaundry",
   "cleanToilet",
-  "vacuumRoom",
 ];
 
-/** Fleet-level names of the household jobs, for reports. */
+/** Names of the household jobs, for reports. */
 export const TASK_TITLES: Record<string, string> = {
   clearTable: "clear table",
   runDishwasher: "run dishwasher",
@@ -26,10 +23,7 @@ export const TASK_TITLES: Record<string, string> = {
   waterPlant: "water plants",
   serveDrink: "serve drinks",
   takeOutTrash: "take out trash",
-  loadLaundry: "start laundry",
-  foldLaundry: "fold laundry",
   cleanToilet: "clean toilet",
-  vacuumRoom: "vacuum floors",
 };
 
 export interface DayResult {
@@ -59,8 +53,6 @@ export interface DayResult {
   preemptions: number;
   /** times a robot asked for help after repeated measured failures */
   helpRequests: number;
-  /** assumed purchase price of the fleet, USD */
-  cost: number;
   /** seconds robots spent waiting for a clear path, fleet total */
   blockedSec: number;
   /** household jobs no robot in the fleet can ever do */
@@ -87,10 +79,6 @@ export function uncoveredTasks(
       })
     );
   });
-}
-
-export function fleetCost(fleet: string[]): number {
-  return fleet.reduce((s, f) => s + (ROBOT_SPECS[f]?.price ?? 0), 0);
 }
 
 export interface DayOptions {
@@ -151,7 +139,6 @@ export function runDay(
     ranFlat: m.ranFlat,
     preemptions: m.preemptions,
     helpRequests: m.helpRequests,
-    cost: fleetCost(fleet),
     blockedSec: sim.robots.reduce((s, r) => s + r.stats.blocked, 0),
     uncovered: uncoveredTasks(fleet, opts.specs, layout),
     runtimeMs: performance.now() - t0,
@@ -175,7 +162,6 @@ export interface FleetSummary {
   preemptions: { mean: number; std: number };
   helpRequests: { mean: number; std: number };
   blockedSec: { mean: number; std: number };
-  cost: number;
   uncovered: string[];
 }
 
@@ -213,28 +199,8 @@ export function summarize(results: DayResult[]): FleetSummary {
     preemptions: stat(results.map((r) => r.preemptions)),
     helpRequests: stat(results.map((r) => r.helpRequests)),
     blockedSec: stat(results.map((r) => r.blockedSec)),
-    cost: first.cost,
     uncovered: first.uncovered,
   };
-}
-
-/** Default targets for "the cheapest fleet that keeps the home tidy and serves people":
- * average comfort and the share of drink requests served before their deadline. */
-export const COMFORT_TARGET = 90;
-export const ON_TIME_TARGET = 95;
-
-export function meetsTarget(r: FleetSummary, target = COMFORT_TARGET): boolean {
-  return r.fleet.length > 0 && r.avgComfort.mean >= target && r.servedPct.mean >= ON_TIME_TARGET;
-}
-
-/** Fleets that meet the targets first, cheapest first; then the rest by comfort. */
-export function rankFleets(rows: FleetSummary[], target = COMFORT_TARGET): FleetSummary[] {
-  const ok = (r: FleetSummary) => meetsTarget(r, target);
-  return [...rows].sort((a, b) => {
-    if (ok(a) !== ok(b)) return ok(a) ? -1 : 1;
-    if (ok(a)) return a.cost - b.cost || b.avgComfort.mean - a.avgComfort.mean;
-    return b.avgComfort.mean - a.avgComfort.mean;
-  });
 }
 
 /** Person-minutes of chores the household generates in a day: the reference person does
@@ -249,23 +215,5 @@ export function referenceWorkloadMin(layout: Layout, seed: number): number {
   return (sim.robots[0]?.stats.busy ?? 0) / 60;
 }
 
-export function formatUsd(x: number): string {
-  if (x === 0) return "$0";
-  return x >= 1000 ? `$${Math.round(x / 1000)}k` : `$${x}`;
-}
-
-export const BENCH_FLEETS: string[][] = [
-  [],
-  ["sweeper"],
-  ["rover"],
-  ["g1"],
-  ["rover", "sweeper"],
-  ["g1", "sweeper"],
-  ["rover", "g1"],
-  ["g1", "g1"],
-  ["rover", "rover", "sweeper"],
-  ["rover", "g1", "sweeper"],
-  ["g1", "g1", "sweeper"],
-  ["rover", "rover", "g1", "sweeper"],
-  ["rover", "rover", "rover", "sweeper"],
-];
+/** The robot counts the benchmark compares in each home. */
+export const BENCH_FLEETS: string[][] = [[], ["g1"], ["g1", "g1"], ["g1", "g1", "g1"]];

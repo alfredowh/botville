@@ -51,7 +51,7 @@ function Portrait({ r, selected }: { r: RobotState; selected: boolean }) {
       aria-pressed={selected}
     >
       <span className="face" style={{ background: r.spec.color }}>
-        <RobotGlyph type={r.spec.id} size={selected ? 30 : 24} />
+        <RobotGlyph size={selected ? 30 : 24} />
       </span>
       {r.charging && r.battery < 99.5 && (
         <span className="badge charge">

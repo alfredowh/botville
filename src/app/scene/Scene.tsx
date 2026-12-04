@@ -64,14 +64,6 @@ function Driver() {
   return null;
 }
 
-function tint(hex: string, amount: number): string {
-  const a = Number.parseInt(hex.slice(1), 16);
-  const b = 0xb3a07c;
-  const m = (s: number) =>
-    Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * amount);
-  return `#${((m(16) << 16) | (m(8) << 8) | m(0)).toString(16).padStart(6, "0")}`;
-}
-
 /** A pointer-up after dragging the camera should not count as a click. */
 const dragged = (e: ThreeEvent<MouseEvent>) => e.delta > 4;
 
@@ -309,7 +301,7 @@ export function Scene() {
             onPointerMove={onMove}
           >
             <planeGeometry args={[r.w, r.h]} />
-            <meshStandardMaterial color={tint(r.color, ((sim.roomDirt[r.id] ?? 0) / 100) * 0.7)} />
+            <meshStandardMaterial color={r.color} />
           </mesh>
         ))}
       </group>

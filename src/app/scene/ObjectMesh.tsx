@@ -140,21 +140,13 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
           )}
         </>
       );
-    case "dishwasher":
-    case "washer": {
+    case "dishwasher": {
       const running = Boolean(o.state.running);
       const clean = num(o, "clean") > 0;
       return (
         <>
           <B p={[0, H / 2, 0]} s={[W * 0.96, H, D * 0.9]} c={c} />
-          {o.type === "washer" ? (
-            <mesh position={[0, H * 0.45, front - 0.02]}>
-              <torusGeometry args={[0.24, 0.05, 10, 24]} />
-              <meshStandardMaterial color="#9aa7b1" />
-            </mesh>
-          ) : (
-            <B p={[0, H * 0.45, front - 0.03]} s={[W * 0.8, H * 0.6, 0.03]} c="#87939c" />
-          )}
+          <B p={[0, H * 0.45, front - 0.03]} s={[W * 0.8, H * 0.6, 0.03]} c="#87939c" />
           <Light on={running} p={[W * 0.3, H - 0.12, front - 0.02]} />
           {clean && !running && (
             <B
@@ -287,30 +279,15 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
         </>
       );
     }
-    case "bed": {
-      const folded = num(o, "folded");
+    case "bed":
       return (
         <>
           <B p={[0, 0.2, 0]} s={[W * 0.95, 0.4, D * 0.95]} c="#8a6a4a" />
           <B p={[0, 0.5, 0.05]} s={[W * 0.9, 0.2, D * 0.88]} c={c} />
           <B p={[0, 0.66, -D / 2 + 0.35]} s={[W * 0.7, 0.14, 0.4]} c="#ffffff" />
           <B p={[0, 0.62, 0.35]} s={[W * 0.92, 0.08, D * 0.55]} c="#8fa9c9" />
-          {folded > 0 && <B p={[0.4, 0.75, 0.5]} s={[0.4, 0.1 * folded, 0.3]} c="#d77a9a" />}
         </>
       );
-    }
-    case "basket": {
-      const fill = num(o, "fill") / 100;
-      return (
-        <>
-          <Cyl p={[0, H / 2, 0]} r={0.3} rt={0.36} h={H} c={c} />
-          <mesh position={[0, H * Math.max(0.15, fill) - 0.05, 0]} castShadow>
-            <sphereGeometry args={[0.3, 12, 8]} />
-            <meshStandardMaterial color="#c97a8f" flatShading />
-          </mesh>
-        </>
-      );
-    }
     case "toilet": {
       const dirt = num(o, "dirt") / 100;
       const col = lerpColor(c, "#a89a6a", dirt * 0.7);
@@ -360,6 +337,34 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
   }
 }
 
+const FRIENDLY_GREEN = "#1baf7a";
+
+/** Marks a robot-friendly piece: a green frame on the floor just outside its footprint and a
+ * green rim around its top, so it shows from any camera angle, even on tall furniture. */
+function FriendlyOutline({ w, d, h }: { w: number; d: number; h: number }) {
+  const t = 0.07;
+  const fw = w + 2 * t;
+  const fd = d + 2 * t;
+  const bars: { p: V3; s: V3 }[] = [
+    { p: [0, 0, -(d + t) / 2], s: [fw, 1, t] },
+    { p: [0, 0, (d + t) / 2], s: [fw, 1, t] },
+    { p: [-(w + t) / 2, 0, 0], s: [t, 1, fd] },
+    { p: [(w + t) / 2, 0, 0], s: [t, 1, fd] },
+  ];
+  return (
+    <>
+      {[0.02, h + 0.02].map((y) =>
+        bars.map((b) => (
+          <mesh key={`${y}${b.p.join()}`} position={[b.p[0], y, b.p[2]]}>
+            <boxGeometry args={[b.s[0], 0.04, b.s[2]]} />
+            <meshBasicMaterial color={FRIENDLY_GREEN} />
+          </mesh>
+        )),
+      )}
+    </>
+  );
+}
+
 export function ObjectMesh(props: {
   o: WorldObject;
   t: number;
@@ -380,12 +385,7 @@ export function ObjectMesh(props: {
         {inner}
       </group>
       {o.type === "table" && <TableDishes o={o} y={H} w={w} d={d} />}
-      {isFriendly(o) && (
-        <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[Math.min(w, d) * 0.46, Math.min(w, d) * 0.5, 4, 1, Math.PI / 4]} />
-          <meshBasicMaterial color="#1baf7a" />
-        </mesh>
-      )}
+      {isFriendly(o) && <FriendlyOutline w={w} d={d} h={H} />}
       {props.highlight && (
         <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[w, d]} />

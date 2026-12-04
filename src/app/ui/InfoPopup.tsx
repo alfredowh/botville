@@ -158,8 +158,8 @@ function HomeInfo() {
         <span>Urgent requests can interrupt other jobs</span>
       </label>
       <p className="small muted">
-        Comfort is 100 minus a weighted mess index: dishes, floors, plants, trash, laundry, bathroom
-        and unanswered requests. Needs grow over the day; robots exist to keep them low.
+        Comfort is 100 minus a weighted mess index: dishes, plants, trash, bathroom and unanswered
+        drink requests. Needs grow over the day; the G1 is there to keep them low.
       </p>
     </>
   );

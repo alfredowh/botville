@@ -2,7 +2,7 @@ import { binOf, CATALOG, ITEM_WEIGHT, reachHeight } from "./catalog";
 import { maxReachM, measuredBlocker, measuredId, modelFor, reachableSlots } from "./measured";
 import type { RobotState, Simulation } from "./sim";
 import { addToSlots, slotCounts, takeAny } from "./slots";
-import type { Capability, ItemKind, RobotSpec, WorldObject } from "./types";
+import type { ItemKind, RobotSpec, WorldObject } from "./types";
 
 /** A primitive skill is one affordance an object offers (one entry in its click menu).
  * This layer assumes the low-level motor skill works: it models duration, an ASSUMED
@@ -16,7 +16,6 @@ export interface Skill {
   duration: number;
   /** manipulation skills can fail (then retry) */
   manip: boolean;
-  needs?: Capability[];
   /** item this skill picks up (static payload check) */
   picks?: ItemKind;
   /** runtime precondition: returns a human-readable reason when not possible */
@@ -268,126 +267,6 @@ const SKILL_LIST: Skill[] = [
     },
   },
   {
-    id: "pickLaundry",
-    label: "Pick up laundry",
-    objectType: "basket",
-    duration: 30,
-    manip: true,
-    picks: "laundryDirty",
-    pre: ({ obj, robot }) =>
-      n(obj, "fill") < 20 ? "Not enough laundry" : handsReason(robot, "laundryDirty"),
-    apply: ({ obj, robot }) => {
-      obj.state.fill = Math.max(0, n(obj, "fill") - 50);
-      take(robot, "laundryDirty", 1);
-    },
-  },
-  {
-    id: "returnLaundry",
-    label: "Put laundry back",
-    objectType: "basket",
-    duration: 10,
-    manip: true,
-    pre: ({ robot }) => (holds(robot, "laundryDirty") ? null : "Not holding dirty laundry"),
-    apply: ({ obj, robot }) => {
-      obj.state.fill = Math.min(100, n(obj, "fill") + 50 * drop(robot, "laundryDirty"));
-    },
-  },
-  {
-    id: "loadWasher",
-    label: "Load laundry",
-    objectType: "washer",
-    duration: 60,
-    manip: true,
-    pre: ({ obj, robot }) => {
-      if (holds(robot, "laundryDirty") === 0) return "Not holding dirty laundry";
-      if (b(obj, "running")) return "Washer is running";
-      if (n(obj, "load") > 0 || n(obj, "clean") > 0) return "Washer is full";
-      return null;
-    },
-    apply: ({ obj, robot }) => {
-      obj.state.load = n(obj, "load") + drop(robot, "laundryDirty");
-    },
-  },
-  {
-    id: "startWasher",
-    label: "Start",
-    objectType: "washer",
-    duration: 20,
-    manip: true,
-    pre: ({ obj }) => {
-      if (b(obj, "running")) return "Already running";
-      if (n(obj, "load") <= 0) return "Empty";
-      return null;
-    },
-    apply: ({ obj, sim }) => {
-      obj.state.running = true;
-      obj.state.doneAt = sim.time + 45 * 60;
-    },
-  },
-  {
-    id: "unloadWasher",
-    label: "Unload laundry",
-    objectType: "washer",
-    duration: 60,
-    manip: true,
-    picks: "laundryClean",
-    pre: ({ obj, robot }) => {
-      if (b(obj, "running")) return "Still running";
-      if (n(obj, "clean") <= 0) return "No clean laundry";
-      return handsReason(robot, "laundryClean");
-    },
-    apply: ({ obj, robot }) => {
-      obj.state.clean = n(obj, "clean") - 1;
-      take(robot, "laundryClean", 1);
-    },
-  },
-  {
-    id: "returnCleanLaundry",
-    label: "Put laundry back in",
-    objectType: "washer",
-    duration: 20,
-    manip: true,
-    pre: ({ robot }) => (holds(robot, "laundryClean") ? null : "Not holding clean laundry"),
-    apply: ({ obj, robot }) => {
-      obj.state.clean = n(obj, "clean") + drop(robot, "laundryClean");
-    },
-  },
-  {
-    id: "foldLaundry",
-    label: "Fold laundry",
-    objectType: "bed",
-    duration: 600,
-    manip: true,
-    needs: ["bimanual"],
-    pre: ({ robot }) => (holds(robot, "laundryClean") ? null : "Not holding clean laundry"),
-    apply: ({ robot }) => {
-      const k = drop(robot, "laundryClean");
-      take(robot, "laundryFolded", k);
-    },
-  },
-  {
-    id: "leaveFolded",
-    label: "Leave folded laundry here",
-    objectType: "bed",
-    duration: 10,
-    manip: true,
-    pre: ({ robot }) => (holds(robot, "laundryFolded") ? null : "Not holding folded laundry"),
-    apply: ({ obj, robot }) => {
-      obj.state.folded = n(obj, "folded") + drop(robot, "laundryFolded");
-    },
-  },
-  {
-    id: "putAwayClothes",
-    label: "Put clothes away",
-    objectType: "wardrobe",
-    duration: 120,
-    manip: true,
-    pre: ({ robot }) => (holds(robot, "laundryFolded") ? null : "Not holding folded laundry"),
-    apply: ({ obj, robot }) => {
-      obj.state.clothes = n(obj, "clothes") + drop(robot, "laundryFolded");
-    },
-  },
-  {
     id: "serveDrink",
     label: "Serve a drink",
     objectType: "sofa",
@@ -449,10 +328,6 @@ export function skillsFor(objectType: string): Skill[] {
  * furnished), regardless of world state? Returns a reason if not. */
 export function staticBlocker(spec: RobotSpec, skill: Skill, o?: WorldObject): string | null {
   if (skill.manip && !spec.capabilities.includes("manipulate")) return `${spec.name} has no arms`;
-  for (const cap of skill.needs ?? []) {
-    if (!spec.capabilities.includes(cap))
-      return cap === "bimanual" ? `Needs two arms` : `Needs ${cap}`;
-  }
   // a measured skill: the rollouts for this situation decide reach and load
   const model = modelFor(spec);
   if (model && measuredId(model, skill.id))

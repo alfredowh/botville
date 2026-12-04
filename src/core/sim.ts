@@ -170,7 +170,6 @@ export class Simulation {
   robots: RobotState[] = [];
   tick = 0;
   rng: Rng;
-  roomDirt: Record<string, number> = {};
   claims = new Map<string, string>();
   events: LogEvent[] = [];
   metrics: Metrics = {
@@ -205,7 +204,6 @@ export class Simulation {
     this.grid = new Grid(this.layout);
     this.res = new Reservations(this.layout.width);
     this.rng = new Rng(opts.seed ?? 1);
-    for (const r of this.layout.rooms) this.roomDirt[r.id] = 20;
     scheduleNextRequest(this, 0);
     for (const id of normalizeFleet(opts.fleet ?? [])) {
       const r = this.addRobot(id);
@@ -267,36 +265,6 @@ export class Simulation {
 
   skillPre(robot: RobotState, skill: Skill, obj: WorldObject): string | null {
     return skill.pre({ sim: this, robot, obj });
-  }
-
-  /** Spread-out cells in a room for a vacuuming route (farthest-point sampling). */
-  vacuumWaypoints(roomId: string): Cell[] {
-    const cells = this.grid.roomCells(roomId);
-    if (cells.length === 0) return [];
-    const k = Math.min(4, Math.max(1, Math.ceil(cells.length / 8)));
-    const cx = cells.reduce((s, c) => s + c.x, 0) / cells.length;
-    const cy = cells.reduce((s, c) => s + c.y, 0) / cells.length;
-    const md = (a: Cell, b: { x: number; y: number }) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-    const chosen: Cell[] = [
-      cells.reduce((best, c) => (md(c, { x: cx, y: cy }) < md(best, { x: cx, y: cy }) ? c : best)),
-    ];
-    while (chosen.length < k) {
-      let far = cells[0] as Cell;
-      let farD = -1;
-      for (const c of cells) {
-        const d = Math.min(...chosen.map((q) => md(c, q)));
-        if (d > farD) {
-          far = c;
-          farD = d;
-        }
-      }
-      chosen.push(far);
-    }
-    return chosen;
-  }
-
-  scaleDirt(roomId: string, factor: number): void {
-    this.roomDirt[roomId] = (this.roomDirt[roomId] ?? 0) * factor;
   }
 
   serveRequest(sofa: WorldObject, robot: RobotState): void {
@@ -947,17 +915,6 @@ export class Simulation {
       enabled: reachable,
       reason: reachable ? undefined : "Can't get there",
     });
-    const room = this.grid.room(cell);
-    if (room) {
-      const reason = this.blocker(r, TASKS.vacuumRoom as (typeof TASKS)[string]) ?? undefined;
-      out.push({
-        kind: "task",
-        id: "vacuumRoom",
-        label: `Vacuum the ${room.name.toLowerCase()}`,
-        enabled: !reason,
-        reason,
-      });
-    }
     return out;
   }
 

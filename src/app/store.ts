@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { STEP } from "../core/pathfinding";
-import { DEFAULT_FLEET, starterApartment, validateLayout } from "../core/scenario";
+import { DEFAULT_FLEET, starterApartment, upgradeHome, validateLayout } from "../core/scenario";
 import { Simulation } from "../core/sim";
 import type { Cell, Layout, Rot, WallEdge } from "../core/types";
 
@@ -26,7 +26,6 @@ export interface UiState {
   placing: { type: string; rot: Rot; moving?: string } | null;
   buildSelected: string | null;
   hover: Cell | null;
-  planner: boolean;
   help: boolean;
   info: InfoTarget | null;
   /** build mode: the wall tool is on, and the edge under the pointer */
@@ -46,13 +45,15 @@ interface Save {
   fleet: string[];
 }
 
-function loadSave(): Save | null {
+function loadSave(): (Save & { notice: string | null }) | null {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
-    const s = JSON.parse(raw) as Save;
-    if (validateLayout(s.layout) || !Array.isArray(s.fleet)) return null;
-    return s;
+    const s = JSON.parse(raw) as Partial<Save>;
+    if (!Array.isArray(s.fleet)) return null;
+    const up = upgradeHome(s.layout, s.fleet);
+    if (validateLayout(up.layout)) return null;
+    return { layout: up.layout as Layout, fleet: up.fleet, notice: up.notice };
   } catch {
     return null;
   }
@@ -83,7 +84,6 @@ class Store {
     placing: null,
     buildSelected: null,
     hover: null,
-    planner: false,
     help: !helpSeen(),
     info: null,
     wallTool: false,
@@ -103,6 +103,7 @@ class Store {
     const save = loadSave();
     this.sim = this.makeSim(save?.layout ?? starterApartment(), save?.fleet ?? DEFAULT_FLEET);
     this.ui.selectedRobot = this.sim.robots[0]?.id ?? null;
+    if (save?.notice) this.toast(save.notice);
   }
 
   private makeSim(layout: Layout, fleet: string[]): Simulation {

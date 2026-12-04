@@ -10,17 +10,12 @@ export const ITEM_LABEL: Record<ItemKind, string> = {
   drink: "drink",
   water: "watering can",
   trash: "trash bag",
-  laundryDirty: "dirty laundry",
-  laundryClean: "clean laundry",
-  laundryFolded: "folded laundry",
 };
 
 export const NEED_LABEL: Record<string, string> = {
   dishes: "Dishes",
-  floors: "Floors",
   plants: "Plants",
   trash: "Trash",
-  laundry: "Laundry",
   bathroom: "Bathroom",
   requests: "Requests",
 };
@@ -47,17 +42,11 @@ export function objectStatus(sim: Simulation, o: WorldObject): string[] {
       return s.running
         ? ["Running", timer()]
         : [`${n("load")} loaded`, `${n("clean")} clean inside`];
-    case "washer":
-      return s.running
-        ? ["Running", timer()]
-        : [n("clean") ? "Clean laundry inside" : n("load") ? "Loaded" : "Empty"];
     case "cabinet":
       return [`${n("dishes")} dishes stored`];
     case "plant":
       return [`Water ${n("water")}%`];
     case "trashbin":
-      return [`${n("fill")}% full`];
-    case "basket":
       return [`${n("fill")}% full`];
     case "toilet":
       return [`Dirt ${n("dirt")}%`];
@@ -67,10 +56,6 @@ export function objectStatus(sim: Simulation, o: WorldObject): string[] {
         : ["Resident relaxing"];
     case "door":
       return [`${n("trashOut")} trash bags taken out`];
-    case "bed":
-      return n("folded") ? [`${n("folded")} folded loads on bed`] : [];
-    case "wardrobe":
-      return [`${n("clothes")} loads stored`];
     default:
       return [];
   }

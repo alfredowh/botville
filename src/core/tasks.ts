@@ -2,7 +2,7 @@ import { CATALOG } from "./catalog";
 import { measuredSkill, pickCells } from "./measured";
 import type { RobotState, Simulation } from "./sim";
 import { freeHands, SKILLS, staticBlocker } from "./skills";
-import type { Capability, Cell, ItemKind, WorldObject } from "./types";
+import type { Cell, ItemKind, WorldObject } from "./types";
 
 export type Step =
   | { kind: "goto"; goals: Cell[]; label: string }
@@ -31,7 +31,6 @@ export interface TaskInstance {
   source: "user" | "auto";
   /** ids of completed steps, in order */
   completed: string[];
-  waypoints?: Cell[];
   started: boolean;
   startedAt: number;
 }
@@ -50,7 +49,6 @@ export interface TaskDef {
   priority: number;
   /** primitive skills used: every one must be statically feasible for the robot */
   skills: string[];
-  capabilities?: Capability[];
   /** object type this task is offered on in the click menu */
   menuOn?: string;
   /** whether this robot could make progress right now (the allocator skips it otherwise) */
@@ -59,8 +57,6 @@ export interface TaskDef {
 }
 
 const DONE = { done: true } as const;
-/** seconds a person needs to vacuum one cell (0.36 m2, about 0.06 m2/s; docs/assumptions.md) */
-export const VACUUM_SEC_PER_CELL = 6;
 /** charge until this battery level, then the robot is free again */
 export const CHARGE_TO = 95;
 const S = (skill: string, obj: WorldObject): Step => ({ kind: "skill", skill, objectId: obj.id });
@@ -227,60 +223,6 @@ const DEFS: TaskDef[] = [
     },
   },
   {
-    id: "loadLaundry",
-    label: () => "Start a laundry load",
-    need: "laundry",
-    priority: 0.8,
-    skills: ["pickLaundry", "loadWasher", "startWasher"],
-    menuOn: "basket",
-    next: (c) => {
-      const basket = targetObj(c);
-      if ("fail" in basket) return basket;
-      const { sim, robot, task } = c;
-      if (has(task, "startWasher")) return DONE;
-      if (holds(robot, "laundryDirty")) {
-        const w = sim.nearestObject(
-          robot,
-          "washer",
-          (o) => !o.state.running && st(o, "load") === 0 && st(o, "clean") === 0,
-        );
-        return w ? S("loadWasher", w) : S("returnLaundry", basket);
-      }
-      if (has(task, "returnLaundry")) return { fail: "Washer busy, laundry put back" };
-      if (has(task, "loadWasher")) {
-        const w = sim.nearestObject(robot, "washer", (o) => !o.state.running && st(o, "load") > 0);
-        return w ? S("startWasher", w) : DONE;
-      }
-      return S("pickLaundry", basket);
-    },
-  },
-  {
-    id: "foldLaundry",
-    label: () => "Fold and store laundry",
-    need: "laundry",
-    priority: 0.9,
-    skills: ["unloadWasher", "foldLaundry", "putAwayClothes"],
-    menuOn: "washer",
-    next: (c) => {
-      const washer = targetObj(c);
-      if ("fail" in washer) return washer;
-      const { sim, robot, task } = c;
-      if (has(task, "putAwayClothes") || has(task, "leaveFolded")) return DONE;
-      if (holds(robot, "laundryFolded")) {
-        const wr = sim.nearestObject(robot, "wardrobe");
-        if (wr) return S("putAwayClothes", wr);
-        const bed = sim.nearestObject(robot, "bed");
-        return bed ? S("leaveFolded", bed) : { fail: "Nowhere to put clothes" };
-      }
-      if (holds(robot, "laundryClean")) {
-        const bed = sim.nearestObject(robot, "bed");
-        return bed ? S("foldLaundry", bed) : { fail: "No bed to fold on" };
-      }
-      if (st(washer, "clean") > 0 && !washer.state.running) return S("unloadWasher", washer);
-      return DONE;
-    },
-  },
-  {
     id: "cleanToilet",
     label: () => "Clean the toilet",
     need: "bathroom",
@@ -291,32 +233,6 @@ const DEFS: TaskDef[] = [
       const t = targetObj(c);
       if ("fail" in t) return t;
       return has(c.task, "cleanToilet") ? DONE : S("cleanToilet", t);
-    },
-  },
-  {
-    id: "vacuumRoom",
-    label: (sim, t) => `Vacuum the ${sim.roomName(t.target).toLowerCase()}`,
-    need: "floors",
-    priority: 1.0,
-    skills: [],
-    capabilities: ["vacuum"],
-    next: (c) => {
-      const { sim, task, robot } = c;
-      if (!task.waypoints) task.waypoints = sim.vacuumWaypoints(task.target);
-      const wps = task.waypoints;
-      const i = task.completed.length;
-      if (wps.length === 0) return { fail: "Room has no free floor" };
-      if (i >= wps.length) return DONE;
-      const area = sim.grid.roomCells(task.target).length;
-      const remaining = wps.length - i;
-      return {
-        kind: "work",
-        id: "vacuum",
-        goals: [wps[i] as Cell],
-        seconds: (area * VACUUM_SEC_PER_CELL * robot.spec.workFactor) / wps.length,
-        label: "Vacuuming",
-        effect: (s) => s.scaleDirt(task.target, (remaining - 1) / remaining),
-      };
     },
   },
   {
@@ -426,18 +342,6 @@ const STOW: Record<ItemKind, [string, string][]> = {
     ["dropTrash", "door"],
     ["returnTrash", "trashbin"],
   ],
-  laundryDirty: [
-    ["loadWasher", "washer"],
-    ["returnLaundry", "basket"],
-  ],
-  laundryClean: [
-    ["foldLaundry", "bed"],
-    ["returnCleanLaundry", "washer"],
-  ],
-  laundryFolded: [
-    ["putAwayClothes", "wardrobe"],
-    ["leaveFolded", "bed"],
-  ],
 };
 
 export const TASKS: Record<string, TaskDef> = Object.fromEntries(DEFS.map((d) => [d.id, d]));
@@ -454,8 +358,6 @@ export function taskBlocker(
   def: TaskDef,
   objects?: (type: string) => WorldObject[],
 ): string | null {
-  for (const cap of def.capabilities ?? [])
-    if (!spec.capabilities.includes(cap)) return `${spec.name} can't ${cap}`;
   for (const id of def.skills) {
     const sk = SKILLS[id];
     if (!sk) continue;

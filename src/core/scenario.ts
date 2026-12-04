@@ -1,8 +1,9 @@
 import { CATALOG, FRIENDLY } from "./catalog";
+import { normalizeFleet, RETIRED_ROBOTS, ROBOT_SPECS } from "./robots";
 import type { Layout, Rot, WallEdge, WorldObject } from "./types";
 
-/** Default fleet for the starter home. */
-export const DEFAULT_FLEET = ["rover", "g1", "sweeper"];
+/** The robots a new home starts with. */
+export const DEFAULT_FLEET = ["g1"];
 
 function walls(o: "h" | "v", fixed: number, from: number, to: number, gaps: number[]): WallEdge[] {
   const out: WallEdge[] = [];
@@ -63,10 +64,8 @@ export function starterApartment(): Layout {
       // bedroom
       obj("bed", 0, 8),
       obj("wardrobe", 3, 5),
-      obj("basket", 5, 11),
       obj("plant", 0, 5),
       // hall
-      obj("washer", 7, 11, 2),
       obj("door", 9, 11, 2),
       // bathroom
       obj("toilet", 15, 11, 3),
@@ -104,11 +103,9 @@ export function studioFlat(): Layout {
       obj("table", 4, 2),
       obj("sofa", 3, 4, 2),
       obj("wardrobe", 8, 4, 2),
-      obj("basket", 6, 4, 2),
       obj("trashbin", 0, 4, 1),
       obj("toilet", 0, 7, 1),
       obj("bathtub", 2, 7, 2),
-      obj("washer", 4, 7, 2),
       obj("dock", 5, 7),
       obj("dock", 6, 7),
       obj("dock", 7, 7),
@@ -164,10 +161,8 @@ export function familyHouse(): Layout {
       // bedroom
       obj("bed", 0, 9),
       obj("wardrobe", 3, 6),
-      obj("basket", 6, 13, 2),
       obj("plant", 0, 6),
       // hall
-      obj("washer", 8, 13, 2),
       obj("door", 10, 13, 2),
       // bathroom
       obj("toilet", 15, 13, 3),
@@ -205,6 +200,46 @@ export function robotFriendly(l: Layout): Layout {
   out.name = `${l.name}, robot-friendly`;
   for (const o of out.objects) if (FRIENDLY[o.type]) o.state.friendly = true;
   return out;
+}
+
+/** Furniture of older versions that is no longer part of Botville (laundry left in v0.6). */
+export const RETIRED_OBJECTS = new Set(["basket", "washer"]);
+
+/** An older layout with retired furniture removed, and the types that were removed. Anything
+ * that is not a layout is passed through for validateLayout to reject. */
+export function upgradeLayout(l: unknown): { layout: unknown; removed: string[] } {
+  const x = l as Partial<Layout> | null;
+  if (!x || typeof x !== "object" || !Array.isArray(x.objects)) return { layout: l, removed: [] };
+  const objects = x.objects.filter((o) => !RETIRED_OBJECTS.has(o?.type));
+  const removed = [...new Set(x.objects.map((o) => o?.type).filter((t) => RETIRED_OBJECTS.has(t)))];
+  return { layout: { ...x, objects }, removed };
+}
+
+const RETIRED_NAMES: Record<string, string> = {
+  rover: "the Rover",
+  sweeper: "the Sweeper",
+  basket: "the laundry basket",
+  washer: "the washing machine",
+};
+
+/** A home from an older save or share link: retired furniture and robots removed, unknown robot
+ * ids dropped. `notice` says what was removed, for the player. */
+export function upgradeHome(
+  layout: unknown,
+  fleet: readonly unknown[],
+): { layout: unknown; fleet: string[]; notice: string | null } {
+  const up = upgradeLayout(layout);
+  const ids = fleet.filter((f): f is string => typeof f === "string");
+  const kept = normalizeFleet(ids).filter((f) => f in ROBOT_SPECS);
+  const gone = [...new Set(ids.filter((f) => RETIRED_ROBOTS.has(f))), ...up.removed].map(
+    (k) => RETIRED_NAMES[k] ?? k,
+  );
+  const list =
+    gone.length > 1 ? `${gone.slice(0, -1).join(", ")} and ${gone[gone.length - 1]}` : gone[0];
+  const notice = list
+    ? `Botville now has only the G1 and no laundry: ${list} ${gone.length > 1 ? "were" : "was"} removed from this home.`
+    : null;
+  return { layout: up.layout, fleet: kept, notice };
 }
 
 /** Validate an untrusted layout (e.g. an imported file). Returns a reason or null. */
