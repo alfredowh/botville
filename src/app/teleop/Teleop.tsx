@@ -213,6 +213,12 @@ export function Teleop() {
     if (viewRef.current) viewRef.current.camera = cam;
   }, [cam]);
 
+  // hand tracking: your calibration pose puts the G1's hand at the task's ready point
+  useEffect(() => {
+    if (meta && inputRef.current?.kind === "hand")
+      (inputRef.current as HandInput).setHome(meta.ready);
+  }, [meta]);
+
   const newAttempt = () => {
     workerRef.current?.postMessage({ type: "reset" } satisfies ToWorker);
     setVerdict(null);
@@ -226,7 +232,7 @@ export function Teleop() {
     else if (k === "hand") {
       try {
         inputRef.current.dispose();
-        inputRef.current = await hand();
+        inputRef.current = await hand(meta?.ready);
       } catch (e) {
         setLoad(`Hand tracking failed to start: ${e instanceof Error ? e.message : String(e)}`);
         inputRef.current = keyboard();

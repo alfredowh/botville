@@ -14,8 +14,8 @@ import type { Input } from "./input";
 import type { Command, Vec3 } from "./sim";
 
 const BASE = new URL(`${import.meta.env.BASE_URL}teleop/mediapipe/`, document.baseURI).href;
-/** pad position the calibration pose maps to (robot frame, m) */
-const HOME: Vec3 = [0.3, -0.22, 0.92];
+/** pad position the calibration pose maps to until a task sets its own (robot frame, m) */
+const DEFAULT_HOME: Vec3 = [0.3, -0.22, 0.92];
 const GAIN = { lateral: 0.7, vertical: 0.6, forward: 0.5 };
 /** thumb-index gap / hand size: open at or above OPEN, closed at or below CLOSED */
 const OPEN = 0.55;
@@ -29,12 +29,14 @@ interface Calib {
 
 export interface HandInput extends Input {
   calibrate(): void;
+  /** where the calibration pose puts the hand: the task's ready point; re-centres */
+  setHome(home: Vec3): void;
   /** landmarks of the last frame in image coordinates 0..1, for the preview overlay */
   landmarks: { x: number; y: number }[] | null;
   video: HTMLVideoElement;
 }
 
-export async function hand(): Promise<HandInput> {
+export async function hand(initialHome: Vec3 = DEFAULT_HOME): Promise<HandInput> {
   const video = document.createElement("video");
   video.muted = true;
   video.playsInline = true;
@@ -53,7 +55,8 @@ export async function hand(): Promise<HandInput> {
 
   let calib: Calib | null = null;
   let wantCalib = true; // the first steady detection becomes the calibration
-  let target: Vec3 = [...HOME];
+  let home: Vec3 = [...initialHome];
+  let target: Vec3 = [...home];
   let pinch = 0;
   let lostSince: number | null = null;
   let lastT = -1;
@@ -74,6 +77,11 @@ export async function hand(): Promise<HandInput> {
       return { target: [...target], pinch };
     },
     calibrate() {
+      wantCalib = true;
+    },
+    setHome(h: Vec3) {
+      home = [...h];
+      target = [...h];
       wantCalib = true;
     },
     dispose() {
@@ -110,9 +118,9 @@ export async function hand(): Promise<HandInput> {
     }
     if (!calib) return;
     const goal: Vec3 = [
-      HOME[0] + GAIN.forward * (size / calib.size - 1),
-      HOME[1] + GAIN.lateral * (mx - calib.x), // selfie mirror: hand to your right moves it right
-      HOME[2] - GAIN.vertical * (my - calib.y),
+      home[0] + GAIN.forward * (size / calib.size - 1),
+      home[1] + GAIN.lateral * (mx - calib.x), // selfie mirror: hand to your right moves it right
+      home[2] - GAIN.vertical * (my - calib.y),
     ];
     target = [
       target[0] + 0.35 * (goal[0] - target[0]),
