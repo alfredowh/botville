@@ -2,13 +2,13 @@
 
 **Design a home, put a measured Unitree G1 into it, and supervise it at the level of jobs, in your browser.**
 
-![Teleop in live physics: the G1's hand at the bowl rim, pinch closed, bowl lifted; the success monitor calls it done and shows your rate next to the measured program's](docs/images/teleop.png)
+![Teleop in live physics: drive the G1's hand to the bowl rim, close the pinch, lift; the success monitor calls it done and shows your rate next to the measured program's](docs/images/g1-teleop-demo.gif)
 
 **New in v0.7: drive the G1 yourself.** Press Teleop and the G1 stands at the dining table, the fridge or the dishwasher in live MuJoCo physics, running in your browser. Steer its hand with the keyboard, a gamepad, or your own hand in front of the webcam (hand tracking runs locally; frames never leave the browser). Every attempt gets a verdict (done, dropped, knocked over, collision, timed out) and your success rate is shown next to the G1 program's measured rate for the same situation (the fridge can: 7 of 20 for the program). The browser physics matches the Python MuJoCo used for the measurements to within 5 mm on the same script.
 
 Select the G1 in the bottom bar, click the fridge, and a ring of actions shows what it can do and **why it can't**: _"Drinks shelf at 1.2 m: out of reach for the palm-down pinch (measured 0/20)"_. Seven of its household skills are programs run in MuJoCo physics; Botville looks up the outcome for the situation in your home and replays the recorded motion. Switch a cabinet, fridge or bin to its robot-friendly variant and see which chores the G1 takes over. The G1 picks jobs itself, plans collision-free paths, and you can interrupt it at any time. Build mode lets you redesign the home, walls included, and share it as a link.
 
-**[▶ Play it in your browser](https://alfredowh.github.io/botville/)** · [robot-friendly demo (mp4)](docs/images/g1-v06-demo.mp4) · [G1 skills in MuJoCo (mp4)](docs/images/g1-skills.mp4) · [releases](https://github.com/alfredowh/botville/releases) · [roadmap](docs/roadmap.md)
+**[▶ Play it in your browser](https://alfredowh.github.io/botville/)** · [teleop demo (mp4)](docs/images/g1-teleop-demo.mp4) · [robot-friendly demo (mp4)](docs/images/g1-v06-demo.mp4) · [G1 skills in MuJoCo (mp4)](docs/images/g1-skills.mp4) · [releases](https://github.com/alfredowh/botville/releases) · [roadmap](docs/roadmap.md)
 
 ## Headline result
 
