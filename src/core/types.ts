@@ -14,8 +14,10 @@ export type ItemKind =
   | "drink"
   | "water"
   | "trash"
-  /** a cutting board or knife from cooking */
-  | "utensil"
+  /** the kitchen knife from cooking */
+  | "knife"
+  /** the cutting board from cooking */
+  | "board"
   /** the cooking pot */
   | "pot"
   /** a bag of groceries from the front door */

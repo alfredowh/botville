@@ -15,6 +15,7 @@ import { robotFriendly, starterApartment } from "../../src/core/scenario";
 import { HELP_TIMEOUT, Simulation } from "../../src/core/sim";
 import { SKILLS, staticBlocker } from "../../src/core/skills";
 import { slotCounts } from "../../src/core/slots";
+import { TASKS } from "../../src/core/tasks";
 
 const layout = starterApartment();
 const MEASURED = [
@@ -25,6 +26,8 @@ const MEASURED = [
   "loadDishes",
   "unloadDishes",
   "takeTrash",
+  "pickKnife",
+  "pickBoard",
 ];
 const model = MODELS.g1;
 if (!model) throw new Error("no G1 model");
@@ -40,6 +43,17 @@ describe("measured G1 data", () => {
       for (const b of ms?.bins ?? [])
         expect(b.ok + b.miss + b.collision + b.unreachable, `${id} bin`).toBe(b.n);
     }
+  });
+
+  it("tidies the kitchen with the measured knife and board: the house's 0.9 m counter", () => {
+    for (const id of ["pickKnife", "pickBoard"]) {
+      const ms = model.skills[id];
+      if (!ms) throw new Error(id);
+      const b = findBin(ms, situationFor(id, "counter"));
+      expect(b?.counterH, id).toBe(0.9);
+      expect(b?.ok ?? 0, id).toBeGreaterThan(0);
+    }
+    expect(TASKS.tidyKitchen?.skills).toEqual(["pickKnife", "pickBoard", "pickPot", "washUp"]);
   });
 
   it("looks a situation up over all of its keys", () => {

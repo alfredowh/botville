@@ -1,5 +1,5 @@
 {
- "commit": "d57fa7f + uncommitted changes",
+ "commit": "14cb2bf + uncommitted changes",
  "seedsPerScene": 8,
  "scenes": {
   "pickDishes_f025_l000_s075": {
@@ -225,6 +225,36 @@
   "waterPlant_p070": {
    "enabled": true,
    "liveOk": 8,
+   "liveN": 8
+  },
+  "pickKnife_c080": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickKnife_c090": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickKnife_c100": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickBoard_c080": {
+   "enabled": false,
+   "liveOk": 3,
+   "liveN": 8
+  },
+  "pickBoard_c090": {
+   "enabled": false,
+   "liveOk": 0,
+   "liveN": 8
+  },
+  "pickBoard_c100": {
+   "enabled": true,
+   "liveOk": 0,
    "liveN": 8
   }
  }

@@ -316,26 +316,37 @@ const SKILL_LIST: Skill[] = [
       obj.state.dirt = 0;
     },
   },
-  // what the resident leaves behind (src/core/resident.ts): assumed skills, not measured yet
+  // what the resident leaves behind (src/core/resident.ts). The knife and the board are measured
+  // for the G1 (measure/g1 pick_knife, pick_board); the others are assumed.
   {
-    id: "pickUtensils",
-    label: "Pick up the board and knife",
+    id: "pickKnife",
+    label: "Pick up the knife",
     objectType: "counter",
-    duration: 6,
+    duration: 3,
     manip: true,
-    picks: "utensil",
+    picks: "knife",
     pre: ({ obj, robot }) =>
-      n(obj, "board") + n(obj, "knife") <= 0
-        ? "Nothing on the counter"
-        : handsReason(robot, "utensil"),
+      n(obj, "knife") <= 0 ? "No knife on the counter" : handsReason(robot, "knife"),
     apply: ({ obj, robot }) => {
-      let k = canTake(robot, "utensil");
-      for (const key of ["knife", "board"])
-        if (k > 0 && n(obj, key) > 0) {
-          obj.state[key] = 0;
-          take(robot, "utensil", 1);
-          k--;
-        }
+      obj.state.knife = 0;
+      take(robot, "knife", 1);
+    },
+  },
+  {
+    id: "pickBoard",
+    label: "Pick up the cutting board",
+    objectType: "counter",
+    duration: 5,
+    manip: true,
+    picks: "board",
+    pre: ({ obj, robot }) => {
+      if (n(obj, "board") <= 0) return "No cutting board on the counter";
+      if (n(obj, "knife") > 0) return "The knife still lies on the board";
+      return handsReason(robot, "board");
+    },
+    apply: ({ obj, robot }) => {
+      obj.state.board = 0;
+      take(robot, "board", 1);
     },
   },
   {
@@ -362,9 +373,12 @@ const SKILL_LIST: Skill[] = [
     duration: 30,
     manip: true,
     pre: ({ robot }) =>
-      holds(robot, "utensil") + holds(robot, "pot") > 0 ? null : "Nothing to wash",
+      holds(robot, "knife") + holds(robot, "board") + holds(robot, "pot") > 0
+        ? null
+        : "Nothing to wash",
     apply: ({ robot }) => {
-      drop(robot, "utensil");
+      drop(robot, "knife");
+      drop(robot, "board");
       drop(robot, "pot");
     },
   },

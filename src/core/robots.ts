@@ -8,7 +8,7 @@ export const ROBOT_SPECS: Record<string, RobotSpec> = {
     id: "g1",
     name: "G1",
     tagline:
-      "Unitree G1 humanoid. Nine household skills measured as programs in physics; the rest assumed.",
+      "Unitree G1 humanoid. Eleven household skills measured as programs in physics; the rest assumed.",
     speed: 1.0,
     hands: 2,
     payload: MODELS.g1?.spec.payloadKg ?? 0,

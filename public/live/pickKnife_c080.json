@@ -1,0 +1,278 @@
+{
+ "scene": "pickKnife_c080",
+ "skill": "pickKnife",
+ "bin": {
+  "counterH": 0.8
+ },
+ "label": "Pick up the knife",
+ "program": "pick_knife",
+ "source": "measure/g1 measure.pick_knife + g1lib.add_item(knife) + add_grasp",
+ "mujoco_python": "3.3.0",
+ "timestep": 0.002,
+ "item": "knife",
+ "item_pos": [
+  0.33,
+  -0.2,
+  0.819
+ ],
+ "task": {
+  "ready": [
+   0.2,
+   -0.24,
+   1.02
+  ],
+  "carry": [
+   0.24,
+   -0.26,
+   1.0
+  ]
+ },
+ "judge": {
+  "kind": "lifted",
+  "dz": 0.05,
+  "maxTiltDeg": 25.0,
+  "outBeforeX": null
+ },
+ "hand_start": null,
+ "start_q": {
+  "right_shoulder_pitch_joint": 0.23984,
+  "right_shoulder_roll_joint": -0.16689,
+  "right_shoulder_yaw_joint": 0.00364,
+  "right_elbow_joint": 0.96838,
+  "right_wrist_roll_joint": -0.00583,
+  "right_wrist_pitch_joint": 0.01194,
+  "right_wrist_yaw_joint": -0.02023,
+  "waist_yaw_joint": 6e-05,
+  "waist_roll_joint": 0.00033,
+  "waist_pitch_joint": 8e-05
+ },
+ "ready": [
+  0.2,
+  -0.24,
+  1.02
+ ],
+ "feature": {
+  "kind": "segment",
+  "dx": 0.0,
+  "dz": 0.01,
+  "axis": [
+   1.0,
+   0.0,
+   0.0
+  ],
+  "half": 0.04,
+  "close": [
+   0.0,
+   1.0,
+   0.0
+  ],
+  "align_deg": 30.0
+ },
+ "furniture_body": "counter",
+ "seen": [],
+ "two_arm": false,
+ "left_pad_in_wrist": null,
+ "left_quat": null,
+ "water": null,
+ "boxes": [
+  {
+   "pos": [
+    0.45,
+    0.0,
+    0.785
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    0.3,
+    0.6,
+    0.015
+   ],
+   "rgba": [
+    0.7900000214576721,
+    0.7200000286102295,
+    0.6100000143051147,
+    1.0
+   ]
+  },
+  {
+   "pos": [
+    0.5,
+    0.0,
+    0.385
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    0.25,
+    0.6,
+    0.385
+   ],
+   "rgba": [
+    0.6600000262260437,
+    0.5,
+    0.3499999940395355,
+    1.0
+   ]
+  },
+  {
+   "pos": [
+    0.35,
+    -0.1,
+    0.809
+   ],
+   "quat": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    0.1,
+    0.15,
+    0.009
+   ],
+   "rgba": [
+    0.7799999713897705,
+    0.6000000238418579,
+    0.3799999952316284,
+    1.0
+   ]
+  }
+ ],
+ "pad_in_wrist": [
+  0.11439158652502104,
+  0.07740804939431001,
+  1.8482125251711133e-06
+ ],
+ "pinch_quat": [
+  0.6875430427293097,
+  -0.6854527959644836,
+  0.1736504088808087,
+  0.16518039954704894
+ ],
+ "grasp_capture_m": 0.025,
+ "hand_open": {
+  "thumb_0": 0.0,
+  "thumb_1": 0.3,
+  "thumb_2": 0.0,
+  "middle_0": 0.75,
+  "middle_1": 0.75,
+  "index_0": 0.75,
+  "index_1": 0.75
+ },
+ "hand_closed": {
+  "thumb_0": 0.0,
+  "thumb_1": -0.2,
+  "thumb_2": -1.1,
+  "middle_0": 1.1,
+  "middle_1": 1.1,
+  "index_0": 1.1,
+  "index_1": 1.1
+ },
+ "pad_closure": 0.9,
+ "pad_normal": [
+  0.8851219422020105,
+  -0.46519558558309443,
+  0.012337527570089499
+ ],
+ "dynamic_joints": [
+  "right_shoulder_pitch_joint",
+  "right_shoulder_roll_joint",
+  "right_shoulder_yaw_joint",
+  "right_elbow_joint",
+  "right_wrist_roll_joint",
+  "right_wrist_pitch_joint",
+  "right_wrist_yaw_joint",
+  "right_hand_thumb_0_joint",
+  "right_hand_thumb_1_joint",
+  "right_hand_thumb_2_joint",
+  "right_hand_middle_0_joint",
+  "right_hand_middle_1_joint",
+  "right_hand_index_0_joint",
+  "right_hand_index_1_joint",
+  "waist_yaw_joint",
+  "waist_roll_joint",
+  "waist_pitch_joint"
+ ],
+ "pose": {
+  "left_hip_pitch_joint": -0.3,
+  "left_hip_roll_joint": 0.0,
+  "left_hip_yaw_joint": 0.0,
+  "left_knee_joint": 0.6,
+  "left_ankle_pitch_joint": -0.3,
+  "left_ankle_roll_joint": 0.0,
+  "right_hip_pitch_joint": -0.3,
+  "right_hip_roll_joint": 0.0,
+  "right_hip_yaw_joint": 0.0,
+  "right_knee_joint": 0.6,
+  "right_ankle_pitch_joint": -0.3,
+  "right_ankle_roll_joint": 0.0,
+  "waist_yaw_joint": 0.0,
+  "waist_roll_joint": 0.0,
+  "waist_pitch_joint": 0.0,
+  "left_shoulder_pitch_joint": 0.45,
+  "left_shoulder_roll_joint": 0.3,
+  "left_shoulder_yaw_joint": 0.0,
+  "left_elbow_joint": 1.1,
+  "left_wrist_roll_joint": 0.0,
+  "left_wrist_pitch_joint": 0.0,
+  "left_wrist_yaw_joint": 0.0,
+  "left_hand_thumb_0_joint": 0.0,
+  "left_hand_thumb_1_joint": 0.0,
+  "left_hand_thumb_2_joint": 0.0,
+  "left_hand_middle_0_joint": 0.0,
+  "left_hand_middle_1_joint": 0.0,
+  "left_hand_index_0_joint": 0.0,
+  "left_hand_index_1_joint": 0.0,
+  "right_shoulder_pitch_joint": 0.25,
+  "right_shoulder_roll_joint": -0.18,
+  "right_shoulder_yaw_joint": 0.0,
+  "right_elbow_joint": 0.95,
+  "right_wrist_roll_joint": 0.0,
+  "right_wrist_pitch_joint": 0.0,
+  "right_wrist_yaw_joint": 0.0,
+  "right_hand_thumb_0_joint": 0.0,
+  "right_hand_thumb_1_joint": 0.3,
+  "right_hand_thumb_2_joint": 0.0,
+  "right_hand_middle_0_joint": 0.75,
+  "right_hand_middle_1_joint": 0.75,
+  "right_hand_index_0_joint": 0.75,
+  "right_hand_index_1_joint": 0.75
+ },
+ "stand_z": 0.76,
+ "hand_kp": 3.0,
+ "hand_kd": 0.05,
+ "grasp_on_closure": 0.54,
+ "grasp_off_closure": 0.5,
+ "contact_depth_m": {
+  "furniture": 0.004,
+  "hand": 0.015
+ },
+ "api": {
+  "sigma": 0.015,
+  "sigma_z": 0.005,
+  "wrist_sigma": 0.005,
+  "wrist_range_m": 0.2,
+  "shoulder_xy": [
+   0.0,
+   -0.141
+  ],
+  "rim_r": 0.075,
+  "rim_dz": 0.05,
+  "rim_pad_dz": 0.006,
+  "grip_d_tilt": -20.0,
+  "ik_tol": 0.015,
+  "yaw_sigma_deg": 5.0,
+  "wrist_yaw_sigma_deg": 2.0,
+  "edge_tilt": -90.0
+ }
+}

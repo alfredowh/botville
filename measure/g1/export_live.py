@@ -43,14 +43,15 @@ WAIST_DAMPING = 12.0
 # skills that run live in the house; takeTrash stays measured-only: its limit is the arm's payload,
 # and the live hand follows a weld target without motor torque limits
 LIVE = ("pickDishes", "putAwayDishes", "takeDrink", "serveDrink", "loadDishes", "unloadDishes",
-        "fillWater", "waterPlant")
+        "fillWater", "waterPlant", "pickKnife", "pickBoard")
 FURNITURE_BODY = {"pickDishes": "table", "putAwayDishes": "cabinet", "takeDrink": "fridge",
                   "serveDrink": "person", "loadDishes": "dishwasher", "unloadDishes": "dishwasher",
-                  "fillWater": "sink", "waterPlant": "plant"}
+                  "fillWater": "sink", "waterPlant": "plant", "pickKnife": "counter", "pickBoard": "counter"}
 LABEL = {"pickDishes": "Pick up a bowl", "putAwayDishes": "Put the bowl on the shelf",
          "takeDrink": "Take a can from the fridge", "serveDrink": "Hand the can to the resident",
          "loadDishes": "Put the bowl into the rack", "unloadDishes": "Take a bowl out of the rack",
-         "fillWater": "Fill the watering can (both hands)", "waterPlant": "Water the plant"}
+         "fillWater": "Fill the watering can (both hands)", "waterPlant": "Water the plant",
+         "pickKnife": "Pick up the knife", "pickBoard": "Pick up the cutting board"}
 
 
 def read_stl(path: Path) -> tuple[np.ndarray, np.ndarray]:
@@ -138,8 +139,8 @@ def build(skill: str, b: dict, pose: dict[str, float]) -> tuple[mujoco.MjSpec, l
             body.gravcomp = 1
 
     sit = cfg["make"](spec, b)  # the measured situation's furniture, task and judge
-    g.add_item(spec, cfg["item"], sit.item_start.tolist(), mass=b.get("massKg"))
-    g.add_grasp(spec, two_arm=two)
+    g.add_item(spec, cfg["item"], sit.item_start.tolist(), mass=b.get("massKg"), yaw_deg=sit.item_yaw)
+    g.add_grasp(spec, two_arm=two, touch=sit.touch)
 
     # wrist poses at the home arm pose: the mocap targets start there, welded with identity offset
     m1 = spec.compile()
@@ -280,8 +281,14 @@ def main() -> None:
             (OUT / f"{sid}.xml").write_text(spec.to_xml())
             kind = cfg["item"]
             gp = g.grip_point(kind)
-            feature = ({"kind": "rim", "r": g.BOWL_RIM_R, "dz": g.BOWL_RIM_DZ} if kind == "bowl"
-                       else {"kind": "point", "dx": float(gp[0]), "dz": float(gp[2])})
+            if kind == "bowl":
+                feature = {"kind": "rim", "r": g.BOWL_RIM_R, "dz": g.BOWL_RIM_DZ}
+            elif kind in g.SEGMENT:  # an elongated feature, pinched across (g1lib.SEGMENT, CLOSE_AXIS)
+                axis, half = g.SEGMENT[kind]
+                feature = {"kind": "segment", "dx": float(gp[0]), "dz": float(gp[2]), "axis": axis.tolist(),
+                           "half": float(half), "close": g.CLOSE_AXIS[kind].tolist(), "align_deg": g.GRIP_ALIGN_DEG}
+            else:
+                feature = {"kind": "point", "dx": float(gp[0]), "dz": float(gp[2])}
             meta = {
                 "scene": sid,
                 "skill": skill,
@@ -336,7 +343,9 @@ def main() -> None:
                 "api": {"sigma": P.SIGMA, "sigma_z": P.SIGMA_Z, "wrist_sigma": P.WRIST_SIGMA,
                         "wrist_range_m": P.WRIST_RANGE_M, "shoulder_xy": P.SHOULDER_XY.tolist(),
                         "rim_r": g.BOWL_RIM_R, "rim_dz": g.BOWL_RIM_DZ, "rim_pad_dz": P.RIM_PAD_DZ,
-                        "grip_d_tilt": P.GRIP_D_TILT, "ik_tol": g.IK_TOL},
+                        "grip_d_tilt": P.GRIP_D_TILT, "ik_tol": g.IK_TOL,
+                        "yaw_sigma_deg": P.YAW_SIGMA_DEG, "wrist_yaw_sigma_deg": P.WRIST_YAW_SIGMA_DEG,
+                        "edge_tilt": P.EDGE_TILT},
             }
             (OUT / f"{sid}.json").write_text(json.dumps(meta, indent=1))
             index.setdefault(skill, []).append({**b, "scene": sid})

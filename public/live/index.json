@@ -242,5 +242,33 @@
    "potH": 0.7,
    "scene": "waterPlant_p070"
   }
+ ],
+ "pickKnife": [
+  {
+   "counterH": 0.8,
+   "scene": "pickKnife_c080"
+  },
+  {
+   "counterH": 0.9,
+   "scene": "pickKnife_c090"
+  },
+  {
+   "counterH": 1.0,
+   "scene": "pickKnife_c100"
+  }
+ ],
+ "pickBoard": [
+  {
+   "counterH": 0.8,
+   "scene": "pickBoard_c080"
+  },
+  {
+   "counterH": 0.9,
+   "scene": "pickBoard_c090"
+  },
+  {
+   "counterH": 1.0,
+   "scene": "pickBoard_c100"
+  }
  ]
 }

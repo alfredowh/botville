@@ -60,7 +60,20 @@ WCAN_OPEN = np.array([0.03, 0.0, WCAN_H])  # fill opening centre
 WCAN_OPEN_R = 0.025
 WCAN_SPOUT_BASE = np.array([0.05, 0.0, 0.04])
 WCAN_SPOUT = np.array([0.14, 0.0, 0.15])  # spout tip
-ITEM_KINDS = ("bowl", "can", "bag", "wcan")
+# a kitchen knife lying flat (item frame: origin at the centre of the handle's base, blade along +x):
+# the handle is the grasp feature, a segment along x; the pinch must close across it
+KNIFE_HANDLE = (0.10, 0.024, 0.02)  # length, width, height
+KNIFE_BLADE = (0.14, 0.032, 0.003)
+KNIFE_MASS = 0.15
+# a wooden cutting board lying flat (item frame: origin at the centre of its base, the long side
+# along y): the grasp feature is a strip along its near (-x) edge, pinched across the board's
+# thickness (thumb under the board, fingers on top) once that edge overhangs the counter
+BOARD = (0.20, 0.30, 0.018)  # depth (x), width (y), thickness
+BOARD_MASS = 0.6
+BOARD_EDGE_IN = 0.03  # the grasp strip's centre line, in from the near edge
+SLIDE_MU = 0.35  # board on the counter top: oiled wood on laminate (assumed)
+GRIP_ALIGN_DEG = 30.0  # an elongated or flat item is only held when the pinch closes across it
+ITEM_KINDS = ("bowl", "can", "bag", "wcan", "knife", "board")
 
 # water (assumed rates; the stream itself is not simulated, see Water)
 FLOW_LPS = 0.15  # tap flow with the lever pushed fully down (l/s)
@@ -73,7 +86,7 @@ POUR_K, POUR_MAX = 0.015, 0.3  # pour rate per degree beyond the start tilt (l/s
 POT_R = 0.11  # plant pot inner radius (m)
 SOIL_DZ = 0.03  # the soil is this far below the pot's rim
 
-FURNITURE = ("table", "cabinet", "fridge", "dishwasher", "trashbin", "sidetable", "person", "sink", "plant")
+FURNITURE = ("table", "cabinet", "fridge", "dishwasher", "trashbin", "sidetable", "person", "sink", "plant", "counter")
 
 COL = {  # Botville colours (src/core/catalog.ts)
     "table": [0.69, 0.54, 0.37, 1], "cabinet": [0.66, 0.50, 0.35, 1],
@@ -84,6 +97,7 @@ COL = {  # Botville colours (src/core/catalog.ts)
     "person": [0.36, 0.55, 0.78, 1], "skin": [0.87, 0.71, 0.58, 1], "sofa": [0.47, 0.58, 0.55, 1],
     "wcan": [0.30, 0.62, 0.55, 1], "sink": [0.72, 0.77, 0.80, 1], "counter": [0.79, 0.72, 0.61, 1],
     "tap": [0.60, 0.64, 0.67, 1], "pot": [0.71, 0.40, 0.24, 1], "leaf": [0.31, 0.56, 0.29, 1],
+    "board": [0.78, 0.60, 0.38, 1], "blade": [0.79, 0.81, 0.83, 1], "handle": [0.18, 0.16, 0.15, 1],
 }
 PALM = (0.045, 0.04, 0.01)  # half size of the resident's open palm (m): 9 x 8 cm, 2 cm thick
 
@@ -248,12 +262,18 @@ def base_spec(render_size=(960, 720), two_arm: bool = False) -> mujoco.MjSpec:
     return spec
 
 
+def yaw_quat(deg: float) -> list[float]:
+    """Quaternion (w x y z) of a turn by `deg` about z."""
+    a = math.radians(deg) / 2
+    return [math.cos(a), 0.0, 0.0, math.sin(a)]
+
+
 def add_item(spec: mujoco.MjSpec, kind: str, pos, mass: float | None = None, free: bool = True,
-             bag_h: float = 0.4) -> None:
+             bag_h: float = 0.4, yaw_deg: float = 0.0) -> None:
     """The graspable item, origin at the centre of its base: a bowl (base disc and a flared wall
     of 16 tilted boxes), a drink can, or a trash bag (a box with a tie on top)."""
     G = mujoco.mjtGeom
-    b = spec.worldbody.add_body(name="item", pos=list(pos))
+    b = spec.worldbody.add_body(name="item", pos=list(pos), quat=yaw_quat(yaw_deg))
     if free:
         b.add_freejoint(name="item_free")
     fr = [1.0, 0.01, 0.001]
@@ -291,6 +311,17 @@ def add_item(spec: mujoco.MjSpec, kind: str, pos, mass: float | None = None, fre
         mujoco.mju_quatZ2Vec(q, sp / np.linalg.norm(sp))
         b.add_geom(name="wcan_spout", type=G.mjGEOM_CAPSULE, size=[0.009, np.linalg.norm(sp) / 2, 0],
                    pos=((WCAN_SPOUT + WCAN_SPOUT_BASE) / 2).tolist(), quat=q.tolist(), rgba=c, mass=0.01)
+    elif kind == "knife":
+        L_, W_, H_ = KNIFE_HANDLE
+        b.add_geom(name="knife_handle", type=G.mjGEOM_BOX, size=[L_ / 2, W_ / 2, H_ / 2], pos=[0, 0, H_ / 2],
+                   rgba=COL["handle"], mass=KNIFE_MASS * 0.6, friction=fr)
+        bl, bw, bh = KNIFE_BLADE
+        b.add_geom(name="knife_blade", type=G.mjGEOM_BOX, size=[bl / 2, bw / 2, bh / 2], pos=[L_ / 2 + bl / 2, 0, bh / 2],
+                   rgba=COL["blade"], mass=KNIFE_MASS * 0.4, friction=fr)
+    elif kind == "board":
+        bd, bw, bh = BOARD
+        b.add_geom(name="board", type=G.mjGEOM_BOX, size=[bd / 2, bw / 2, bh / 2], pos=[0, 0, bh / 2],
+                   rgba=COL["board"], mass=mass or BOARD_MASS, friction=[SLIDE_MU, 0.01, 0.001])
     elif kind == "bag":
         b.add_geom(name="bag", type=G.mjGEOM_BOX, size=[BAG_XY / 2, BAG_XY / 2, bag_h / 2], pos=[0, 0, bag_h / 2],
                    rgba=COL["bag"], mass=mass or 3.0, friction=fr)
@@ -301,9 +332,14 @@ def add_item(spec: mujoco.MjSpec, kind: str, pos, mass: float | None = None, fre
 
 
 def grip_point(kind: str, bag_h: float = 0.4) -> np.ndarray:
-    """A point grasp feature in the item frame (can top, bag tie, watering-can handle)."""
+    """A point grasp feature in the item frame (can top, bag tie, watering-can handle); for the
+    knife and the board the middle of their grasp segment."""
     if kind == "wcan":
         return WCAN_HANDLE.copy()
+    if kind == "knife":
+        return np.array([0.0, 0.0, KNIFE_HANDLE[2] / 2])
+    if kind == "board":
+        return np.array([-BOARD[0] / 2 + BOARD_EDGE_IN, 0.0, BOARD[2] / 2])
     return np.array([0.0, 0.0, CAN_GRIP_DZ if kind == "can" else bag_h + BAG_TIE_ABOVE])
 
 
@@ -316,7 +352,28 @@ def item_feature_distance(kind: str, loc: np.ndarray, bag_h: float = 0.4) -> flo
     """Distance from a point in the item frame to the item's grasp feature."""
     if kind == "bowl":  # any point of the rim circle
         return float(math.hypot(math.hypot(loc[0], loc[1]) - BOWL_RIM_R, loc[2] - BOWL_RIM_DZ))
+    if kind in SEGMENT:  # any point of the grasp segment
+        axis, half = SEGMENT[kind]
+        c = grip_point(kind)
+        t = max(-half, min(half, float((loc - c) @ axis)))
+        return float(np.linalg.norm(loc - (c + t * axis)))
     return float(np.linalg.norm(loc - grip_point(kind, bag_h)))
+
+
+# elongated grasp features (item frame): the axis along the segment and its half length; and the
+# axis the pinch must close along (knife: across the handle, level; board: across its thickness)
+SEGMENT = {"knife": (np.array([1.0, 0.0, 0.0]), KNIFE_HANDLE[0] / 2 - 0.01),
+           "board": (np.array([0.0, 1.0, 0.0]), BOARD[1] / 2 - 0.04)}
+CLOSE_AXIS = {"knife": np.array([0.0, 1.0, 0.0]), "board": np.array([0.0, 0.0, 1.0])}
+
+
+def grip_aligned(kind: str, item_R: np.ndarray, close_axis_world: np.ndarray) -> bool:
+    """Does the pinch close across the item (within GRIP_ALIGN_DEG of its closing axis)? Always
+    for items without one."""
+    if kind not in CLOSE_AXIS:
+        return True
+    c = abs(float((item_R @ CLOSE_AXIS[kind]) @ close_axis_world))
+    return c >= math.cos(math.radians(GRIP_ALIGN_DEG))
 
 
 def _box(body, name, pos, size, rgba, names):
@@ -497,10 +554,30 @@ def add_plant(spec: mujoco.MjSpec, standoff: float, pot_h: float, y: float = -0.
     return names, c
 
 
-def add_grasp(spec: mujoco.MjSpec, two_arm: bool = False) -> None:
+def add_counter(spec: mujoco.MjSpec, standoff: float, h: float, w: float = 1.2, d: float = 0.6,
+                board_at=None) -> list[str]:
+    """Botville's kitchen counter (2 cells wide, 1 deep): a 3 cm top at `h` over a base cabinet set
+    back 5 cm for the toes, the top's front edge `standoff` in front of the pelvis. The top is
+    laminate: the cutting board slides on it (SLIDE_MU). board_at (x, y): a cutting board lying
+    there, part of the counter (the knife lies on it)."""
+    body = spec.worldbody.add_body(name="counter", pos=[standoff + d / 2, 0, 0])
+    names: list[str] = []
+    t = 0.03
+    body.add_geom(name="counter_top", type=mujoco.mjtGeom.mjGEOM_BOX, pos=[0, 0, h - t / 2], size=[d / 2, w / 2, t / 2],
+                  rgba=COL["counter"], friction=[SLIDE_MU, 0.01, 0.001])
+    names.append("counter_top")
+    _box(body, "counter_base", [0.05, 0, (h - t) / 2], [d / 2 - 0.05, w / 2, (h - t) / 2], COL["cabinet"], names)
+    if board_at is not None:
+        _box(body, "counter_board", [board_at[0] - standoff - d / 2, board_at[1], h + BOARD[2] / 2],
+             [BOARD[0] / 2, BOARD[1] / 2, BOARD[2] / 2], COL["board"], names)
+    return names
+
+
+def add_grasp(spec: mujoco.MjSpec, two_arm: bool = False, touch: bool = False) -> None:
     """Grasp assist (ANTS): a weld from the right wrist to the item, switched on when the closed
     pad is within GRASP_CAPTURE_M of the item's grasp feature; the robot does not collide with
-    the item (the weld models the grip; a held item jammed against the torso would lock the arm)."""
+    the item (the weld models the grip; a held item jammed against the torso would lock the arm).
+    touch: the right hand does collide with the item (it pushes the item before grasping it)."""
     furniture = [b.name for b in spec.bodies if b.name in FURNITURE]
     for body in [b.name for b in spec.bodies if b.name.startswith("left_") and any(
             k in b.name for k in ("shoulder", "elbow", "wrist", "hand"))]:
@@ -508,6 +585,8 @@ def add_grasp(spec: mujoco.MjSpec, two_arm: bool = False) -> None:
             spec.add_exclude(bodyname1=body, bodyname2=f)
     robot = [b.name for b in spec.bodies if b.name not in ("world", "item", "tap_lever", *FURNITURE)]
     for body in robot:
+        if touch and (body.startswith("right_hand") or body == "right_wrist_yaw_link"):
+            continue
         spec.add_exclude(bodyname1=body, bodyname2="item")
     spec.add_equality(type=mujoco.mjtEq.mjEQ_WELD, name="grasp", name1="right_wrist_yaw_link",
                       name2="item", objtype=mujoco.mjtObj.mjOBJ_BODY, active=False, solref=[0.01, 1.0])
@@ -750,7 +829,7 @@ class Rollout:
         nq = self.item_q
         d.qpos[:nq] = q[:nq]
         d.qpos[self.item_q:self.item_q + 3] = item_pos
-        d.qpos[self.item_q + 3:self.item_q + 7] = [1, 0, 0, 0]
+        d.qpos[self.item_q + 3:self.item_q + 7] = m.qpos0[self.item_q + 3:self.item_q + 7]  # as placed (yaw)
         d.eq_active[self.eq] = 0
         if "tap_lever_joint" in [m.joint(j).name for j in range(m.njnt)]:
             d.qpos[joint_qadr(m, "tap_lever_joint")] = LEVER_REST
@@ -769,6 +848,13 @@ class Rollout:
     def item_tilt_deg(self) -> float:
         R = self.d.xmat[self.item].reshape(3, 3)
         return math.degrees(math.acos(max(-1.0, min(1.0, R[2, 2]))))
+
+    def aligned(self) -> bool:
+        """The pinch closes across the item (knife: across the handle; board: across its
+        thickness)."""
+        d = self.d
+        n = d.xmat[self.wrist].reshape(3, 3) @ pad_geometry()["n"]
+        return grip_aligned(self.kind, d.xmat[self.item].reshape(3, 3), n)
 
     def feature_distance(self) -> float:
         d = self.d
@@ -849,7 +935,7 @@ class Rollout:
                 if self.water:
                     self.water.update(self, 10 * DT)
                 if not self.grasped and event == "close" and self.closure > PAD_CLOSURE * 0.6:
-                    if self.feature_distance() < GRASP_CAPTURE_M:
+                    if self.feature_distance() < GRASP_CAPTURE_M and self.aligned():
                         self.weld()
                         self.events.append(("grasp", self.t))
                 if self.grasped and event == "open" and self.closure < 0.5:

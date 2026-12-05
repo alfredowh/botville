@@ -351,6 +351,9 @@
   "rim_dz": 0.05,
   "rim_pad_dz": 0.006,
   "grip_d_tilt": -20.0,
-  "ik_tol": 0.015
+  "ik_tol": 0.015,
+  "yaw_sigma_deg": 5.0,
+  "wrist_yaw_sigma_deg": 2.0,
+  "edge_tilt": -90.0
  }
 }

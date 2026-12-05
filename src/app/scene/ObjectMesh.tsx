@@ -10,6 +10,10 @@ import type { WorldObject } from "../../core/types";
 import { store } from "../store";
 import { Board, ItemMesh, Knife, Pot } from "./items";
 
+/** A G1 is in a measured attempt of this skill right now (its clip shows the item). */
+const picking = (skill: string): boolean =>
+  store.sim.robots.some((r) => r.phase === "working" && r.attempt?.skill === skill);
+
 /** Vertical scale (scene units per metre). One grid cell (0.6 m) is one unit, so true scale is
  * 1 / 0.6: furniture and the measured G1 are drawn at their real proportions. */
 export const M = 1 / CELL_M;
@@ -80,7 +84,7 @@ function Dish({ kind }: { kind: number }) {
     );
   if (kind === 2)
     return (
-      <group position={[-0.12, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+      <group position={[-0.12, 0, -0.06]} scale={0.7}>
         <Knife />
         <mesh position={[0, 0.003, 0.03]}>
           <boxGeometry args={[0.18, 0.004, 0.015]} />
@@ -150,17 +154,20 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
         <>
           <B p={[0, H / 2 - 0.05, 0]} s={[W * 0.98, H - 0.1, D * 0.9]} c="#e9e2d6" />
           <B p={[0, H - 0.04, 0]} s={[W, 0.08, D * 0.95]} c={c} />
-          {/* left from cooking: the cutting board and knife */}
-          {num(o, "board") > 0 && (
+          {/* left from cooking: the cutting board and knife (while a G1 picks one up, its
+              recorded or live attempt draws it in the hand instead) */}
+          {num(o, "board") > 0 && !picking("pickBoard") && (
             <group position={[-0.2, H, 0.05]} scale={M}>
-              <Board knife={num(o, "knife") > 0} />
+              <Board knife={num(o, "knife") > 0 && !picking("pickKnife")} />
             </group>
           )}
-          {num(o, "board") === 0 && num(o, "knife") > 0 && (
-            <group position={[-0.2, H, 0.05]} scale={M}>
-              <Knife />
-            </group>
-          )}
+          {(num(o, "board") === 0 || picking("pickBoard")) &&
+            num(o, "knife") > 0 &&
+            !picking("pickKnife") && (
+              <group position={[-0.2, H, 0.05]} scale={M}>
+                <Knife />
+              </group>
+            )}
         </>
       );
     case "sink":

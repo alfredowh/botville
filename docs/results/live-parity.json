@@ -1,12 +1,12 @@
 {
- "generated": "2026-12-05T14:52:44.044Z",
- "commit": "d57fa7f + uncommitted changes",
+ "generated": "2026-12-05T20:52:28.453Z",
+ "commit": "14cb2bf + uncommitted changes",
  "seedsPerScene": 8,
- "seconds": 1073,
+ "seconds": 1224,
  "note": "Live: the skill programs in MuJoCo WebAssembly with the live simplifications (pelvis and legs rigid, waist on springs, the hand follows a weld target without motor torque limits), judged by the measurement's rule. Measured: 20 rollouts per bin with whole-body IK and motor limits (measure/g1). Simulation results, not a real robot.",
- "agreeingBins": 34,
- "liveInHouse": 41,
- "bins": 45,
+ "agreeingBins": 37,
+ "liveInHouse": 45,
+ "bins": 51,
  "rows": [
   {
    "skill": "pickDishes",
@@ -1131,6 +1131,152 @@
     "n": 20
    },
    "why": []
+  },
+  {
+   "skill": "pickKnife",
+   "scene": "pickKnife_c080",
+   "bin": {
+    "counterH": 0.8
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickKnife",
+   "scene": "pickKnife_c090",
+   "bin": {
+    "counterH": 0.9
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickKnife",
+   "scene": "pickKnife_c100",
+   "bin": {
+    "counterH": 1
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 0,
+    "miss": 6,
+    "collision": 1,
+    "unreachable": 13,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickBoard",
+   "scene": "pickBoard_c080",
+   "bin": {
+    "counterH": 0.8
+   },
+   "enabled": false,
+   "live": {
+    "ok": 3,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 5,
+    "n": 8
+   },
+   "measured": {
+    "ok": 14,
+    "miss": 4,
+    "collision": 0,
+    "unreachable": 2,
+    "n": 20
+   },
+   "why": [
+    "line 40: unreachable: pad from its target, wrist off",
+    "line 41: unreachable: pad from its target, wrist off"
+   ]
+  },
+  {
+   "skill": "pickBoard",
+   "scene": "pickBoard_c090",
+   "bin": {
+    "counterH": 0.9
+   },
+   "enabled": false,
+   "live": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 8,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": [
+    "line 40: unreachable: pad from its target, wrist off"
+   ]
+  },
+  {
+   "skill": "pickBoard",
+   "scene": "pickBoard_c100",
+   "bin": {
+    "counterH": 1
+   },
+   "enabled": true,
+   "live": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 8,
+    "n": 8
+   },
+   "measured": {
+    "ok": 1,
+    "miss": 3,
+    "collision": 0,
+    "unreachable": 16,
+    "n": 20
+   },
+   "why": [
+    "line 40: unreachable: pad from its target, wrist off",
+    "line 41: unreachable: pad from its target, wrist off"
+   ]
   }
  ]
 }

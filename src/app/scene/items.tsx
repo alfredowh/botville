@@ -1,12 +1,12 @@
 // The household items, modelled from simple shapes in metres with their origin at the centre of
 // the base, at the sizes measure/g1 uses for them (g1lib.add_item), so what is drawn is what the
-// G1 grasps in physics: a bowl, a drinks can, a trash bag, a watering can. Used by the G1's
-// recorded and live attempts (G1Mesh) and for what a G1 carries between jobs (RobotMesh).
+// G1 grasps in physics: a bowl, a drinks can, a trash bag, a watering can, a knife, a cutting
+// board. Used by the G1's recorded and live attempts (G1Mesh) and the furniture (ObjectMesh).
 import { useMemo } from "react";
 import { LatheGeometry, Vector2 } from "three";
 
 /** The models (measure/g1 item kinds). */
-export type ItemModel = "bowl" | "can" | "bag" | "wcan" | "board" | "pot" | "groceries";
+export type ItemModel = "bowl" | "can" | "bag" | "wcan" | "board" | "knife" | "pot" | "groceries";
 
 /** A bowl turned on a lathe: 16 cm across, 5.5 cm high, a 9 cm foot (g1lib "bowl"). */
 function Bowl({ dirty = false }: { dirty?: boolean }) {
@@ -114,7 +114,8 @@ export function WateringCan() {
   );
 }
 
-/** A wooden cutting board with a knife on it (30 x 20 cm). */
+/** A wooden cutting board (30 x 20 x 1.8 cm, g1lib "board"), with the knife lying across it
+ * as left after cutting. */
 export function Board({ knife = true }: { knife?: boolean }) {
   return (
     <group>
@@ -122,22 +123,27 @@ export function Board({ knife = true }: { knife?: boolean }) {
         <boxGeometry args={[0.3, 0.018, 0.2]} />
         <meshStandardMaterial color="#c79a62" roughness={0.75} />
       </mesh>
-      {knife && <Knife p={[0.01, 0.021, 0.03]} />}
+      {knife && (
+        <group position={[0.06, 0.018, 0.0]} rotation={[0, -Math.PI / 2 - 0.35, 0]}>
+          <Knife />
+        </group>
+      )}
     </group>
   );
 }
 
-/** A kitchen knife lying flat: steel blade, dark handle. */
-export function Knife({ p = [0, 0.004, 0] as [number, number, number] }) {
+/** A kitchen knife lying flat (g1lib "knife"): origin at the middle of the handle's base, the
+ * handle 10 cm long, 2.4 cm wide, 2 cm high, the blade (14 cm) along +z. */
+export function Knife() {
   return (
-    <group position={p} rotation={[0, 0.3, 0]}>
-      <mesh position={[0.05, 0, 0]} castShadow>
-        <boxGeometry args={[0.13, 0.003, 0.025]} />
-        <meshStandardMaterial color="#c9ced3" roughness={0.25} metalness={0.8} />
-      </mesh>
-      <mesh position={[-0.06, 0.002, 0]} castShadow>
-        <boxGeometry args={[0.09, 0.012, 0.018]} />
+    <group>
+      <mesh position={[0, 0.01, 0]} castShadow>
+        <boxGeometry args={[0.024, 0.02, 0.1]} />
         <meshStandardMaterial color="#2e2a27" roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0.0015, 0.12]} castShadow>
+        <boxGeometry args={[0.032, 0.003, 0.14]} />
+        <meshStandardMaterial color="#c9ced3" roughness={0.25} metalness={0.8} />
       </mesh>
     </group>
   );
@@ -208,7 +214,8 @@ export function ItemMesh({
   if (kind === "wcan") return <WateringCan />;
   if (kind === "can") return <Can />;
   if (kind === "bag") return <Bag h={bagH} />;
-  if (kind === "board") return <Board />;
+  if (kind === "board") return <Board knife={false} />;
+  if (kind === "knife") return <Knife />;
   if (kind === "pot") return <Pot />;
   if (kind === "groceries") return <Groceries />;
   return <Bowl dirty={dirty} />;

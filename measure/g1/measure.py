@@ -56,6 +56,8 @@ class Situation:
     two_arm: bool = False  # the left arm works too
     seen: tuple[str, ...] = ()  # task points the head camera sees (believed with perception noise)
     water: dict | None = None  # Water model: {"start_l", "outlet", "pot"}
+    item_yaw: float = 0.0  # the item turned about z (degrees)
+    touch: bool = False  # the right hand collides with the item (it slides it before grasping)
 
 
 def _carry(z: float, front: float | None = None) -> list:
@@ -187,6 +189,36 @@ def water_plant(spec: mujoco.MjSpec, b: dict) -> Situation:
                      seen=("pot",), water={"start_l": 1.0, "pot": pot})
 
 
+KNIFE_YAW = 110.0  # the knife as left after cutting: lying across, blade to the left, handle to the right hand,
+# turned 20 degrees
+
+
+def pick_knife(spec: mujoco.MjSpec, b: dict) -> Situation:
+    """Pick up the knife lying flat on the cutting board on the counter: a palm-down pinch across
+    the middle of its handle (2.4 cm wide, 2 cm high), closing across it."""
+    so, h = 0.15, b["counterH"]
+    board = (so + 0.20, -0.10)
+    furn = L.add_counter(spec, so, h, board_at=board)
+    start = np.array([board[0] - 0.02, -0.20, h + L.BOARD[2] + 0.001])  # the handle's base centre
+    task = {"ready": [0.20, -0.24, h + 0.22], "carry": _carry(h + 0.20)}
+    return Situation(furn, start, task, lifted(), item_yaw=KNIFE_YAW)
+
+
+BOARD_STANDOFF = 0.22  # a step back from the counter: the edge pinch needs room for the torso to lean
+
+
+def pick_board(spec: mujoco.MjSpec, b: dict) -> Situation:
+    """Pick up the cutting board lying flat on the counter, its near edge 5 cm in from the counter's
+    front: press on it and slide it toward the body until its edge overhangs the counter, then
+    pinch the overhang (thumb under, fingers on top) and lift it."""
+    so, h = BOARD_STANDOFF, b["counterH"]
+    furn = L.add_counter(spec, so, h)
+    start = np.array([so + 0.05 + L.BOARD[0] / 2, -0.12, h + 0.001])
+    task = {"edge_x": so, "overhang": 0.07, "board": list(L.BOARD), "ready": [0.20, -0.24, h + 0.22],
+            "carry": _carry(h + 0.20)}
+    return Situation(furn, start, task, lifted(), touch=True)
+
+
 def bag_height(bin_h: float) -> float:
     """A full bag fills the bin to 10 cm below its rim."""
     return bin_h - 0.10
@@ -227,6 +259,10 @@ SKILLS: dict[str, dict] = {
                   "bins": [{"sinkH": h} for h in (0.8, 0.9, 1.0)]},
     "waterPlant": {"program": "water_plant", "item": "wcan", "make": water_plant,
                    "bins": [{"potH": h} for h in (0.3, 0.5, 0.7)]},
+    "pickKnife": {"program": "pick_knife", "item": "knife", "make": pick_knife,
+                  "bins": [{"counterH": h} for h in (0.8, 0.9, 1.0)]},
+    "pickBoard": {"program": "pick_board", "item": "board", "make": pick_board,
+                  "bins": [{"counterH": h} for h in (0.8, 0.9, 1.0)]},
     "takeTrash": {"program": "lift_trash_bag", "item": "bag", "make": take_trash,
                   "bins": [{"massKg": m, "binH": h} for h in (0.45, 0.7) for m in (1.0, 2.0, 3.0, 4.0, 5.0, 6.0)]},
 }
@@ -282,8 +318,8 @@ def setup(skill_id: str, b: dict):
     # build the furniture first so the situation knows its geometry, then add the item
     sit = cfg["make"](spec, b)
     bag_h = bag_height(b["binH"]) if "binH" in b else 0.4
-    L.add_item(spec, cfg["item"], sit.item_start.tolist(), mass=b.get("massKg"), bag_h=bag_h)
-    L.add_grasp(spec, two_arm=sit.two_arm)
+    L.add_item(spec, cfg["item"], sit.item_start.tolist(), mass=b.get("massKg"), bag_h=bag_h, yaw_deg=sit.item_yaw)
+    L.add_grasp(spec, two_arm=sit.two_arm, touch=sit.touch)
     m = spec.compile()
     planner = L.Planner(m, sit.furniture, two_arm=sit.two_arm)
     water = (L.Water(m, sit.water["start_l"], sit.water.get("outlet"), sit.water.get("pot"), sit.water.get("pivot"))

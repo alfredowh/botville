@@ -227,18 +227,20 @@ const DEFS: TaskDef[] = [
     label: () => "Tidy up after cooking",
     need: "kitchen",
     priority: 1.1,
-    skills: ["pickUtensils", "pickPot", "washUp"],
+    skills: ["pickKnife", "pickBoard", "pickPot", "washUp"],
     menuOn: "counter",
     next: (c) => {
       const { sim, robot } = c;
-      const held = robot.holding.filter((i) => i.kind === "utensil" || i.kind === "pot").length;
+      const held = robot.holding.filter((i) => ["knife", "board", "pot"].includes(i.kind)).length;
       const counter = sim.nearestObject(
         robot,
         "counter",
         (o) => st(o, "board") + st(o, "knife") > 0,
       );
       const stove = sim.nearestObject(robot, "stove", (o) => st(o, "pot") > 0 && !o.state.cooking);
-      if (freeHands(robot) > 0 && counter) return S("pickUtensils", counter);
+      // the knife first: it lies on the board
+      if (freeHands(robot) > 0 && counter)
+        return S(st(counter, "knife") > 0 ? "pickKnife" : "pickBoard", counter);
       if (freeHands(robot) > 0 && stove) return S("pickPot", stove);
       if (held > 0) {
         const sink = sim.nearestObject(robot, "sink");
@@ -410,7 +412,8 @@ const STOW: Record<ItemKind, [string, string][]> = {
     ["waterPlant", "plant"],
     ["pourWater", "sink"],
   ],
-  utensil: [["washUp", "sink"]],
+  knife: [["washUp", "sink"]],
+  board: [["washUp", "sink"]],
   pot: [["washUp", "sink"]],
   groceries: [["stockFridge", "fridge"]],
   trash: [

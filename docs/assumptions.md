@@ -17,7 +17,7 @@ Until v0.4 Botville had an archetype humanoid, and until v0.5 a Rover (one-arm m
 
 ## The measured G1 (v0.5)
 
-The G1 is a real robot model (Unitree G1, 29 joints and Dex3 hands, from `unitree_rl_gym`), not an archetype. Nine of its skills are **measured**; the rest are assumed.
+The G1 is a real robot model (Unitree G1, 29 joints and Dex3 hands, from `unitree_rl_gym`), not an archetype. Eleven of its skills are **measured**; the rest are assumed.
 
 - **Measured, as programs:** each skill is a short Python program (code as policy) on a small robot API with the ANTS palm-down top pinch, run in MuJoCo with 20 seeded rollouts per situation (`measure/g1/README.md`): pick a bowl from the table, put it on a shelf, take a can from the fridge, set it down by the sofa, load and unload the dishwasher rack, lift a trash bag out of a bin. Botville looks up the situation in the home (where the dish is, the shelf, rack or bin height, the bag's weight). The outcome (ok, missed, hit the furniture, out of reach) and the motion time come from those rollouts; an attempt that moves several dishes takes the measured time once per dish.
 - **Measured spec:** reach is the highest shelf with any success (1.1 m), payload the heaviest bag lifted clear in at least half the rollouts (3 kg); the arm's motor torque limits decide the payload.
@@ -58,6 +58,13 @@ In the app a resident lives in the home; the benchmark keeps the household above
 - **Mood** = 50 + the sum of its reasons, 0 to 100: low needs (-6, or -14 when very low), a messy kitchen (-3 and -1.5 per item, at most -12), overflowing trash (-5), a dirty toilet (-6), wilting plants (-3), a towel lying around (-3), groceries not put away (-2), a tidy home (+10), waiting for a drink (nothing for 10 minutes, then -1 per 4 minutes, at most -12); for a few hours after: a good meal +12, a drink brought within 20 minutes +10 (later +5), having to get it themselves -8, slept well +10, a bath +8, fun +5 or +6.
 - **New jobs, assumed skills** (person time): pick up the board and knife (6 s) and the pot (4 s), wash up at the sink (30 s), hang up a towel (6 s), take the groceries (5 s, 3 kg) and put them into the fridge (25 s).
 
+## The knife and the cutting board (v0.10)
+
+- **What the resident leaves after cooking** is measured for the G1: the knife lying across the cutting board (turned 20 degrees), the board flat on the counter 5 cm in from its front. Sizes: the knife's handle 10 x 2.4 x 2 cm and a 14 cm blade (0.15 kg), the board 30 x 20 x 1.8 cm (0.6 kg).
+- **Assumed:** the head camera sees which way a knife or board points within 5 degrees (the wrist camera within 2); the board slides on the counter with a friction of 0.35 (oiled wood on laminate) while the hand grips it with 1.0; a pinch holds an elongated item only when it closes across it, within 30 degrees.
+- **Measured** ([measure/g1](../measure/g1/README.md), results): the knife 20/20 at the house's 0.9 m counter, the board 20/20 there (14/20 at 0.8 m, 1/20 at 1.0 m). In live physics the knife reproduces this; the board does not (live, the body is held still and the edge pinch needs the torso to lean), so it plays the recorded rollout.
+- The pot, washing up, the towel and the groceries stay assumed.
+
 ## Policies (not physical facts, design choices)
 
 - Battery: charge below 30%, charge to 95%, free for jobs above 60%, drop a job below 10%.
@@ -65,4 +72,4 @@ In the app a resident lives in the home; the benchmark keeps the household above
 
 ## What is not modelled
 
-Floors, laundry, tidying clutter, stairs, doors that need opening, the resident's own actions as physics (they are timed animations), and the physics of every skill except the G1's nine measured ones (and water is quantities, not fluid).
+Floors, laundry, tidying clutter, stairs, doors that need opening, the resident's own actions as physics (they are timed animations), and the physics of every skill except the G1's eleven measured ones (and water is quantities, not fluid).

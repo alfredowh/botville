@@ -1088,6 +1088,130 @@
           "sagM": 0.011
         }
       ]
+    },
+    "pickKnife": {
+      "item": "knife",
+      "program": "pick_knife",
+      "source": "# pickKnife: pick up the knife lying on the cutting board: a palm-down pinch across the middle of\n# its handle, closing across it (look() says which way the knife points).\n# Re-entrant: run again from the top (after a person handed control back), it skips what is done.\nif not holding():\n    knife = look()\n    grip, R = top_grip(knife)               # the handle's middle, the pinch turned across it\n    move(task[\"ready\"], top_pinch())        # palm down, raised in front of the body\n    move(offset(grip, dz=0.08), R, via=2)   # above the handle, turning the hand across it\n    knife = look(wrist=True)                # closer look with the wrist camera\n    grip, R = top_grip(knife)\n    move(offset(grip, dz=0.08), R)          # correct the aim and the turn\n    move(grip, slow=True)                   # down around the handle\n    hold(0.3)                               # let the arm settle\n    close_hand()\n    move(offset(grip, dz=0.08))             # lift it off the board\nelse:\n    move(offset(pad(), dz=0.05))            # already held: lift it clear\nmove(task[\"carry\"], top_pinch(), via=2)     # back to the carry pose, the hand turned straight\nresult = holding()\n",
+      "bins": [
+        {
+          "counterH": 0.8,
+          "n": 20,
+          "ok": 20,
+          "miss": 0,
+          "collision": 0,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 6.01,
+            "p90": 6.13
+          },
+          "clips": {
+            "ok": "pickKnife_c080_ok"
+          },
+          "collisionWith": {},
+          "sagM": 0.001
+        },
+        {
+          "counterH": 0.9,
+          "n": 20,
+          "ok": 20,
+          "miss": 0,
+          "collision": 0,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 6.38,
+            "p90": 6.53
+          },
+          "clips": {
+            "ok": "pickKnife_c090_ok"
+          },
+          "collisionWith": {},
+          "sagM": 0.001
+        },
+        {
+          "counterH": 1.0,
+          "n": 20,
+          "ok": 0,
+          "miss": 6,
+          "collision": 1,
+          "unreachable": 13,
+          "seconds": {
+            "p50": 8.48,
+            "p90": 9.39
+          },
+          "clips": {
+            "unreachable": "pickKnife_c100_unreachable",
+            "miss": "pickKnife_c100_miss",
+            "collision": "pickKnife_c100_collision"
+          },
+          "collisionWith": {
+            "right_wrist_pitch_link/counter_top": 1
+          },
+          "sagM": 0.0
+        }
+      ]
+    },
+    "pickBoard": {
+      "item": "board",
+      "program": "pick_board",
+      "source": "# pickBoard: pick up a cutting board lying flat on the counter. Fingers cannot get under it, so:\n# press down on it with the closed hand and pull it toward the body until its near edge overhangs\n# the counter (the hand slips a little: look again and pull again, at most three times), then\n# pinch the overhang (thumb under, fingers on top) and lift it.\n# Re-entrant: run again from the top (after a person handed control back), it skips what is done.\ndepth, width, thick = task[\"board\"]\ngoal = task[\"edge_x\"] - task[\"overhang\"]            # where the near edge should end up\nif not holding():\n    board = look()\n    slide = board[\"xyz\"][0] - depth / 2 - goal      # how far it still has to come\n    if slide > 0.015:\n        move(task[\"ready\"], top_pinch())\n        close_hand()                                # a closed hand presses with its fingers\n    if slide > 0.015:                               # pull, first time\n        b = board[\"xyz\"]\n        move([b[0] - 0.04, b[1], b[2] + thick + 0.06])           # above the board, in front of its middle\n        move([b[0] - 0.04, b[1], b[2] + thick - 0.012], slow=True)   # press down on it\n        move(offset(pad(), dx=-slide), via=2, slow=True)        # pull it toward the body\n        move(offset(pad(), dz=0.06))                # lift the hand off\n        board = look()\n        slide = board[\"xyz\"][0] - depth / 2 - goal\n    if slide > 0.015:                               # again, by what is missing\n        b = board[\"xyz\"]\n        move([b[0] - 0.04, b[1], b[2] + thick + 0.06])\n        move([b[0] - 0.04, b[1], b[2] + thick - 0.012], slow=True)\n        move(offset(pad(), dx=-slide), via=2, slow=True)\n        move(offset(pad(), dz=0.06))\n        board = look()\n        slide = board[\"xyz\"][0] - depth / 2 - goal\n    if slide > 0.015:                               # and a third time\n        b = board[\"xyz\"]\n        move([b[0] - 0.04, b[1], b[2] + thick + 0.06])\n        move([b[0] - 0.04, b[1], b[2] + thick - 0.012], slow=True)\n        move(offset(pad(), dx=-slide), via=2, slow=True)\n        move(offset(pad(), dz=0.06))\n        board = look()\n    grip, R = edge_grip(board)                      # thumb under the overhang, fingers on top\n    move([task[\"edge_x\"] - 0.08, grip[1], grip[2] + 0.10], via=2)  # back out, clear of the board\n    open_hand()\n    move([task[\"edge_x\"] - 0.08, grip[1], grip[2] + 0.10], R)      # turn the hand for the pinch\n    move(offset(grip, dx=-0.07), R, slow=True)      # down, level with the board, in front of it\n    board = look(wrist=True)                        # closer look with the wrist camera\n    grip, R = edge_grip(board)\n    move(grip, R, slow=True)                        # in around the edge\n    hold(0.3)\n    close_hand()\n    move(offset(grip, dz=0.06), slow=True)          # lift it off the counter\n    move(offset(grip, dx=-0.06, dz=0.10))           # and back, clear of the counter\nelse:\n    move(offset(pad(), dz=0.05))\nmove(task[\"carry\"], via=2)\nresult = holding()\n",
+      "bins": [
+        {
+          "counterH": 0.8,
+          "n": 20,
+          "ok": 14,
+          "miss": 4,
+          "collision": 0,
+          "unreachable": 2,
+          "seconds": {
+            "p50": 23.11,
+            "p90": 24.74
+          },
+          "clips": {
+            "ok": "pickBoard_c080_ok",
+            "unreachable": "pickBoard_c080_unreachable",
+            "miss": "pickBoard_c080_miss"
+          },
+          "collisionWith": {},
+          "sagM": 0.061
+        },
+        {
+          "counterH": 0.9,
+          "n": 20,
+          "ok": 20,
+          "miss": 0,
+          "collision": 0,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 26.55,
+            "p90": 28.02
+          },
+          "clips": {
+            "ok": "pickBoard_c090_ok"
+          },
+          "collisionWith": {},
+          "sagM": 0.007
+        },
+        {
+          "counterH": 1.0,
+          "n": 20,
+          "ok": 1,
+          "miss": 3,
+          "collision": 0,
+          "unreachable": 16,
+          "seconds": {
+            "p50": 36.91,
+            "p90": 42.06
+          },
+          "clips": {
+            "unreachable": "pickBoard_c100_unreachable",
+            "ok": "pickBoard_c100_ok",
+            "miss": "pickBoard_c100_miss"
+          },
+          "collisionWith": {},
+          "sagM": 0.0
+        }
+      ]
     }
   }
 }

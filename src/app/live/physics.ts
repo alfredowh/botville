@@ -52,7 +52,7 @@ export interface SceneMeta {
   label: string;
   program: string;
   timestep: number;
-  item: "bowl" | "can" | "bag" | "wcan";
+  item: "bowl" | "can" | "bag" | "wcan" | "knife" | "board";
   item_pos: Vec3;
   task: Record<string, Value>;
   judge: JudgeSpec;
@@ -60,7 +60,21 @@ export interface SceneMeta {
   /** the measured rollout's starting posture of the simulated joints (radians) */
   start_q: Record<string, number>;
   ready: Vec3;
-  feature: { kind: "rim"; r: number; dz: number } | { kind: "point"; dx?: number; dz: number };
+  feature:
+    | { kind: "rim"; r: number; dz: number }
+    | { kind: "point"; dx?: number; dz: number }
+    | {
+        /** an elongated feature (a knife's handle, a board's edge): a segment along `axis` (item
+         * frame) through (dx, 0, dz), `half` long each way, pinched closing along `close`
+         * within `align_deg` (g1lib.SEGMENT, CLOSE_AXIS, GRIP_ALIGN_DEG) */
+        kind: "segment";
+        dx: number;
+        dz: number;
+        axis: Vec3;
+        half: number;
+        close: Vec3;
+        align_deg: number;
+      };
   furniture_body: string;
   /** task points the head camera sees: believed with its noise, drawn when the program starts */
   seen?: string[];
@@ -97,6 +111,11 @@ export interface SceneMeta {
     rim_pad_dz: number;
     grip_d_tilt: number;
     ik_tol: number;
+    /** perception of which way an elongated item points (degrees) */
+    yaw_sigma_deg?: number;
+    wrist_yaw_sigma_deg?: number;
+    /** the edge pinch's closing-axis tilt (policy.EDGE_TILT) */
+    edge_tilt?: number;
   };
 }
 
@@ -576,7 +595,16 @@ export class LiveSim {
               gauss(self.rng, A.wrist_sigma) * 0.6,
             ]
           : [gauss(self.rng, A.sigma), gauss(self.rng, A.sigma), gauss(self.rng, A.sigma_z)];
-      return { xyz: add(p, n), kind: meta.item, camera: wrist && near ? "wrist" : "head" };
+      const out: Record<string, Value> = {
+        xyz: add(p, n),
+        kind: meta.item,
+        camera: wrist && near ? "wrist" : "head",
+      };
+      if (meta.feature.kind === "segment") {
+        const sd = (wrist && near ? A.wrist_yaw_sigma_deg : A.yaw_sigma_deg) ?? 0;
+        out.yaw_deg = self.itemYawDeg() + gauss(self.rng, sd);
+      }
+      return out;
     };
     const topPinch: ApiFn = (a, kw) => {
       const dir = (((kw.dir_deg ?? a[0] ?? 0) as number) * Math.PI) / 180;
@@ -598,8 +626,31 @@ export class LiveSim {
     const topGrip: ApiFn = ([it]) => {
       const b = vec((it as Record<string, Value>)?.xyz, "the item position");
       const f = meta.feature;
+      if (meta.item === "knife") {
+        // across the handle, the closing direction nearest to forward (policy.top_grip)
+        const yaw = ((it as Record<string, Value>).yaw_deg as number) ?? 0;
+        let dd = ((((yaw - 90 + 180) % 360) + 360) % 360) - 180;
+        if (Math.abs(dd) > 90) dd = ((((dd + 360) % 360) + 360) % 360) - 180;
+        const a = (dd * Math.PI) / 180;
+        return [
+          [b[0], b[1], b[2] + f.dz],
+          pinchRot([Math.cos(a), Math.sin(a)], 0) as unknown as Value,
+        ];
+      }
       const dx = f.kind === "point" ? (f.dx ?? 0) : 0;
       return [[b[0] + dx, b[1], b[2] + f.dz], pinchRot([1, 0], 0) as unknown as Value];
+    };
+    const edgeGrip: ApiFn = ([it]) => {
+      // the board's near-edge strip, thumb under, fingers on top (policy.edge_grip)
+      const b = vec((it as Record<string, Value>)?.xyz, "the board position");
+      const f = meta.feature;
+      const yaw = (((it as Record<string, Value>).yaw_deg as number) ?? 0) * (Math.PI / 180);
+      const gx = f.kind === "point" || f.kind === "segment" ? (f.dx ?? 0) : 0;
+      const off: Vec3 = [gx * Math.cos(yaw), gx * Math.sin(yaw), f.dz];
+      return [
+        add(b, off),
+        pinchRot([Math.cos(yaw), Math.sin(yaw)], A.edge_tilt ?? -90) as unknown as Value,
+      ];
     };
     const move: ApiFn = function* (a, kw) {
       const goal = vec(a[0], "move target");
@@ -652,6 +703,7 @@ export class LiveSim {
       top_pinch: topPinch,
       rim_grip: rimGrip,
       top_grip: topGrip,
+      edge_grip: edgeGrip,
       move,
       carry_to: carryTo,
       close_hand: closeHand,
@@ -982,7 +1034,7 @@ export class LiveSim {
       ? this.wantClosure < this.closure - 1e-6 || this.wantClosure < 0.5
       : this.event === "open";
     if (!this.grasped && closing && this.closure > meta.grasp_on_closure) {
-      if (this.featureDistance() < meta.grasp_capture_m) this.weld();
+      if (this.featureDistance() < meta.grasp_capture_m && this.aligned()) this.weld();
     } else if (this.grasped && opening && this.closure < meta.grasp_off_closure) {
       (this.data.eq_active as Arr)[this.ids.graspEq] = 0;
       this.grasped = false;
@@ -1113,7 +1165,28 @@ export class LiveSim {
     const loc = mulT(m3(d.xmat as Arr, i), sub(this.padWorld(), v3(d.xpos as Arr, i)));
     const f = this.meta.feature;
     if (f.kind === "rim") return Math.hypot(Math.hypot(loc[0], loc[1]) - f.r, loc[2] - f.dz);
+    if (f.kind === "segment") {
+      const rel = sub(loc, [f.dx, 0, f.dz]);
+      const t = Math.max(-f.half, Math.min(f.half, dot(rel, f.axis)));
+      return norm(sub(rel, scale(f.axis, t)));
+    }
     return Math.hypot(loc[0] - (f.dx ?? 0), loc[1], loc[2] - f.dz);
+  }
+
+  /** The pinch closes across an elongated item (g1lib.grip_aligned); always for the others. */
+  private aligned(): boolean {
+    const f = this.meta.feature;
+    if (f.kind !== "segment") return true;
+    const d = this.data;
+    const n = mul(m3(d.xmat as Arr, this.ids.wrist), this.meta.pad_normal);
+    const c = mul(m3(d.xmat as Arr, this.ids.item), f.close);
+    return Math.abs(dot(n, c)) >= Math.cos((f.align_deg * Math.PI) / 180);
+  }
+
+  /** Which way an elongated item points: its x axis about z (degrees). */
+  private itemYawDeg(): number {
+    const R = m3(this.data.xmat as Arr, this.ids.item);
+    return (Math.atan2(R[1]?.[0] ?? 0, R[0]?.[0] ?? 1) * 180) / Math.PI;
   }
 
   private record(): void {

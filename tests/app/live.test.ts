@@ -60,7 +60,9 @@ describe("live scenes", () => {
       [
         "fillWater",
         "loadDishes",
+        "pickBoard",
         "pickDishes",
+        "pickKnife",
         "putAwayDishes",
         "serveDrink",
         "takeDrink",
@@ -79,6 +81,13 @@ describe("the program drives", () => {
     expect(sim.state().grasped).toBe(true);
     expect(lines.size).toBeGreaterThan(5);
     expect(sim.teleop).toBe(false);
+  }, 120_000);
+
+  it("picks the knife off the board, the pinch turned across its handle", () => {
+    const sim = load(scene("pickKnife", { counterH: 0.9 }));
+    const { v } = runOut(sim);
+    expect(v?.outcome, v?.why).toBe("ok");
+    expect(sim.state().grasped).toBe(true);
   }, 120_000);
 
   it("hands a held can into the resident's palm", () => {

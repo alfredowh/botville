@@ -1,10 +1,10 @@
 # Live physics vs measurement
 
-Generated 2026-12-05 at commit `d57fa7f + uncommitted changes` by `npm run bench:live` (8 seeds per scene, 1073 s).
+Generated 2026-12-05 at commit `14cb2bf + uncommitted changes` by `npm run bench:live` (8 seeds per scene, 1224 s).
 
 Live: the skill programs in MuJoCo WebAssembly with the live simplifications (pelvis and legs rigid, waist on springs, the hand follows a weld target without motor torque limits), judged by the measurement's rule. Measured: 20 rollouts per bin with whole-body IK and motor limits (measure/g1). Simulation results, not a real robot.
 
-**34 of 45 bins agree** (live and measured both succeed in at least half the runs, or both do not). **41 of 45 run live in the house**: all but those where live physics fails what the measurement mostly does; there the measured rollout plays.
+**37 of 51 bins agree** (live and measured both succeed in at least half the runs, or both do not). **45 of 51 run live in the house**: all but those where live physics fails what the measurement mostly does; there the measured rollout plays.
 
 | Skill         | Situation                                   | Live ok | Measured ok | Live in the house | Live failures                                                                                                                                         |
 | ------------- | ------------------------------------------- | ------- | ----------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -53,3 +53,9 @@ Live: the skill programs in MuJoCo WebAssembly with the live simplifications (pe
 | waterPlant    | potH 0.3                                    | 8/8     | 9/20        | yes               | –                                                                                                                                                     |
 | waterPlant    | potH 0.5                                    | 8/8     | 20/20       | yes               | –                                                                                                                                                     |
 | waterPlant    | potH 0.7                                    | 8/8     | 20/20       | yes               | –                                                                                                                                                     |
+| pickKnife     | counterH 0.8                                | 8/8     | 20/20       | yes               | –                                                                                                                                                     |
+| pickKnife     | counterH 0.9                                | 8/8     | 20/20       | yes               | –                                                                                                                                                     |
+| pickKnife     | counterH 1                                  | 8/8     | 0/20        | yes               | –                                                                                                                                                     |
+| pickBoard     | counterH 0.8                                | 3/8     | 14/20       | no                | line 40: unreachable: pad from its target, wrist off; line 41: unreachable: pad from its target, wrist off                                            |
+| pickBoard     | counterH 0.9                                | 0/8     | 20/20       | no                | line 40: unreachable: pad from its target, wrist off                                                                                                  |
+| pickBoard     | counterH 1                                  | 0/8     | 1/20        | yes               | line 40: unreachable: pad from its target, wrist off; line 41: unreachable: pad from its target, wrist off                                            |

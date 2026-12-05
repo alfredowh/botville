@@ -10,7 +10,8 @@ export const ITEM_LABEL: Record<ItemKind, string> = {
   drink: "drink",
   water: "watering can",
   trash: "trash bag",
-  utensil: "cutting board or knife",
+  knife: "knife",
+  board: "cutting board",
   pot: "pot",
   groceries: "groceries",
 };
@@ -22,7 +23,8 @@ export const ITEM_ICON: Record<ItemKind, string> = {
   drink: "🥤",
   water: "💧",
   trash: "🗑️",
-  utensil: "🔪",
+  knife: "🔪",
+  board: "🪵",
   pot: "🥘",
   groceries: "🛍️",
 };

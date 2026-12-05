@@ -27,6 +27,7 @@ export const SITUATION_TOL = {
   massKg: 0.5,
   sinkH: 0.06,
   potH: 0.11,
+  counterH: 0.06,
 } as const;
 export type SituationKey = keyof typeof SITUATION_TOL;
 export type SkillContext = Partial<Record<SituationKey, number>>;
@@ -215,6 +216,9 @@ export function situationFor(id: string, objectType: string, o?: WorldObject): S
       return { sinkH: CATALOG.sink?.h ?? 0.9 };
     case "waterPlant":
       return { potH: POT_H };
+    case "pickKnife":
+    case "pickBoard":
+      return { counterH: CATALOG.counter?.h ?? 0.9 };
     default:
       return {};
   }
@@ -258,6 +262,8 @@ const STANDOFF: Record<string, number> = {
   takeTrash: 0.15,
   fillWater: 0.15,
   waterPlant: 0.15,
+  pickKnife: 0.15,
+  pickBoard: 0.22,
 };
 
 /** Why a measured skill cannot work at this piece of furniture (or this type, as furnished). */
@@ -299,6 +305,9 @@ export function situationWords(id: string, ctx: SkillContext): string {
       return `Sink at ${ctx.sinkH} m`;
     case "waterPlant":
       return `Pot rim at ${ctx.potH} m`;
+    case "pickKnife":
+    case "pickBoard":
+      return `Counter at ${ctx.counterH} m`;
     default:
       return "Here";
   }
@@ -314,9 +323,18 @@ const WHERE: Record<string, string> = {
   takeTrash: "bin",
   fillWater: "sink",
   waterPlant: "plant",
+  pickKnife: "counter",
+  pickBoard: "counter",
 };
 
-const HELD: Record<string, string> = { bowl: "bowl", can: "can", bag: "bag", wcan: "watering can" };
+const HELD: Record<string, string> = {
+  bowl: "bowl",
+  can: "can",
+  bag: "bag",
+  wcan: "watering can",
+  knife: "knife",
+  board: "cutting board",
+};
 
 /** What usually collides in this situation, in words. */
 function collisionWords(b: Bin | undefined, where: string): string {
@@ -339,6 +357,9 @@ const MISS: Record<string, string> = {
   takeTrash: "the bag was too heavy to lift clear",
   fillWater: "the water missed the can's opening, or the lever was not pushed down",
   waterPlant: "too little water landed in the pot",
+  pickKnife: "the pinch missed the knife's handle",
+  pickBoard:
+    "the board did not come off the counter (not pulled far enough, or the pinch missed its edge)",
 };
 
 /** Plain-language reason for a failed measured attempt. */

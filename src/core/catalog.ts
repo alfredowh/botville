@@ -281,7 +281,8 @@ export const ITEM_WEIGHT = {
   drink: 0.4,
   water: 2,
   trash: 6,
-  utensil: 0.4,
+  knife: 0.15,
+  board: 0.6,
   pot: 1.2,
   groceries: 3,
 } as const;

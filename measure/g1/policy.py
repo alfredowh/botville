@@ -9,9 +9,10 @@ once, so a program sees the real result of every step (a missed grasp, a sagging
 
 A program gets these names and nothing else (no imports; `math` is provided):
 
-    look(wrist=False) -> {"xyz": [x, y, z], "kind": "bowl" | "can" | "bag", "camera": ...}
+    look(wrist=False) -> {"xyz": [x, y, z], "kind": "bowl" | "can" | ..., "yaw_deg": ..., "camera": ...}
         the item's base centre as the head camera believes it (true pose + 1.5 cm noise); with
-        wrist=True and the hand within 20 cm of the grasp point, the wrist camera (0.5 cm noise)
+        wrist=True and the hand within 20 cm of the grasp point, the wrist camera (0.5 cm noise);
+        yaw_deg: which way a knife or board points (5 degrees noise, the wrist camera 2)
     task: dict
         what the skill knows about the furniture (heights, places, the carry pose), believed
     top_pinch(dir_deg=0, tilt_deg=0) -> R
@@ -19,7 +20,11 @@ A program gets these names and nothing else (no imports; `math` is provided):
     rim_grip(bowl_xyz) -> (pad_xyz, R)
         palm-down pinch across a bowl's wall at the rim point facing the right shoulder (ANTS grip D)
     top_grip(item) -> (pad_xyz, R)
-        palm-down pinch across a can near its top, or around a trash bag's tie
+        palm-down pinch across a can near its top, around a trash bag's tie, or across the middle
+        of a knife's handle
+    edge_grip(board) -> (pad_xyz, R)
+        pinch across a cutting board's near edge, thumb under it, fingers on top (the edge must
+        overhang the counter for the thumb to get under it)
     move(xyz, R=None, via=1, slow=False)
         move the pad to xyz; R defaults to the current hand rotation; via > 1 splits the line
     carry_to(xyz, via=1, slow=False)
@@ -60,6 +65,9 @@ ROT_LIMIT_DEG = 30.0  # further from the commanded hand rotation than this: the 
 SHOULDER_XY = np.array([0.0, -0.141])  # right shoulder roll link, robot frame (ANTS, measured)
 RIM_PAD_DZ = 0.006  # pads close 6 mm above the bowl rim (ANTS grip D)
 GRIP_D_TILT = -20.0  # closing axis tilted to be normal to the bowl's flared wall (ANTS grip D)
+YAW_SIGMA_DEG = 5.0  # how far the head camera may be off on an elongated item's direction (assumed)
+WRIST_YAW_SIGMA_DEG = 2.0  # the wrist camera's (assumed)
+EDGE_TILT = -90.0  # the edge pinch: closing axis vertical, thumb under the board, fingers on top
 
 ALLOWED_BUILTINS = {k: getattr(builtins, k) for k in (
     "abs", "all", "any", "bool", "dict", "enumerate", "float", "int", "len", "list", "max", "min",
@@ -149,7 +157,12 @@ class Robot:
             noise = self.rng.normal(0, WRIST_SIGMA, 3) * [1, 1, 0.6]
         else:
             noise = np.array([*self.rng.normal(0, SIGMA, 2), self.rng.normal(0, SIGMA_Z)])
-        return {"xyz": (p + noise).tolist(), "kind": self.roll.kind, "camera": "wrist" if wrist and near else "head"}
+        out = {"xyz": (p + noise).tolist(), "kind": self.roll.kind, "camera": "wrist" if wrist and near else "head"}
+        if self.roll.kind in L.SEGMENT:  # which way it points: the item's x axis
+            R = self.roll.d.xmat[self.roll.item].reshape(3, 3)
+            sd = WRIST_YAW_SIGMA_DEG if wrist and near else YAW_SIGMA_DEG
+            out["yaw_deg"] = math.degrees(math.atan2(R[1, 0], R[0, 0])) + float(self.rng.normal(0, sd))
+        return out
 
     # -- grips
     def top_pinch(self, dir_deg: float = 0.0, tilt_deg: float = 0.0) -> np.ndarray:
@@ -165,7 +178,19 @@ class Robot:
 
     def top_grip(self, item: dict) -> tuple[list, np.ndarray]:
         b = np.asarray(item["xyz"], float)
+        if item["kind"] == "knife":  # across the handle, the closing direction nearest to forward
+            d = (item["yaw_deg"] - 90.0 + 180.0) % 360.0 - 180.0
+            if abs(d) > 90.0:
+                d = (d + 360.0) % 360.0 - 180.0
+            return (b + L.grip_point("knife")).tolist(), self.top_pinch(d)
         return (b + L.grip_point(item["kind"], self.roll.bag_h)).tolist(), self.top_pinch()
+
+    def edge_grip(self, item: dict) -> tuple[list, np.ndarray]:
+        b = np.asarray(item["xyz"], float)
+        a = math.radians(item["yaw_deg"])
+        g = L.grip_point("board")
+        off = [g[0] * math.cos(a) - g[1] * math.sin(a), g[0] * math.sin(a) + g[1] * math.cos(a), g[2]]
+        return (b + off).tolist(), self.top_pinch(item["yaw_deg"], EDGE_TILT)
 
     # -- motion
     def move(self, xyz, R=None, via: int = 1, slow: bool = False, _tol: float | None = None,
@@ -267,7 +292,7 @@ class Robot:
         return {
             "__builtins__": ALLOWED_BUILTINS, "math": math, "task": task,
             "look": self.look, "top_pinch": self.top_pinch, "rim_grip": self.rim_grip,
-            "top_grip": self.top_grip, "move": self.move, "carry_to": self.carry_to,
+            "top_grip": self.top_grip, "edge_grip": self.edge_grip, "move": self.move, "carry_to": self.carry_to,
             "close_hand": self.close_hand, "open_hand": self.open_hand, "hold": self.hold,
             "holding": self.holding, "pad": self.pad,
             "left_move": self.left_move, "left_rest": self.left_rest, "left_pad": self.left_pad, "water": self.water, "spout": self.spout,
