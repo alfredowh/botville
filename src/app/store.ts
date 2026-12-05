@@ -73,6 +73,8 @@ interface Save {
   fleet: string[];
   /** who lives here, named and with an occupation (v0.10; older saves: the default household) */
   residents?: ResidentConfig[];
+  /** the robots' names, in fleet order (v0.10.1; older saves: the default names) */
+  names?: string[];
   /** 2 since the default home is robot-friendly (v0.9): older saves of the untouched default
    * are switched once */
   defaults?: number;
@@ -113,7 +115,10 @@ function loadSave(): (Save & { notice: string | null }) | null {
         "The G1 can now do every task here: the fridge, cabinet and trash bin use their robot-friendly variants (lower shelves, a lighter bag). Switch any back in its ⓘ popup.";
     }
     const residents = cleanResidents(s.residents) ?? undefined;
-    return { layout, fleet: up.fleet, residents, notice };
+    const names = Array.isArray(s.names)
+      ? s.names.map((n) => (typeof n === "string" ? n.slice(0, 24) : ""))
+      : undefined;
+    return { layout, fleet: up.fleet, residents, names, notice };
   } catch {
     return null;
   }
@@ -170,6 +175,10 @@ class Store {
     const save = loadSave();
     this.household = save?.residents ?? DEFAULT_RESIDENTS.map((d) => ({ ...d }));
     this.sim = this.makeSim(save?.layout ?? defaultHome(), save?.fleet ?? DEFAULT_FLEET);
+    save?.names?.forEach((n, i) => {
+      const r = this.sim.robots[i];
+      if (r && n) this.sim.renameRobot(r.id, n);
+    });
     this.ui.selectedRobot = this.sim.robots[0]?.id ?? null;
     if (save?.notice) this.toast(save.notice);
   }
@@ -213,6 +222,13 @@ class Store {
       if (this.ui.info && "id" in this.ui.info && this.ui.info.id === id) this.ui.info = null;
       this.toast(`${name} moved out`);
     }
+    this.sim.revision++;
+    this.notify();
+  }
+
+  /** Name a robot (kept with the save). */
+  renameRobot(id: string, name: string): void {
+    this.sim.renameRobot(id, name);
     this.sim.revision++;
     this.notify();
   }
@@ -308,6 +324,7 @@ class Store {
         layout: this.sim.exportLayout(),
         fleet: this.sim.robots.map((r) => r.spec.id),
         residents: this.household,
+        names: this.sim.robots.map((r) => r.label),
         defaults: 2,
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(save));

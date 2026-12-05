@@ -1,13 +1,16 @@
 import { clock } from "../../core/needs";
 import { moodWord, type ResidentState } from "../../core/resident";
 import { LOW_BATTERY, RESUME_BATTERY, type RobotState } from "../../core/sim";
+import { useLive } from "../live/controller";
 import { moodColor } from "../scene/glow";
 import { LOOKS } from "../scene/Person";
 import { CAMERA_MODES, type CameraMode, store, useStore } from "../store";
 import { ITEM_LABEL, robotStatus } from "./describe";
 import {
+  IconBag,
   IconBolt,
   IconChevron,
+  IconEye,
   IconHammer,
   IconHouse,
   IconInfo,
@@ -297,6 +300,41 @@ function TimeControls() {
   );
 }
 
+/** On top of the bottom panel, the selected robot's buttons: look through its eyes (a red Live
+ * while its job runs in live physics) and what it carries. */
+function RobotActions({ r }: { r: RobotState }) {
+  const { ui } = useStore();
+  const lv = useLive();
+  const live = lv.view?.robotId === r.id && !lv.view.verdict;
+  const close = ui.camera === "ego" || ui.camera === "side";
+  return (
+    <div className="bar-actions">
+      {!close && (
+        <button
+          type="button"
+          className={`tag-eyes${live ? " live" : ""}`}
+          title={
+            live ? `Watch ${r.label} live, through its eyes` : `Look through ${r.label}'s eyes`
+          }
+          onClick={() => store.set({ camera: "ego", liveOpen: true, menu: null })}
+        >
+          {live ? <span className="live-dot" /> : <IconEye />} {live ? "Live" : "Eyes"}
+        </button>
+      )}
+      {r.holding.length > 0 && (
+        <button
+          type="button"
+          className="tag-bag"
+          title={`What ${r.label} carries`}
+          onClick={() => store.set({ info: { kind: "inventory", id: r.id }, menu: null })}
+        >
+          <IconBag /> {r.holding.length}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** The control bar at the bottom: who (portraits), what they do (detail, queue), when (time). */
 export function BottomBar() {
   const { sim, ui } = useStore();
@@ -304,6 +342,7 @@ export function BottomBar() {
   return (
     <>
       <div className="hud-bottom panel">
+        {r && <RobotActions r={r} />}
         {/* phones: tuck the panel away; the corner button brings it back */}
         <button
           type="button"

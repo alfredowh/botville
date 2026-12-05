@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { nextIndex, startIndex, TRACKS } from "../../src/app/music";
+import { CROSSFADE_S, crossfadeAt, nextIndex, startIndex, TRACKS } from "../../src/app/music";
 import { ALL_TRACKS, DEFAULTS } from "../../src/app/settings";
 
 describe("background music", () => {
@@ -27,5 +27,11 @@ describe("background music", () => {
   it("has every track's file in public/audio", () => {
     for (const t of TRACKS)
       expect(existsSync(join(import.meta.dirname, "../../public/audio", t.file))).toBe(true);
+  });
+
+  it("crossfades each play into the next: no gap, no audible loop", () => {
+    expect(crossfadeAt(120)).toBe(120 - CROSSFADE_S); // the next starts before this one ends
+    expect(CROSSFADE_S).toBeGreaterThanOrEqual(2);
+    expect(crossfadeAt(6)).toBe(4); // a short clip overlaps a third of itself at most
   });
 });

@@ -51,6 +51,14 @@ export const IconList = () => (
   </Svg>
 );
 
+/** An eye: look through the robot's eyes. */
+export const IconEye = () => (
+  <Svg size={14}>
+    <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" fill="currentColor" />
+  </Svg>
+);
+
 /** A backpack: what the robots carry. */
 export const IconBag = () => (
   <Svg>

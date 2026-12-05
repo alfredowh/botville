@@ -1,4 +1,4 @@
-// Labels above the robots' heads, as plain DOM elements over the canvas (src/app/ui/RobotTags.tsx)
+// Progress lines above the robots' heads, as plain DOM elements over the canvas (src/app/ui/RobotTags.tsx)
 // placed every frame by projecting a point above each robot (TagProjector in Scene.tsx). drei's
 // Html renders through a second React root, which did not commit in this app.
 import { useFrame, useThree } from "@react-three/fiber";
@@ -13,8 +13,9 @@ export const residentHeads = new Map<string, Vector3>();
 /** resident id -> their speech or thought bubble element (registered by ResidentBubbles) */
 export const residentBubbles = new Map<string, HTMLElement>();
 
-/** Height of a tag above the floor (scene units, one per 0.6 m cell): over the G1's status orb. */
-const TAG_Y = 3.3;
+/** Height of a robot's progress line above the floor (scene units, one per 0.6 m cell): over the
+ * G1's status orb. */
+const TAG_Y = 2.85;
 
 const v = new Vector3();
 
@@ -26,7 +27,7 @@ export function TagProjector() {
       const r = sim.robot(id);
       // through a robot's own eyes its tag would sit on the camera
       const own = ui.camera === "ego" && id === (ui.selectedRobot ?? sim.robots[0]?.id);
-      if (!r || own || ui.mode !== "live") {
+      if (!r || own || ui.mode !== "live" || !el.dataset.on) {
         el.style.display = "none";
         continue;
       }

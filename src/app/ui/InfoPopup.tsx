@@ -97,6 +97,17 @@ function RobotInfo({ id }: { id: string }) {
   return (
     <>
       <p className="muted">{r.spec.tagline}</p>
+      <div className="person-edit">
+        <label className="setting select">
+          <span className="small">Name</span>
+          <input
+            type="text"
+            defaultValue={r.label}
+            maxLength={24}
+            onChange={(e) => store.renameRobot(r.id, e.target.value)}
+          />
+        </label>
+      </div>
       <p>
         <b>Now:</b> {robotStatus(sim, r)} · battery {Math.floor(r.battery)}%
         {!r.dockId && <span className="warn"> · no dock: it can't charge</span>}

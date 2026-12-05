@@ -1,6 +1,20 @@
 import { MODELS } from "./measured";
 import type { RobotSpec } from "./types";
 
+/** Default names for the G1s of a home, in order (original names; the player can rename them). */
+export const G1_NAMES = [
+  "Tiko",
+  "Juno",
+  "Pip",
+  "Mochi",
+  "Lumo",
+  "Kiri",
+  "Bo",
+  "Sumi",
+  "Tuck",
+  "Wren",
+];
+
 /** The robot: the Unitree G1. Its reach, payload and measured skills come from simulated rollouts
  * (measure/g1); its other numbers are assumptions, shown in the UI. Rationale: docs/assumptions.md. */
 export const ROBOT_SPECS: Record<string, RobotSpec> = {

@@ -19,10 +19,10 @@ import { G1Body, headTops } from "./G1Mesh";
 import { glowTexture } from "./glow";
 
 /** The status orb (scene units, one per 0.6 m): its radius, how far above the head top it floats
- * (level with the residents' orbs, about 1.8 m up), and its height when the model is not loaded. */
+ * (just over it), and its height when the model is not loaded. */
 const ORB_R = 0.085;
-const ORB_ABOVE = 0.62;
-const ORB_Y = 2.95;
+const ORB_ABOVE = 0.24;
+const ORB_Y = 2.55;
 
 /** Status colours of the orb: ready or working, waiting, needs help. */
 const OK = new Color("#3ee08f");
@@ -37,7 +37,7 @@ function statusColor(r: RobotState): Color {
 }
 
 /** The status orb above a robot's head: a faceted (angular) sphere, the robots' counterpart of the
- * residents' round mood orbs, floating as high as theirs and turning on two axes (faster while it
+ * residents' round mood orbs, floating just over its head and turning on two axes (faster while it
  * works); it glows in the robot's status colour: green ready or working, amber waiting or low on
  * battery, red needs help. */
 function FacetOrb({ r }: { r: RobotState }) {
@@ -57,7 +57,7 @@ function FacetOrb({ r }: { r: RobotState }) {
       spin.current.rotation.y += dt * k;
       spin.current.rotation.x += dt * k * 0.45;
     }
-    // over the head, wherever the body leans or steps, as high as the residents' orbs
+    // over the head, wherever the body leans or steps
     const top = headTops.get(r.id);
     const parent = g.current.parent;
     if (top && parent) {

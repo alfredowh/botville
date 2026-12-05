@@ -23,7 +23,7 @@ import {
   updateResident,
 } from "./resident";
 import { Rng } from "./rng";
-import { normalizeFleet, ROBOT_SPECS } from "./robots";
+import { G1_NAMES, normalizeFleet, ROBOT_SPECS } from "./robots";
 import { freshLayout } from "./scenario";
 import {
   freeHands,
@@ -1144,6 +1144,13 @@ export class Simulation {
     }
   }
 
+  /** Name a robot (empty: it keeps its name). */
+  renameRobot(robotId: string, name: string): void {
+    const r = this.robot(robotId);
+    const n = name.trim().slice(0, 24);
+    if (r && n) r.label = n;
+  }
+
   setAutonomy(robotId: string | "all", on: boolean): void {
     for (const r of this.robots) if (robotId === "all" || r.id === robotId) r.autonomy = on;
   }
@@ -1157,7 +1164,10 @@ export class Simulation {
     const r: RobotState = {
       id,
       spec,
-      label: `${spec.name} ${this.robots.filter((q) => q.spec.id === specId).length + 1}`,
+      // a G1 gets the first free default name (Tiko, Juno, ...); other models their number
+      label:
+        (specId === "g1" ? G1_NAMES.find((n) => !this.robots.some((q) => q.label === n)) : null) ??
+        `${spec.name} ${this.robots.filter((q) => q.spec.id === specId).length + 1}`,
       cell: { x: 0, y: 0 },
       heading: 0,
       path: null,

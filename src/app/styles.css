@@ -579,32 +579,41 @@ h4 {
   z-index: 2;
 }
 
-.robot-tag {
+/* over a working robot's head: how far the job has come, as a thin line */
+.robot-progress {
   position: absolute;
   top: 0;
   left: 0;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-  padding: 2px 7px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  width: 46px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(20, 30, 40, 0.25);
+  overflow: hidden;
   pointer-events: none;
-  user-select: none;
 }
 
-.robot-tag.sel {
-  background: var(--sel);
+.robot-progress span {
+  display: block;
+  height: 100%;
+  background: #3ee08f;
+  box-shadow: 0 0 6px rgba(62, 224, 143, 0.8);
 }
 
-.robot-tag .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+/* the selected robot's buttons on top of the bottom panel: its eyes, what it carries */
+.bar-actions {
+  position: absolute;
+  left: 12px;
+  bottom: calc(100% + 6px);
+  display: flex;
+  gap: 6px;
+}
+
+.bar-actions .tag-eyes,
+.bar-actions .tag-bag {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
 }
 
 /* on a robot's tag: what it carries (opens its inventory) */
@@ -732,25 +741,6 @@ h4 {
   color: var(--bad);
 }
 
-.robot-tag .bar {
-  display: inline-block;
-  width: 34px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(0, 0, 0, 0.12);
-  overflow: hidden;
-}
-
-.robot-tag .bar span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-}
-
-.robot-tag .warn {
-  color: var(--bad);
-}
-
 .bubble {
   white-space: nowrap;
   font-size: 12px;
@@ -787,11 +777,6 @@ h4 {
     transform: scale(0.6);
     opacity: 0;
   }
-}
-
-.robot-tag .muted {
-  color: var(--muted);
-  font-weight: 600;
 }
 
 .tag.good {
