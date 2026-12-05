@@ -22,4 +22,4 @@
 - _UI:_ the Home card as the resident's mood with reasons and need bars; a walking resident with poses for cutting, stirring, eating, sleeping, reading, sitting.
 - Gates: unit tests for needs, mood and activity choice and for job generation; live tests for new skills; docs; the benchmark question before release.
 
-**Status.** planned for v0.10 (after the watering in v0.9)
+**Status.** done in v0.9.0 (Mika with needs, mood and activities on the 30-minute day; live physics at 1x; real items; the mood benchmark beside the comfort one), except the measured skills for the knife and the cutting board: the kitchen tidy-up uses assumed skills until those are measured (planned for v0.10).
