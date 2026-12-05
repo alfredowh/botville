@@ -97,12 +97,13 @@ describe("the resident", () => {
     expect(felt).toBe(true);
   });
 
-  it("never stands on a robot's cell", () => {
+  it("never stands on a robot's cell (off the furniture)", () => {
     const sim = lively();
     let clash = 0;
     until(sim, 16, () => {
       const p = sim.resident;
-      if (!p || p.away || p.path) return;
+      // on the sofa, in bed or in the bath they are on the furniture, off the floor
+      if (!p || p.away || p.path || ["sit", "sleep", "bath"].includes(p.pose)) return;
       for (const r of sim.robots)
         if (!r.path && r.cell.x === p.cell.x && r.cell.y === p.cell.y) clash++;
     });

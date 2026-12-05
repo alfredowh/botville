@@ -55,6 +55,8 @@ const MIN = 60;
 /** waiting this long for a drink, they fetch it themselves */
 export const DRINK_PATIENCE = 45 * MIN;
 const PERSON_MOVE_STEPS = 2; // half a second per cell (1.2 m/s)
+/** poses on the furniture itself (the floor cell in front stays free) */
+const ON_FURNITURE = new Set<string>(["sit", "sleep", "bath"]);
 const OWNER = "resident";
 
 export type Pose = "stand" | "walk" | "sit" | "sleep" | "cut" | "cook" | "eat" | "read" | "bath";
@@ -125,6 +127,8 @@ export interface ResidentState {
   workedDay: number;
   /** the drink was served (set by the robot's serve skill) */
   served: boolean;
+  /** the stage is over, waiting to get up off the furniture (a robot in front of it) */
+  leaving: boolean;
 }
 
 // ---------------------------------------------------------------------- helpers
@@ -259,8 +263,8 @@ const ACTIVITIES: ActivityDef[] = [
           r.waitingSince = null;
           if (r.served) {
             r.needs.thirst = clamp(r.needs.thirst + 65);
-            if (waited <= 10 * MIN) moodEvent(sim, "drink", "Drink brought quickly", 10, 2);
-            else moodEvent(sim, "drink", "Drink, at last", 4, 1);
+            if (waited <= 20 * MIN) moodEvent(sim, "drink", "Drink brought quickly", 10, 2);
+            else moodEvent(sim, "drink", "Drink brought", 5, 2);
           } else {
             moodEvent(sim, "drink", "Had to get the drink myself", -8, 3);
             startActivity(sim, "fetchDrink");
@@ -330,6 +334,22 @@ const ACTIVITIES: ActivityDef[] = [
         minutes: 40,
         restore: { fun: 45 },
         end: (sim) => moodEvent(sim, "fun", "Had fun", 6, 2),
+      },
+    ],
+  },
+  {
+    id: "relax",
+    label: "Relaxing on the sofa",
+    gives: { fun: 25 },
+    interruptible: true,
+    when: (sim) => !!first(sim, "sofa") && !first(sim, "tv"),
+    stages: [
+      {
+        at: "sofa",
+        label: "Relaxing on the sofa",
+        pose: "sit",
+        minutes: 30,
+        restore: { fun: 25 },
       },
     ],
   },
@@ -477,6 +497,7 @@ export function newResident(name = "Mika"): ResidentState {
     stuck: 0,
     workedDay: -1,
     served: false,
+    leaving: false,
   };
 }
 
@@ -601,8 +622,19 @@ export function updateResident(sim: Simulation, dt: number): void {
     return;
   }
   const over =
-    s.minutes > 0 ? sim.houseTime >= r.stageEnd : s.done ? s.done(sim, o as WorldObject) : true;
+    r.leaving ||
+    (s.minutes > 0 ? sim.houseTime >= r.stageEnd : s.done ? s.done(sim, o as WorldObject) : true);
   if (!over) return;
+  // off the furniture only onto a free floor cell: a robot standing there steps aside first
+  if (
+    ON_FURNITURE.has(s.pose) &&
+    !sim.res.free(r.cell, sim.tick, Number.POSITIVE_INFINITY, OWNER)
+  ) {
+    if (!r.leaving || sim.tick % 8 === 0) sim.makeWay([r.cell]);
+    r.leaving = true;
+    return;
+  }
+  r.leaving = false;
   endStage(sim, r, s, o);
   // the stage may have started another activity (fetching the drink themselves)
   if (r.activity !== a.id) return;
@@ -622,12 +654,18 @@ function beginStage(sim: Simulation, r: ResidentState, s: Stage, o: WorldObject 
   } else if (o) {
     r.at = o.id;
     face(sim, r, o);
+    // sitting on the sofa, in bed or in the bath they are on the furniture, not on the floor in
+    // front of it: a robot may stand there (to hand over a drink)
+    if (ON_FURNITURE.has(s.pose)) sim.res.release(OWNER);
   }
   if (o || s.at === "away") s.start?.(sim, o as WorldObject);
 }
 
 function endStage(sim: Simulation, r: ResidentState, s: Stage, o: WorldObject | undefined): void {
   s.end?.(sim, o as WorldObject);
+  // up from the furniture onto the floor in front of it, once nobody stands there
+  if (ON_FURNITURE.has(s.pose) && sim.res.free(r.cell, sim.tick, Number.POSITIVE_INFINITY, OWNER))
+    sim.res.reserve(r.cell, sim.tick, Number.POSITIVE_INFINITY, OWNER);
   if (s.at === "away") {
     r.away = false;
     // back in through the front door
@@ -673,9 +711,12 @@ function walkTo(sim: Simulation, r: ResidentState, o: WorldObject): void {
     horizon: 160,
   });
   if (!path || path.length < 2) {
-    sim.res.reserve(r.cell, sim.tick, Number.POSITIVE_INFINITY, OWNER);
+    // hold their cell again, unless a robot stands there (then neither could move)
+    if (sim.res.free(r.cell, sim.tick, Number.POSITIVE_INFINITY, OWNER))
+      sim.res.reserve(r.cell, sim.tick, Number.POSITIVE_INFINITY, OWNER);
     // no way right now: a robot standing in the way steps aside; give up after about 15 s
-    if (++r.stuck >= 4 && r.stuck % 8 === 4) sim.makeWay(goals);
+    // (including the cell they stand up onto from the sofa)
+    if (++r.stuck >= 4 && r.stuck % 8 === 4) sim.makeWay([...goals, r.cell]);
     if (r.stuck > 60) {
       sim.log({
         kind: "event",
@@ -749,12 +790,13 @@ function refreshMood(sim: Simulation, r: ResidentState): void {
       out.push({ key: "tidy", label: "Tidy home", value: 10 });
   }
   if (r.waitingSince !== null) {
+    // the first 10 minutes are fine; then the wait starts to show
     const waited = (sim.houseTime - r.waitingSince) / MIN;
-    if (waited >= 3)
+    if (waited >= 14)
       out.push({
         key: "waiting",
         label: "Waiting for a drink",
-        value: -Math.min(15, Math.round(waited / 3)),
+        value: -Math.min(12, Math.round((waited - 10) / 4)),
       });
   }
   r.reasons = out;
