@@ -1,9 +1,11 @@
-// Botville's background music: two original, royalty-free instrumental tracks synthesized here
+// Botville's background music: four original, royalty-free instrumental tracks synthesized here
 // from code (no samples, no recordings), in the genre of cosy life-sim soundtracks: a playful
-// light orchestral-pop piece and a light bossa-lounge piece. Melodies, chords and arrangement are
-// written in this file; the same seed gives the same audio.
+// light orchestral-pop piece, a light bossa-lounge piece, a gentle garden waltz and a slow lo-fi
+// night piece. Melodies, chords and arrangement are written in this file; the same seed gives the
+// same audio.
 //
-//   npm run music        # -> public/audio/tidy-morning.mp3, public/audio/sofa-bossa.mp3 (needs ffmpeg)
+//   npm run music                  # -> public/audio/*.mp3, all four tracks (needs ffmpeg)
+//   npm run music -- night-charge  # only the named tracks
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -697,6 +699,529 @@ function sofaBossa(): Track {
   return tr;
 }
 
+// ------------------------------------------------------------------ more instruments
+
+/** soft flute: near-sine with a little second and third harmonic, breath, delayed vibrato */
+function flute(rng: Rng, f: number, s: number): Float32Array {
+  const out = buf(s);
+  const a = 1 - Math.exp((-2 * Math.PI * 2500) / SR);
+  let ph = 0;
+  let lp = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / SR;
+    const vib = Math.min(1, Math.max(0, (t - 0.18) / 0.35));
+    ph += (2 * Math.PI * f * (1 + 0.0045 * vib * Math.sin(2 * Math.PI * 5.1 * t))) / SR;
+    const env =
+      Math.min(1, t / 0.06) * Math.min(1, (s - t) / 0.12) * (0.85 + 0.15 * Math.exp(-t / 0.4));
+    lp += a * (rng.next() * 2 - 1 - lp);
+    const breath = lp * (0.05 + 0.25 * Math.exp(-t / 0.05));
+    out[i] = env * (Math.sin(ph) + 0.22 * Math.sin(2 * ph) + 0.07 * Math.sin(3 * ph) + breath);
+  }
+  return out;
+}
+const KALIMBA: [number, number, number][] = [
+  [1, 1, 0.9],
+  [2, 0.08, 0.3],
+  [6.1, 0.18, 0.06],
+];
+const snare = (rng: Rng) => {
+  const n = noise(rng, 0.25, (t) => Math.exp(-t / 0.07), 0.5, 4200);
+  const out = buf(0.25);
+  for (let i = 0; i < out.length; i++)
+    out[i] =
+      0.7 * (n[i] ?? 0) + 0.5 * Math.sin((2 * Math.PI * 185 * i) / SR) * Math.exp(-i / SR / 0.04);
+  return out;
+};
+
+/** worn tape: slow wow and faint flutter (a modulated delay), then a soft top end */
+function tape(tr: Track, cutoff = 6000): void {
+  const a = 1 - Math.exp((-2 * Math.PI * cutoff) / SR);
+  for (const ch of [tr.L, tr.R]) {
+    const src = ch.slice();
+    let lp = 0;
+    for (let i = 0; i < ch.length; i++) {
+      const t = i / SR;
+      const d =
+        (0.004 +
+          0.0014 * Math.sin(2 * Math.PI * 0.33 * t) +
+          0.00015 * Math.sin(2 * Math.PI * 6 * t)) *
+        SR;
+      const x = i - d;
+      const k = Math.floor(x);
+      const u = x - k;
+      const v = k < 0 ? 0 : (src[k] ?? 0) * (1 - u) + (src[k + 1] ?? 0) * u;
+      lp += a * (v - lp);
+      ch[i] = lp;
+    }
+  }
+}
+
+/** sparse vinyl crackle, quiet */
+function crackle(tr: Track, rng: Rng, gain: number): void {
+  const len = Math.round(0.0015 * SR);
+  for (let i = 0; i < tr.L.length; i++) {
+    if (rng.next() > 6 / SR) continue;
+    const amp = gain * (0.3 + rng.next());
+    const pan = rng.next() * 1.4 - 0.7;
+    const click = buf(len / SR);
+    for (let k = 0; k < click.length; k++)
+      click[k] = (rng.next() * 2 - 1) * Math.exp(-k / (0.0003 * SR));
+    tr.add(i / SR, click, amp, pan);
+  }
+}
+
+// ------------------------------------------------------------------ track 3: Watering Waltz
+// A gentle garden waltz in D major, 3/4 at 138 bpm: harp oom-pah-pah (rolling arpeggios later),
+// a soft flute melody, a music box doubling it, a string pad and a light shaker on 2 and 3.
+
+function wateringWaltz(): Track {
+  const ch: Record<string, { v: number[]; r: number }> = {
+    D: { v: [62, 66, 69], r: 50 },
+    G: { v: [62, 67, 71], r: 43 },
+    Gm: { v: [62, 67, 70], r: 43 },
+    Bm: { v: [62, 66, 71], r: 47 },
+    Em: { v: [64, 67, 71], r: 40 },
+    A: { v: [61, 64, 69], r: 45 },
+    A7: { v: [61, 64, 67], r: 45 },
+    "F#m": { v: [61, 66, 69], r: 42 },
+  };
+  const A = ["D", "D", "G", "D", "Bm", "Em", "A7", "A7", "D", "D", "G", "Gm", "D", "A7", "D", "D"];
+  const B = [
+    "G",
+    "A",
+    "F#m",
+    "Bm",
+    "Em",
+    "A",
+    "D",
+    "D",
+    "G",
+    "A",
+    "F#m",
+    "Bm",
+    "Em",
+    "A7",
+    "D",
+    "D",
+  ];
+  const melA: N[][] = [
+    [
+      [0, 2, 78],
+      [2, 1, 76],
+    ],
+    [
+      [0, 1, 74],
+      [1, 1, 78],
+      [2, 1, 81],
+    ],
+    [
+      [0, 2, 83],
+      [2, 1, 81],
+    ],
+    [[0, 3, 78]],
+    [
+      [0, 1.5, 78],
+      [1.5, 0.5, 79],
+      [2, 1, 78],
+    ],
+    [
+      [0, 2, 79],
+      [2, 1, 76],
+    ],
+    [
+      [0, 1, 73],
+      [1, 1, 76],
+      [2, 1, 79],
+    ],
+    [
+      [0, 2, 76],
+      [2, 1, 73],
+    ],
+    [
+      [0, 2, 74],
+      [2, 1, 78],
+    ],
+    [
+      [0, 2, 86],
+      [2, 1, 85],
+    ],
+    [
+      [0, 2, 83],
+      [2, 1, 79],
+    ],
+    [
+      [0, 2, 82],
+      [2, 1, 79],
+    ],
+    [
+      [0, 2, 78],
+      [2, 1, 81],
+    ],
+    [
+      [0, 1, 79],
+      [1, 1, 76],
+      [2, 1, 73],
+    ],
+    [[0, 3, 74]],
+    [[2, 1, 81]],
+  ];
+  // the second time round: a pickup into the middle section; the last time: nothing
+  const melA2 = [
+    ...melA.slice(0, 15),
+    [
+      [1, 1, 78],
+      [2, 1, 81],
+    ] as N[],
+  ];
+  const melA3 = [...melA.slice(0, 15), [] as N[]];
+  const melB: N[][] = [
+    [
+      [0, 1, 83],
+      [1, 1, 86],
+      [2, 1, 83],
+    ],
+    [
+      [0, 2, 85],
+      [2, 1, 81],
+    ],
+    [
+      [0, 1, 81],
+      [1, 1, 78],
+      [2, 1, 73],
+    ],
+    [
+      [0, 2, 78],
+      [2, 1, 74],
+    ],
+    [
+      [0, 1, 79],
+      [1, 1, 83],
+      [2, 1, 79],
+    ],
+    [
+      [0, 2, 81],
+      [2, 1, 76],
+    ],
+    [
+      [0, 2, 78],
+      [2, 1, 76],
+    ],
+    [[0, 3, 74]],
+    [
+      [0, 1, 83],
+      [1, 1, 86],
+      [2, 1, 88],
+    ],
+    [
+      [0, 2, 88],
+      [2, 1, 85],
+    ],
+    [
+      [0, 1, 85],
+      [1, 1, 81],
+      [2, 1, 78],
+    ],
+    [
+      [0, 2, 83],
+      [2, 1, 78],
+    ],
+    [
+      [0, 1, 79],
+      [1, 1, 76],
+      [2, 1, 79],
+    ],
+    [
+      [0, 2, 79],
+      [2, 1, 73],
+    ],
+    [[0, 3, 74]],
+    [[2, 1, 81]],
+  ];
+  type Sec = {
+    chords: string[];
+    mel: N[][] | null;
+    box?: boolean;
+    pad?: boolean;
+    roll?: boolean;
+    full?: boolean;
+  };
+  const form: Sec[] = [
+    { chords: ["D", "G", "A7", "D"], mel: null },
+    { chords: A, mel: melA },
+    { chords: A, mel: melA2, box: true, pad: true },
+    { chords: B, mel: melB, pad: true, roll: true, full: true },
+    { chords: A, mel: melA3, box: true, pad: true, roll: true, full: true },
+    {
+      chords: ["G", "A7", "D", "D"],
+      mel: [[[0, 3, 83]], [[0, 3, 85]], [[0, 3, 86]], []],
+      pad: true,
+    },
+  ];
+  const bars = form.reduce((s, x) => s + x.chords.length, 0);
+  const rng = new Rng(3412);
+  const tr = new Track(138, (bars * 3 * 60) / 138 + 5, rng);
+  const b = tr.beat;
+  let bar = 0;
+  for (const sec of form) {
+    sec.chords.forEach((name, i) => {
+      const c = ch[name] ?? { v: [62, 66, 69], r: 50 };
+      const t0 = 0.3 + bar * 3 * b;
+      // oom: the root, low on the harp, with a soft bass under it when the band is full
+      tr.add(tr.human(t0), pluck(rng, hz(c.r), 1.6, 0.45, 0.997), tr.vel(0.24), -0.1);
+      if (sec.full) tr.add(t0, bass(hz(c.r), 2.6 * b), 0.16);
+      if (sec.roll) {
+        // rolling eighths: root, third, fifth, octave, fifth, third
+        const [r0 = 62, r1 = 66, r2 = 69] = c.v;
+        [r0, r1, r2, r0 + 12, r2, r1].forEach((m, k) => {
+          if (k === 0) return; // the low root already sounds on 1
+          tr.add(
+            tr.human(t0 + k * 0.5 * b, 0.006),
+            pluck(rng, hz(m), 0.9, 0.55, 0.997),
+            tr.vel(0.12),
+            0.3,
+          );
+        });
+      } else {
+        // pah-pah: the chord on 2 and 3, a quick harp roll
+        for (const beat of [1, 2])
+          c.v.forEach((m, k) => {
+            tr.add(
+              tr.human(t0 + beat * b + k * 0.008, 0.004),
+              pluck(rng, hz(m), 0.7, 0.5, 0.996),
+              tr.vel(beat === 1 ? 0.09 : 0.075),
+              0.25,
+            );
+          });
+      }
+      if (sec.pad)
+        tr.add(
+          t0,
+          pad(
+            rng,
+            c.v.map((m) => hz(m)),
+            3 * b + 0.3,
+            1100,
+          ),
+          0.06,
+          -0.05,
+        );
+      if (sec.full)
+        for (const beat of [1, 2])
+          tr.add(tr.human(t0 + beat * b, 0.006), shaker(rng), tr.vel(0.035), 0.4);
+      for (const [beat, len, m] of sec.mel?.[i] ?? []) {
+        const t = tr.human(t0 + beat * b, 0.006);
+        tr.add(t, flute(rng, hz(m), len * b * 0.96 + 0.08), tr.vel(0.17, 0.1), -0.1);
+        if (sec.box) tr.add(t, mallet(hz(m + 12), 1.1, GLOCK), tr.vel(0.045), 0.35);
+      }
+      bar++;
+    });
+  }
+  // a last harp roll up the D chord
+  const tEnd = 0.3 + bar * 3 * b;
+  [50, 57, 62, 66, 69, 74].forEach((m, k) => {
+    tr.add(tEnd + k * 0.06, pluck(rng, hz(m), 2.5, 0.5, 0.998), 0.12, -0.2 + k * 0.1);
+  });
+  reverb(tr.L, tr.R, 0.32);
+  master(tr, 1.5, 3);
+  return tr;
+}
+
+// ------------------------------------------------------------------ track 4: Night Charge
+// Slow lo-fi jazz-hop for the house at night, Eb major, 76 bpm with a lazy swing: electric piano
+// chords with anticipations, a round bass, brushed kick/snare/hats, a kalimba melody that a soft
+// flute takes over in the middle; worn tape and a little vinyl crackle on top.
+
+function nightCharge(): Track {
+  const ch: Record<string, { v: number[]; r: number }> = {
+    Fm9: { v: [56, 60, 63, 67], r: 41 },
+    Bb13: { v: [56, 60, 62, 67], r: 46 },
+    Ebmaj9: { v: [55, 58, 62, 65], r: 39 },
+    Cm9: { v: [51, 55, 58, 62], r: 36 },
+    Abmaj7: { v: [56, 60, 63, 67], r: 44 },
+    G7b9: { v: [53, 56, 59, 62], r: 43 },
+    Bb7sus: { v: [56, 60, 63, 65], r: 46 },
+  };
+  const A = ["Fm9", "Bb13", "Ebmaj9", "Cm9", "Fm9", "Bb13", "Ebmaj9", "Cm9"];
+  const B = ["Abmaj7", "G7b9", "Cm9", "Cm9", "Abmaj7", "G7b9", "Cm9", "Bb7sus"];
+  const melA: N[][] = [
+    [
+      [0.5, 0.5, 72],
+      [1, 1, 75],
+      [2, 1.5, 79],
+      [3.5, 0.5, 77],
+    ],
+    [
+      [0, 2, 74],
+      [3, 0.5, 72],
+      [3.5, 0.5, 74],
+    ],
+    [
+      [0, 1, 75],
+      [1, 2, 70],
+      [3.5, 0.5, 67],
+    ],
+    [
+      [0, 1, 70],
+      [1, 0.5, 72],
+      [1.5, 2.5, 74],
+    ],
+    [
+      [0.5, 0.5, 72],
+      [1, 1, 75],
+      [2, 1, 79],
+      [3, 0.5, 80],
+      [3.5, 0.5, 79],
+    ],
+    [
+      [0, 1.5, 77],
+      [1.5, 0.5, 74],
+      [2, 2, 79],
+    ],
+    [
+      [0, 1, 74],
+      [1, 1, 72],
+      [2, 2, 70],
+    ],
+    [[0, 3, 74]],
+  ];
+  const melB: N[][] = [
+    [
+      [0, 1.5, 72],
+      [1.5, 0.5, 75],
+      [2, 2, 79],
+    ],
+    [
+      [0, 1, 80],
+      [1, 1, 77],
+      [2, 1.5, 74],
+      [3.5, 0.5, 71],
+    ],
+    [[0, 3, 75]],
+    [
+      [2, 0.5, 74],
+      [2.5, 0.5, 75],
+      [3, 1, 77],
+    ],
+    [
+      [0, 1.5, 79],
+      [1.5, 0.5, 80],
+      [2, 2, 84],
+    ],
+    [
+      [0, 1, 83],
+      [1, 1, 80],
+      [2, 2, 77],
+    ],
+    [
+      [0, 2, 75],
+      [2, 2, 74],
+    ],
+    [
+      [0, 2, 72],
+      [2, 1, 70],
+      [3, 1, 68],
+    ],
+  ];
+  type Sec = { chords: string[]; mel: N[][] | null; lead?: "kalimba" | "flute"; drums?: boolean };
+  const form: Sec[] = [
+    { chords: A.slice(0, 4), mel: null },
+    { chords: A, mel: melA, lead: "kalimba" },
+    { chords: A, mel: melA, lead: "kalimba", drums: true },
+    { chords: B, mel: melB, lead: "flute", drums: true },
+    { chords: A, mel: melA, lead: "flute", drums: true },
+    { chords: B, mel: melB, lead: "kalimba", drums: true },
+    { chords: A, mel: melA, lead: "kalimba", drums: true },
+    {
+      chords: ["Fm9", "Bb13", "Ebmaj9", "Ebmaj9"],
+      mel: [[[1, 2, 79]], [[0, 3, 77]], [[0, 4, 74]], []],
+      lead: "kalimba",
+    },
+  ];
+  const bars = form.reduce((s, x) => s + x.chords.length, 0);
+  const rng = new Rng(7600);
+  const tr = new Track(76, (bars * 4 * 60) / 76 + 5, rng);
+  const b = tr.beat;
+  // a lazy swing: the off-beat eighth comes late
+  const sw = (beat: number) => {
+    const k = Math.floor(beat);
+    return Math.abs(beat - k - 0.5) < 1e-6 ? k + 0.6 : beat;
+  };
+  // keys: on 1 and pushed on the and of 2, or a three-hit bar that anticipates the next chord
+  const comp: [number, number][][] = [
+    [
+      [0, 2.2],
+      [2.5, 1.4],
+    ],
+    [
+      [0, 1.3],
+      [1.5, 1.8],
+      [3.5, 0.5],
+    ],
+  ];
+  let bar = 0;
+  for (const sec of form) {
+    sec.chords.forEach((name, i) => {
+      const c = ch[name] ?? { v: [56, 60, 63, 67], r: 41 };
+      const t0 = 0.3 + bar * 4 * b;
+      const odd = bar % 2;
+      for (const [beat, len] of comp[odd] ?? [])
+        c.v.forEach((m, k) => {
+          tr.add(
+            tr.human(t0 + sw(beat) * b + k * 0.011, 0.006),
+            epiano(hz(m), len * b + 0.4),
+            tr.vel(beat === 0 ? 0.075 : 0.06),
+            -0.2 + k * 0.08,
+          );
+        });
+      // bass: root, a ghosted root, then the fifth
+      const r = c.r;
+      for (const [beat, len, m, g] of [
+        [0, 1.6, r, 0.34],
+        [2.5, 0.4, r, 0.18],
+        [3, 0.9, r + 7, 0.26],
+      ] as [number, number, number, number][])
+        tr.add(tr.human(t0 + sw(beat) * b, 0.01), bass(hz(m), len * b), tr.vel(g));
+      if (sec.drums) {
+        tr.add(tr.human(t0, 0.004), kick(), 0.32);
+        tr.add(tr.human(t0 + sw(2.5) * b, 0.004), kick(), 0.2);
+        for (const beat of [1, 3])
+          tr.add(tr.human(t0 + beat * b, 0.01), snare(rng), tr.vel(0.13), 0.1);
+        for (let k = 0; k < 8; k++)
+          tr.add(
+            tr.human(t0 + sw(k * 0.5) * b, 0.008),
+            shaker(rng),
+            tr.vel(k % 2 ? 0.028 : 0.045, 0.3),
+            0.35,
+          );
+      }
+      for (const [beat, len, m] of sec.mel?.[i] ?? []) {
+        const t = tr.human(t0 + sw(beat) * b, 0.012);
+        if (sec.lead === "flute")
+          tr.add(t, flute(rng, hz(m), len * b * 0.95 + 0.1), tr.vel(0.13, 0.1), 0.15);
+        else tr.add(t, mallet(hz(m), Math.max(1, len * b + 0.5), KALIMBA), tr.vel(0.2), 0.15);
+      }
+      bar++;
+    });
+  }
+  // the last chord rings out
+  const tEnd = 0.3 + bar * 4 * b;
+  for (const m of [55, 58, 62, 65]) tr.add(tEnd, epiano(hz(m), 3), 0.06, 0);
+  tr.add(tEnd, bass(hz(39), 2.5), 0.3);
+  crackle(tr, rng, 0.05);
+  tape(tr);
+  reverb(tr.L, tr.R, 0.24);
+  master(tr, 3, 4);
+  return tr;
+}
+
+// all tracks, or only those named: npm run music -- night-charge
+const ALL: [string, string, () => Track][] = [
+  ["tidy-morning", "Tidy Morning", tidyMorning],
+  ["sofa-bossa", "Sofa Bossa", sofaBossa],
+  ["watering-waltz", "Watering Waltz", wateringWaltz],
+  ["night-charge", "Night Charge", nightCharge],
+];
+const only = process.argv.slice(2);
 mkdirSync(outDir, { recursive: true });
-writeMp3(tidyMorning(), "tidy-morning", "Tidy Morning");
-writeMp3(sofaBossa(), "sofa-bossa", "Sofa Bossa");
+for (const [name, title, make] of ALL)
+  if (only.length === 0 || only.includes(name)) writeMp3(make(), name, title);

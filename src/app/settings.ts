@@ -1,17 +1,35 @@
-// Player settings, kept in the browser (localStorage): vibration feedback while you drive the G1,
-// background music and its volume. Vibration and music are on by default.
+// Player settings, kept in the browser (localStorage). Sound: mute all, background music (which
+// track, its volume) and sound effects; vibration feedback while you drive the G1. Sound and
+// vibration are on by default; the music starts with "Night Charge".
 import { useSyncExternalStore } from "react";
 
+/** A background track by id (src/app/music.ts TRACKS), or every track in turn. */
+export type TrackChoice = string;
+export const ALL_TRACKS = "all";
+
 export interface Settings {
+  /** silence all sound (music and effects) without changing their own settings */
+  muted: boolean;
   /** vibrate the phone while you drive the G1's hand (where the browser supports it) */
   vibration: boolean;
   music: boolean;
   /** 0..1 */
   musicVolume: number;
+  /** the track to play (looped), or ALL_TRACKS */
+  track: TrackChoice;
+  /** short sounds for moments: a job done, a low battery, a drink request (src/app/sfx.ts) */
+  sounds: boolean;
 }
 
 const KEY = "botville.settings.v1";
-export const DEFAULTS: Settings = { vibration: true, music: true, musicVolume: 0.35 };
+export const DEFAULTS: Settings = {
+  muted: false,
+  vibration: true,
+  music: true,
+  musicVolume: 0.35,
+  track: "night-charge",
+  sounds: true,
+};
 
 function load(): Settings {
   try {
@@ -19,12 +37,15 @@ function load(): Settings {
     if (!raw) return { ...DEFAULTS };
     const s = JSON.parse(raw) as Partial<Settings>;
     return {
+      muted: typeof s.muted === "boolean" ? s.muted : DEFAULTS.muted,
       vibration: typeof s.vibration === "boolean" ? s.vibration : DEFAULTS.vibration,
       music: typeof s.music === "boolean" ? s.music : DEFAULTS.music,
+      sounds: typeof s.sounds === "boolean" ? s.sounds : DEFAULTS.sounds,
       musicVolume:
         typeof s.musicVolume === "number"
           ? Math.max(0, Math.min(1, s.musicVolume))
           : DEFAULTS.musicVolume,
+      track: typeof s.track === "string" && s.track ? s.track : DEFAULTS.track,
     };
   } catch {
     return { ...DEFAULTS };

@@ -1,18 +1,35 @@
-// Background music: Botville's two generated tracks (public/audio, made by scripts/music.ts) in
-// turn, with a quiet pause between them, as cosy life-sims do. Browsers only play sound after the
+// Background music: Botville's four generated tracks (public/audio, made by scripts/music.ts).
+// The chosen track (Settings > Sound; "Night Charge" by default) plays on a loop, or all four in
+// turn, with a quiet pause between plays, as cosy life-sims do. Browsers only play sound after the
 // player has interacted with the page, so the music starts on the first click, tap or key press.
-import { settings } from "./settings";
+import { ALL_TRACKS, settings, type TrackChoice } from "./settings";
 
 export const TRACKS = [
-  { file: "tidy-morning.mp3", title: "Tidy Morning" },
-  { file: "sofa-bossa.mp3", title: "Sofa Bossa" },
+  { id: "night-charge", file: "night-charge.mp3", title: "Night Charge" },
+  { id: "tidy-morning", file: "tidy-morning.mp3", title: "Tidy Morning" },
+  { id: "sofa-bossa", file: "sofa-bossa.mp3", title: "Sofa Bossa" },
+  { id: "watering-waltz", file: "watering-waltz.mp3", title: "Watering Waltz" },
 ] as const;
 const PAUSE_MS = 8000;
 const FADE_MS = 1200;
 
+/** Where a choice starts: its track, or the first track for "all" (or an unknown id). */
+export function startIndex(choice: TrackChoice): number {
+  return Math.max(
+    0,
+    TRACKS.findIndex((t) => t.id === choice),
+  );
+}
+
+/** The track after `index` has ended: the same one again, or the next for "all". */
+export function nextIndex(choice: TrackChoice, index: number): number {
+  return choice === ALL_TRACKS ? (index + 1) % TRACKS.length : startIndex(choice);
+}
+
 class Music {
   private audio: HTMLAudioElement | null = null;
   private index = 0;
+  private choice: TrackChoice | null = null;
   private unlocked = false;
   private gapTimer: ReturnType<typeof setTimeout> | undefined;
   private fade: number | undefined;
@@ -45,10 +62,22 @@ class Music {
     return settings.get().musicVolume;
   }
 
-  /** follow the settings and page visibility: play, pause or change the volume */
+  /** follow the settings and page visibility: play, pause, change the volume or the track */
   private apply(): void {
     const s = settings.get();
-    const want = this.unlocked && s.music && document.visibilityState === "visible";
+    if (this.choice !== s.track) {
+      // another track chosen: fade the old one out, start the new one from its beginning
+      this.choice = s.track;
+      this.index = startIndex(s.track);
+      clearTimeout(this.gapTimer);
+      const old = this.audio;
+      this.audio = null;
+      if (old) {
+        old.onended = null;
+        this.fadeTo(0, () => old.pause(), old);
+      }
+    }
+    const want = this.unlocked && !s.muted && s.music && document.visibilityState === "visible";
     if (!want) {
       clearTimeout(this.gapTimer);
       if (this.audio && !this.audio.paused) this.fadeTo(0, () => this.audio?.pause());
@@ -74,7 +103,7 @@ class Music {
       this.audio = null;
       this.playing = null;
       this.notify();
-      this.index = (this.index + 1) % TRACKS.length;
+      this.index = nextIndex(this.choice ?? ALL_TRACKS, this.index);
       this.gapTimer = setTimeout(() => this.apply(), PAUSE_MS);
     };
     this.audio = a;
@@ -84,17 +113,19 @@ class Music {
     this.notify();
   }
 
-  private fadeTo(v: number, done?: () => void): void {
-    const a = this.audio;
+  /** fade `a` (the playing track by default) to volume `v` */
+  private fadeTo(v: number, done?: () => void, a = this.audio): void {
     if (!a) return;
-    cancelAnimationFrame(this.fade ?? 0);
+    if (a === this.audio) cancelAnimationFrame(this.fade ?? 0);
     const from = a.volume;
     const t0 = performance.now();
     const step = () => {
       const u = Math.min(1, (performance.now() - t0) / FADE_MS);
       a.volume = from + (v - from) * u;
-      if (u < 1) this.fade = requestAnimationFrame(step);
-      else done?.();
+      if (u < 1) {
+        const id = requestAnimationFrame(step);
+        if (a === this.audio) this.fade = id;
+      } else done?.();
     };
     step();
   }

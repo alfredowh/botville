@@ -9,7 +9,7 @@ import { BottomBar } from "./ui/BottomBar";
 import { InfoPopup } from "./ui/InfoPopup";
 import { RadialMenu } from "./ui/RadialMenu";
 import { SettingsPanel } from "./ui/SettingsPanel";
-import { TopHud } from "./ui/TopHud";
+import { TopHud, toggleMute } from "./ui/TopHud";
 
 // loaded on first use, so the first visit downloads less
 const BuildPanel = lazy(() => import("./ui/BuildPanel").then((m) => ({ default: m.BuildPanel })));
@@ -62,6 +62,8 @@ function useKeys() {
         store.cycleRobot(e.shiftKey ? -1 : 1);
       } else if (/^[1-5]$/.test(e.key)) {
         store.set({ speed: SPEEDS[Number(e.key)] ?? 3 });
+      } else if (e.key === "m" || e.key === "M") {
+        toggleMute();
       } else if (e.key === "b" || e.key === "B") {
         store.set(
           ui.mode === "build"

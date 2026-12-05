@@ -1,7 +1,33 @@
+import { settings, useSettings } from "../settings";
+import { sfx } from "../sfx";
 import { store, useStore } from "../store";
 import { InfoButton } from "./BottomBar";
 import { hhmm, NEED_LABEL } from "./describe";
-import { IconList, Logo } from "./icons";
+import { IconList, IconSound, Logo } from "./icons";
+
+/** Mute or unmute all sound (music and effects); the same switch as in Settings > Sound. */
+export function toggleMute(): void {
+  const muted = !settings.get().muted;
+  settings.set({ muted });
+  if (!muted) sfx.play("takeOver"); // a soft blip: sound is back
+}
+
+function MuteButton() {
+  const { muted } = useSettings();
+  const label = muted ? "Unmute sound" : "Mute sound";
+  return (
+    <button
+      type="button"
+      className={`btn icon small mute${muted ? " on" : ""}`}
+      onClick={toggleMute}
+      aria-label={label}
+      aria-pressed={muted}
+      title={`${label} (M)`}
+    >
+      <IconSound muted={muted} />
+    </button>
+  );
+}
 
 export function mood(score: number): { word: string; cls: string } {
   if (score >= 90) return { word: "Spotless", cls: "good" };
@@ -29,10 +55,11 @@ function Brand() {
         className="btn icon small"
         onClick={() => store.set({ settings: !store.ui.settings })}
         aria-label="Settings"
-        title="Settings: vibration, music"
+        title="Settings: sound, vibration"
       >
         ⚙
       </button>
+      <MuteButton />
     </div>
   );
 }

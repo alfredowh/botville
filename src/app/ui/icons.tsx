@@ -99,3 +99,17 @@ export function RobotGlyph({ size = 26 }: { size?: number }) {
     </svg>
   );
 }
+
+/** A speaker with sound waves (sound on), or crossed out (muted). */
+export function IconSound({ muted = false }: { muted?: boolean }) {
+  return (
+    <Svg>
+      <path d="M4 9h4l5-4v14l-5-4H4z" />
+      {muted ? (
+        <path d="M17 9l5 6M22 9l-5 6" />
+      ) : (
+        <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+      )}
+    </Svg>
+  );
+}

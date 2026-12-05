@@ -11,6 +11,7 @@ import { robotPose } from "../../core/sim";
 import { CELL_M } from "../../core/slots";
 import type { Layout, WallEdge, WorldObject } from "../../core/types";
 import { live } from "../live/controller";
+import { sfx } from "../sfx";
 import { store, useStore } from "../store";
 import { ObjectMesh } from "./ObjectMesh";
 import { RobotMesh } from "./RobotMesh";
@@ -189,6 +190,7 @@ function Driver() {
     store.frame(performance.now());
     live.camera = cam;
     live.frame();
+    sfx.watch(store.sim.events, store.sim.robots);
   });
   useEffect(() => {
     // `?debug` exposes a projector so end-to-end scripts can click world positions

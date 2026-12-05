@@ -2,11 +2,13 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { music } from "./music";
+import { sfx } from "./sfx";
 import "./styles.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("missing #root");
 music.init();
+sfx.init();
 createRoot(root).render(
   <StrictMode>
     <App />

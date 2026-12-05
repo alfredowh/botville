@@ -12,6 +12,7 @@ import type { MeasuredAttempt } from "../../core/sim";
 import type { Verdict } from "../../core/teleop";
 import g1 from "../../data/g1/skills.json";
 import { canVibrate, settings } from "../settings";
+import { sfx } from "../sfx";
 import { store } from "../store";
 import {
   type CameraBasis,
@@ -232,7 +233,10 @@ class LiveController {
       v.loading = `Physics ready in ${(m.loadMs / 1000).toFixed(1)} s`;
       this.notify();
     } else if (m.type === "state") {
-      const switched = v.state?.driver !== m.state.driver;
+      const prev = v.state;
+      const switched = prev?.driver !== m.state.driver;
+      if (prev && switched) sfx.cue(m.state.driver === "operator" ? "takeOver" : "giveBack");
+      if (prev && !prev.grasped && m.state.grasped) sfx.cue("grasp");
       v.state = m.state;
       if (switched) this.notify();
       v.stepsPerS = m.stepsPerS;

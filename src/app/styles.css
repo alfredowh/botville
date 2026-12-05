@@ -1292,7 +1292,19 @@ fieldset.modes {
   }
   .hud-right {
     width: auto;
-    max-width: 56%;
+    max-width: calc(100% - 172px);
+  }
+  /* the brand bar is a toolbar on phones (help, settings, mute), thumb-sized buttons only */
+  .hud-brand {
+    gap: 4px;
+    padding: 6px;
+  }
+  .hud-brand > svg {
+    display: none;
+  }
+  .hud-brand .btn.icon.small {
+    flex: none;
+    width: 40px;
   }
   .hud-feed,
   .need-chips,
@@ -1653,6 +1665,109 @@ fieldset.modes {
   accent-color: var(--accent);
 }
 
+.settings-panel {
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+}
+
+.settings-group {
+  display: grid;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.settings-group h4 {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.setting:has(input:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.setting.select {
+  align-items: center;
+}
+
+.setting.select select {
+  flex: 1;
+  padding: 4px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  background: #fff;
+  font: inherit;
+}
+
+/* a setting's name and its ⓘ; the description pops up under it on request */
+.setting-row {
+  display: grid;
+  gap: 6px;
+}
+
+.setting-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.setting-head .setting {
+  align-items: center;
+}
+
+.setting-head .setting input[type="checkbox"] {
+  margin-top: 0;
+}
+
+.settings-panel .setting-head .info-btn {
+  flex: none;
+}
+
+.setting-pop {
+  position: relative;
+  margin-left: 30px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text);
+  line-height: 1.4;
+  box-shadow: var(--shadow);
+  animation: pop-in 0.12s ease-out;
+}
+
+.setting-pop::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 14px;
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  transform: rotate(45deg);
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* the speaker in the brand bar: muted shows crossed out and dimmed */
+.btn.mute.on {
+  opacity: 0.6;
+}
+
 /* phones: thumb-sized targets, a compact bottom bar, the live panel as a strip at the top; while
    you drive the hand by touch the bottom bar steps aside for the hand controls */
 @media (max-width: 760px) {
@@ -1766,6 +1881,19 @@ fieldset.modes {
   }
   .setting.volume input {
     min-height: 40px;
+  }
+  .setting.select select {
+    min-height: 40px;
+  }
+  .settings-panel .setting-head .info-btn {
+    width: 36px;
+    height: 36px;
+  }
+  .setting-pop {
+    margin-left: 36px;
+  }
+  .settings-panel {
+    max-height: calc(100vh - 100px);
   }
   .app.driving .hud-bottom {
     display: none;
