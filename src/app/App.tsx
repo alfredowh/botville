@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import type { Rot } from "../core/types";
-import { live } from "./live/controller";
+import { live, useLive } from "./live/controller";
 import { LivePanel } from "./live/LivePanel";
 import { Scene } from "./scene/Scene";
 import { sharedHome } from "./share";
@@ -8,6 +8,7 @@ import { CAMERA_MODES, SPEEDS, store, useStore } from "./store";
 import { BottomBar } from "./ui/BottomBar";
 import { InfoPopup } from "./ui/InfoPopup";
 import { RadialMenu } from "./ui/RadialMenu";
+import { SettingsPanel } from "./ui/SettingsPanel";
 import { TopHud } from "./ui/TopHud";
 
 // loaded on first use, so the first visit downloads less
@@ -46,7 +47,8 @@ function useKeys() {
           return;
       }
       if (e.key === "Escape") {
-        if (ui.info) store.set({ info: null });
+        if (ui.settings) store.set({ settings: false });
+        else if (ui.info) store.set({ info: null });
         else if (ui.help) store.dismissHelp();
         else store.set({ menu: null, placing: null });
       } else if (e.key === " ") {
@@ -87,10 +89,12 @@ function useKeys() {
 
 export function App() {
   const { ui } = useStore();
+  const lv = useLive();
+  const driving = lv.view?.state?.driver === "operator" && !lv.view.verdict;
   useKeys();
   useSharedHome();
   return (
-    <div className={`app mode-${ui.mode}`}>
+    <div className={`app mode-${ui.mode}${driving ? " driving" : ""}`}>
       <div className="stage">
         <Scene />
       </div>
@@ -105,6 +109,7 @@ export function App() {
       <RadialMenu key={ui.menu ? `${ui.menu.sx},${ui.menu.sy}` : "none"} />
       <InfoPopup />
       {ui.mode === "live" && <LivePanel />}
+      {ui.settings && <SettingsPanel />}
       <Suspense fallback={null}>{ui.help && <Help />}</Suspense>
       {ui.toast && <div className="toast">{ui.toast}</div>}
     </div>

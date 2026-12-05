@@ -11,6 +11,7 @@ import { type Camera, Vector3 } from "three";
 import type { MeasuredAttempt } from "../../core/sim";
 import type { Verdict } from "../../core/teleop";
 import g1 from "../../data/g1/skills.json";
+import { canVibrate, settings } from "../settings";
 import { store } from "../store";
 import {
   type CameraBasis,
@@ -18,9 +19,12 @@ import {
   IDLE,
   type Input,
   type InputKind,
+  PINCH,
   type Vec3,
 } from "../teleop/command";
 import { keyboard } from "../teleop/input";
+import type { TouchInput } from "../teleop/touch";
+import { Haptics } from "./haptics";
 import type { LiveState, SceneMeta, TrajectorySample } from "./physics";
 import type { FromWorker, ToWorker } from "./worker";
 
@@ -60,6 +64,7 @@ class LiveController {
   session: LiveRecord[] = [];
   input: Input | null = null;
   inputKind: InputKind = "keyboard";
+  private haptics = new Haptics();
   /** the house scene's camera, set every frame (touch drags move the hand the way it looks) */
   camera: Camera | null = null;
   private worker: Worker | null = null;
@@ -137,6 +142,7 @@ class LiveController {
       }
       if (this.view && this.view.state?.driver === "operator" && this.input)
         this.post({ type: "cmd", cmd: this.input.read() });
+      this.vibrate();
       return;
     }
     if (ui.mode !== "live" || !LIVE_CAMERAS.has(ui.camera) || !ui.selectedRobot) return;
@@ -160,6 +166,26 @@ class LiveController {
     this.start(r.id, att, found.scene, source);
   }
 
+  /** Adaptive vibration while you drive (see haptics.ts), when switched on and supported. */
+  private vibrate(): void {
+    const v = this.view;
+    const st = v?.state;
+    if (!v || !st || !v.meta || !settings.get().vibration || !canVibrate()) return;
+    if (st.driver !== "operator" && !(v.verdict && this.drove)) return;
+    const p = this.haptics.update({
+      now: performance.now() / 1000,
+      grasped: st.grasped,
+      featureDist: st.featureDist,
+      pressN: st.pressN,
+      captureM: v.meta.grasp_capture_m,
+      verdict: v.verdict,
+    });
+    if (p) navigator.vibrate(p);
+  }
+
+  /** you drove in the current attempt (its end is felt too) */
+  private drove = false;
+
   private start(robotId: string, attempt: MeasuredAttempt, scene: string, source: string): void {
     clearTimeout(this.clearTimer);
     this.view = {
@@ -173,6 +199,8 @@ class LiveController {
       stepsPerS: 0,
     };
     this.wasPaused = false;
+    this.drove = false;
+    this.haptics.reset();
     store.speedCap = 1;
     this.worker ??= this.makeWorker();
     this.post({ type: "start", base: BASE(), scene, source, seed: store.sim.tick + 1 });
@@ -204,7 +232,9 @@ class LiveController {
       v.loading = `Physics ready in ${(m.loadMs / 1000).toFixed(1)} s`;
       this.notify();
     } else if (m.type === "state") {
+      const switched = v.state?.driver !== m.state.driver;
       v.state = m.state;
+      if (switched) this.notify();
       v.stepsPerS = m.stepsPerS;
       this.version++; // no React re-render per physics state; the panel reads it per frame
     } else if (m.type === "verdict") {
@@ -255,6 +285,10 @@ class LiveController {
     if (!this.active || !st) return;
     if (st.driver === "program") {
       this.input ??= keyboard();
+      this.drove = true;
+      // the touch buttons start where the hand is: Grip when it holds something
+      if (this.input.kind === "touch")
+        (this.input as TouchInput).setPinch("right", st.grasped ? PINCH.grip : PINCH.open);
       this.post({ type: "takeOver" });
     } else {
       this.post({ type: "giveBack" });

@@ -24,6 +24,15 @@ function Brand() {
       >
         ?
       </button>
+      <button
+        type="button"
+        className="btn icon small"
+        onClick={() => store.set({ settings: !store.ui.settings })}
+        aria-label="Settings"
+        title="Settings: vibration, music"
+      >
+        ⚙
+      </button>
     </div>
   );
 }

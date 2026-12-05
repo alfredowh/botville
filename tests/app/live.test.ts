@@ -146,3 +146,16 @@ describe("the live gate", () => {
     expect(gate.scenes[scene("takeDrink", { shelfH: 1.05 })]?.enabled).toBe(true);
   });
 });
+
+describe("taking over keeps the grip", () => {
+  it("a held can stays held until the operator's pinch input changes", () => {
+    const sim = load(scene("serveDrink", { handH: 0.7 }));
+    expect(sim.state().grasped).toBe(true);
+    sim.takeOver();
+    sim.advance({ right: { pinch: 0 } }, 1); // touch / keys send 0 until a button is pressed
+    expect(sim.state().grasped).toBe(true);
+    sim.advance({ right: { pinch: 0.9 } }, 0.5); // Grip: the input changed, the hand follows it
+    sim.advance({ right: { pinch: 0 } }, 1); // Open: lets go
+    expect(sim.state().grasped).toBe(false);
+  }, 120_000);
+});

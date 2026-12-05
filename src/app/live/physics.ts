@@ -114,6 +114,8 @@ export interface LiveState {
   closure: number;
   grasped: boolean;
   featureDist: number;
+  /** robot pressing on the furniture at the last contact check (N) */
+  pressN: number;
   driver: Driver;
   /** the program line being executed (1-based), while the program drives */
   line: number | null;
@@ -296,6 +298,9 @@ export class LiveSim {
   private readonly prog;
   private held: Vec3 | null = null;
   private watch: Watch | null = null;
+  /** the operator's pinch when they took over: until their input changes it, the hand keeps the
+   * closure it had (taking over must not drop what the program holds) */
+  private pinchLatch: { input: number | null; closure: number } | null = null;
   private settleUntil: number | null = null;
   private endOutcome: Verdict["outcome"] | null = null;
   private endWhy = "";
@@ -650,6 +655,7 @@ export class LiveSim {
     this.driver = "operator";
     this.teleop = true;
     this.program = null;
+    this.pinchLatch = { input: null, closure: this.closure };
     this.event = null;
     this.watch = new Watch(this.meta.judge, this.meta.item, this.z0, this.grasped);
     this.trajectory = [];
@@ -708,7 +714,13 @@ export class LiveSim {
       else if (arm.vel) t[k] += arm.vel[k] * dt;
     }
     this.padTarget = [clamp(t[0], WORKSPACE.x), clamp(t[1], WORKSPACE.y), clamp(t[2], WORKSPACE.z)];
-    this.wantClosure = Math.max(0, Math.min(1, arm.pinch));
+    const pinch = Math.max(0, Math.min(1, arm.pinch));
+    const latch = this.pinchLatch;
+    if (latch) {
+      latch.input ??= pinch;
+      if (Math.abs(pinch - latch.input) > 0.15) this.pinchLatch = null;
+    }
+    this.wantClosure = this.pinchLatch ? this.pinchLatch.closure : pinch;
     // closure moves toward the wanted pinch over about half a second
     this.closure += Math.max(-2 * dt, Math.min(2 * dt, this.wantClosure - this.closure));
   }
@@ -922,6 +934,7 @@ export class LiveSim {
       closure: this.closure,
       grasped: this.grasped,
       featureDist: this.featureDistance(),
+      pressN: this.pressN,
       driver: this.driver,
       line: this.driver === "program" && this.program ? this.run.line : null,
       status: this.status,

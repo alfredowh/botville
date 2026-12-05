@@ -6,6 +6,11 @@
 - **Take over and give back (T):** take the G1's right hand at any moment (keyboard, gamepad, webcam hand or touch), give it back and the program carries on from where the hand is: the programs are now re-entrant (they skip what is already done). The re-measurement reproduces every bin exactly.
 - **Touch control:** drag on the scene to move the hand the way it looks on screen, a Reach slider for depth, Open / Grip / Close buttons.
 - **Hand the drink to the resident:** serving a drink is now a handover into the open palm of the resident on the sofa (who reaches out while waiting), measured 20/20 at palm heights 0.6, 0.7 and 0.85 m (was: set down on a side table).
+- **Take over without dropping:** taking the hand keeps its grip until your input changes the pinch (keys, touch and the webcam start at "open"); the touch buttons start at Grip when the hand holds something.
+- **Vibration while you drive (phones):** ticks that speed up as the hand nears the grip and buzz within grasp range, a buzz that grows with the pressure on furniture, taps when the grasp catches or lets go, and a pattern for done or not done. Android browsers; iPhone browsers do not allow vibration.
+- **Settings (⚙):** vibration and music on or off (both on by default) and the music volume, kept in the browser.
+- **Background music:** two original instrumental tracks in the cosy life-sim style, generated from code (`npm run music`, no samples): "Tidy Morning" (playful light orchestral-pop) and "Sofa Bossa" (light bossa lounge), played in turn with a pause between; starts on your first click or tap.
+- **Phone layout:** thumb-sized buttons (40 px and more), a compact bottom bar, the live panel as a strip with the program folded away, and the bottom bar steps aside while you drive by touch.
 - **Honest about live vs measured:** the live robot holds its body still, so reaches the measured whole-body IK makes by leaning or bending the knees fail live; `npm run bench:live` compares every situation and those play the measured rollout, with the reason in the panel ([parity](docs/results/live-parity.md)).
 
 ## [0.7.0] - 2026-12-04

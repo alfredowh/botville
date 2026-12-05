@@ -1612,3 +1612,183 @@ fieldset.modes {
 .bad-text {
   color: #9b2c1f;
 }
+
+/* settings panel, under the brand at the top left */
+.settings-panel {
+  position: absolute;
+  top: 64px;
+  left: 12px;
+  width: min(340px, calc(100vw - 24px));
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  z-index: 20;
+}
+
+.setting {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.setting > span {
+  display: grid;
+  gap: 2px;
+}
+
+.setting input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+
+.setting.volume {
+  align-items: center;
+}
+
+.setting.volume input {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
+/* phones: thumb-sized targets, a compact bottom bar, the live panel as a strip at the top; while
+   you drive the hand by touch the bottom bar steps aside for the hand controls */
+@media (max-width: 760px) {
+  .btn.icon.small,
+  .info-btn {
+    width: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .hud-bottom {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    transform: none;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .portraits {
+    gap: 8px;
+    width: auto;
+    flex: 0 0 auto;
+  }
+  .portrait,
+  .portrait.sel {
+    width: 46px;
+    height: 46px;
+  }
+  .detail {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .detail .row {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .detail .name {
+    white-space: nowrap;
+    font-size: 16px;
+  }
+  .camera-modes {
+    order: 10;
+    flex: 1 1 100%;
+    display: flex;
+  }
+  .camera-modes button {
+    flex: 1;
+    min-height: 40px;
+    font-size: 14px;
+  }
+  .switch {
+    min-height: 40px;
+    font-size: 14px;
+  }
+  .switch input {
+    width: 22px;
+    height: 22px;
+  }
+  .status-line {
+    font-size: 14px;
+  }
+  .queue-tiles .x {
+    min-width: 32px;
+    min-height: 32px;
+  }
+  .speeds button,
+  .time .modes button {
+    min-width: 46px;
+    min-height: 42px;
+  }
+  .clock {
+    font-size: 15px;
+  }
+  .live-panel {
+    top: 86px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: 42vh;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  .live-panel .btn.small,
+  .live-panel .modes button {
+    min-height: 40px;
+    font-size: 14px;
+  }
+  .live-panel .modes {
+    flex: 1 1 100%;
+    display: flex;
+  }
+  .live-panel .modes button {
+    flex: 1;
+  }
+  .live-code {
+    font-size: 12px;
+    max-height: 160px;
+  }
+  .settings-panel {
+    top: 86px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    font-size: 15px;
+  }
+  .setting input[type="checkbox"] {
+    width: 26px;
+    height: 26px;
+  }
+  .setting.volume input {
+    min-height: 40px;
+  }
+  .app.driving .hud-bottom {
+    display: none;
+  }
+  .app.driving .live-touch {
+    bottom: 8px;
+  }
+  .live-touch .touch-btn {
+    min-width: 84px;
+    min-height: 52px;
+    font-size: 16px;
+  }
+}
+
+/* the program and the results fold away (open by default on wide screens) */
+.live-more > summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 4px 0;
+}
+
+.live-more {
+  display: grid;
+  gap: 6px;
+}

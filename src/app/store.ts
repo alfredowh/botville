@@ -34,6 +34,8 @@ export interface UiState {
   buildSelected: string | null;
   hover: Cell | null;
   help: boolean;
+  /** the settings panel is open */
+  settings: boolean;
   info: InfoTarget | null;
   /** build mode: the wall tool is on, and the edge under the pointer */
   wallTool: boolean;
@@ -93,6 +95,7 @@ class Store {
     buildSelected: null,
     hover: null,
     help: !helpSeen(),
+    settings: false,
     info: null,
     wallTool: false,
     wallHover: null,

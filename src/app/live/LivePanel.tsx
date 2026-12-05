@@ -103,6 +103,8 @@ export function LivePanel() {
   const code = useRef<HTMLOListElement>(null);
   const preview = useRef<HTMLCanvasElement>(null);
   const [err, setErr] = useState("");
+  // phones: the program and the results start folded, so the strip leaves room for the scene
+  const [wide] = useState(() => window.matchMedia("(min-width: 761px)").matches);
 
   // per-frame text and the executing line, without a React render per physics state
   useEffect(() => {
@@ -257,63 +259,66 @@ export function LivePanel() {
         {lv.input?.kind === "hand" && (
           <canvas ref={preview} className="live-preview" width={240} height={180} />
         )}
-        <ol
-          className={`live-code ${driving ? "idle" : ""}`}
-          ref={code}
-          aria-label="The skill's program"
-        >
-          {src.map((l, i) => (
-            <li key={i}>{l || " "}</li>
-          ))}
-        </ol>
-        <table className="spec-table live-table">
-          <thead>
-            <tr>
-              <th>
-                Here (
-                {Object.entries(v.meta?.bin ?? {})
-                  .map(([k, x]) => `${k} ${x}`)
-                  .join(", ")}
-                )
-              </th>
-              <th>Success</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Measured (program, 20 rollouts)</td>
-              <td>
-                {bin.ok}/{bin.n}
-              </td>
-            </tr>
-            <tr>
-              <td>Live, program drove</td>
-              <td>{prog.attempts ? `${prog.ok}/${prog.attempts}` : "–"}</td>
-            </tr>
-            <tr>
-              <td>Live, you drove</td>
-              <td>
-                {you.attempts
-                  ? `${you.ok}/${you.attempts} · ${pct(you.rate)} [${pct(you.ci95[0])}–${pct(you.ci95[1])}]`
-                  : "–"}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <div className="row">
-          <span className="small muted">
-            Live: pelvis and legs held still, the hand follows a target (no motor torque limits);
-            judged by the measurement's rule. Simulation, not a real robot.
-          </span>
-          <button
-            type="button"
-            className="btn small"
-            onClick={exportJson}
-            disabled={!lv.session.length}
+        <details className="live-more" open={wide}>
+          <summary>The program and the results</summary>
+          <ol
+            className={`live-code ${driving ? "idle" : ""}`}
+            ref={code}
+            aria-label="The skill's program"
           >
-            Export
-          </button>
-        </div>
+            {src.map((l, i) => (
+              <li key={i}>{l || " "}</li>
+            ))}
+          </ol>
+          <table className="spec-table live-table">
+            <thead>
+              <tr>
+                <th>
+                  Here (
+                  {Object.entries(v.meta?.bin ?? {})
+                    .map(([k, x]) => `${k} ${x}`)
+                    .join(", ")}
+                  )
+                </th>
+                <th>Success</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Measured (program, 20 rollouts)</td>
+                <td>
+                  {bin.ok}/{bin.n}
+                </td>
+              </tr>
+              <tr>
+                <td>Live, program drove</td>
+                <td>{prog.attempts ? `${prog.ok}/${prog.attempts}` : "–"}</td>
+              </tr>
+              <tr>
+                <td>Live, you drove</td>
+                <td>
+                  {you.attempts
+                    ? `${you.ok}/${you.attempts} · ${pct(you.rate)} [${pct(you.ci95[0])}–${pct(you.ci95[1])}]`
+                    : "–"}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div className="row">
+            <span className="small muted">
+              Live: pelvis and legs held still, the hand follows a target (no motor torque limits);
+              judged by the measurement's rule. Simulation, not a real robot.
+            </span>
+            <button
+              type="button"
+              className="btn small"
+              onClick={exportJson}
+              disabled={!lv.session.length}
+            >
+              Export
+            </button>
+          </div>
+        </details>
       </div>
       {touchInput && (
         <div className="live-touch">
