@@ -11,10 +11,11 @@ import {
   type MeshStandardMaterial,
   type Sprite,
   type SpriteMaterial,
+  Vector3,
 } from "three";
 import { LOW_BATTERY, type RobotState, robotPose } from "../../core/sim";
 import { store } from "../store";
-import { G1Body } from "./G1Mesh";
+import { G1Body, headTops } from "./G1Mesh";
 import { glowTexture } from "./glow";
 
 /** Height of the hex cell's centre above the floor (scene units): just over the G1's head. */
@@ -47,12 +48,20 @@ function HexCell({ r }: { r: RobotState }) {
     () => new EdgesGeometry(new CylinderGeometry(HEX_R, HEX_R, HEX_H, 6)),
     [],
   );
+  const local = useMemo(() => new Vector3(), []);
   useFrame(({ clock }, dt) => {
     if (!g.current) return;
     const t = clock.elapsedTime;
     const c = statusColor(r);
     g.current.rotation.y += dt * (r.phase === "working" ? 1.6 : 0.5);
-    g.current.position.y = CELL_Y + Math.sin(t * 1.4) * 0.03;
+    // centred over the head, wherever the body leans or steps
+    const top = headTops.get(r.id);
+    const parent = g.current.parent;
+    if (top && parent) {
+      parent.worldToLocal(local.copy(top));
+      g.current.position.set(local.x, local.y + HEX_H / 2 + 0.06, local.z);
+    } else g.current.position.set(0, CELL_Y, 0);
+    g.current.position.y += Math.sin(t * 1.4) * 0.03;
     const f = Math.max(0.04, Math.min(1, r.battery / 100));
     if (fill.current) {
       fill.current.scale.y = f;

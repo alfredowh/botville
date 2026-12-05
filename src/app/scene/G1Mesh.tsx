@@ -96,6 +96,12 @@ interface Joint {
 
 const tmp = new Quaternion();
 
+/** robot id -> the world position just above its head, updated every frame (the hex cell floats
+ * there, following a lean or a step forward) */
+export const headTops = new Map<string, Vector3>();
+/** above the head, in the torso link's frame (MuJoCo axes: z up), metres */
+const HEAD_TOP = new Vector3(0, 0, 0.6);
+
 function G1Model({ r }: { r: RobotState }) {
   const gltf = useGLTF(MODEL_URL, false, false);
   const scene = useMemo(() => gltf.scene.clone(true), [gltf.scene]);
@@ -117,6 +123,7 @@ function G1Model({ r }: { r: RobotState }) {
   const item = useRef<Group>(null);
   const fx = useRef<WaterFxRefs>({ tapRig: null, lever: null, tap: null, pour: null });
   const pelvis = useMemo(() => scene.getObjectByName("pelvis") ?? null, [scene]);
+  const torso = useMemo(() => scene.getObjectByName("torso_link") ?? null, [scene]);
   const model = MODELS.g1;
   const standoff =
     model && att ? binStandoff(model, measuredId(model, att.skill) ?? att.skill, att.bin) : 0.3;
@@ -208,6 +215,10 @@ function G1Model({ r }: { r: RobotState }) {
     // while working at furniture the G1 steps from the cell centre to its measured stand-off
     if (root.current) root.current.position.z = working ? CELL_M / 2 - standoff : 0;
     updateWaterFx(fx.current, working ? water : null);
+    if (torso) {
+      const top = headTops.get(r.id) ?? new Vector3();
+      headTops.set(r.id, torso.localToWorld(top.copy(HEAD_TOP)));
+    }
     if (item.current) {
       item.current.visible = !!itemAt;
       if (itemAt) item.current.position.set(itemAt[0] ?? 0, itemAt[1] ?? 0, itemAt[2] ?? 0);

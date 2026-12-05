@@ -266,7 +266,7 @@ function centreOf(o: WorldObject): { x: number; z: number } {
 
 /** The mood orb above a resident: a glowing sphere in their mood's colour with a soft halo and a
  * little light of its own; it bobs, and pulses faster while a need runs low. */
-function MoodOrb({ id, y }: { id: string; y: number }) {
+function MoodOrb({ id, at }: { id: string; at: V3 }) {
   const g = useRef<Group>(null);
   const core = useRef<Mesh>(null);
   const halo = useRef<Sprite>(null);
@@ -279,7 +279,7 @@ function MoodOrb({ id, y }: { id: string; y: number }) {
     const urgent = lowNeeds(p).length > 0;
     const pulse = 1 + (urgent ? 0.14 : 0.06) * Math.sin(t * (urgent ? 6 : 2.2));
     moodColor(p.mood, c.current);
-    g.current.position.y = y + Math.sin(t * 1.6 + id.length) * 0.05;
+    g.current.position.set(at[0], at[1] + Math.sin(t * 1.6 + id.length) * 0.05, at[2]);
     g.current.rotation.y = t * 0.6;
     if (core.current) {
       core.current.scale.setScalar(pulse);
@@ -297,7 +297,7 @@ function MoodOrb({ id, y }: { id: string; y: number }) {
     }
   });
   return (
-    <group ref={g} position={[0, y, 0]}>
+    <group ref={g} position={at}>
       <mesh ref={core}>
         <sphereGeometry args={[0.075, 48, 32]} />
         <meshStandardMaterial
@@ -323,14 +323,14 @@ function MoodOrb({ id, y }: { id: string; y: number }) {
   );
 }
 
-/** Where the orb floats above the figure for each pose (scene units). */
-function orbHeight(pose: string, onFurniture: boolean): number {
-  if (pose === "sleep" && onFurniture) return 1.45;
-  if (pose === "bath" && onFurniture) return 1.7;
-  if (pose === "sit") return 2.45;
-  if (pose === "eat") return 2.65;
-  if (pose === "toilet") return 2.45;
-  return 3.15;
+/** Where the orb floats for each pose: centred over the head (scene units, in the figure's
+ * frame; the heads of ./Person and the figures here). */
+function orbAt(pose: string, onFurniture: boolean): V3 {
+  if (pose === "sleep" && onFurniture) return [0, 1.25, -0.95];
+  if (pose === "bath" && onFurniture) return [0, 1.62, -0.05];
+  if (pose === "sit" || pose === "toilet") return [0, 2.22, -0.23];
+  if (pose === "eat") return [0, 2.42, -0.13];
+  return [0, 2.98, 0.01];
 }
 
 function ResidentFigure({ id }: { id: string }) {
@@ -427,7 +427,7 @@ function ResidentFigure({ id }: { id: string }) {
           task={r.path ? null : pose === "cut" ? "cut" : pose === "cook" ? "cook" : null}
         />
       )}
-      <MoodOrb id={id} y={orbHeight(pose, onFurniture)} />
+      <MoodOrb id={id} at={orbAt(pose, onFurniture)} />
     </group>
   );
 }
