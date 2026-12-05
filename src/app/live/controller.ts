@@ -1,6 +1,6 @@
-// Live physics in the house: when you look closely at a G1 (Side or Eyes camera) as it starts a
-// measured skill that has a live scene, the attempt is handed to MuJoCo in a Web Worker instead of
-// the drawn outcome and recorded clip. The skill's program drives the hand; "Take over" gives it
+// Live physics in the house: when the selected G1 starts a measured skill that has a live scene,
+// at 1x from any camera or at any speed while you look closely (Side or Eyes camera), the attempt
+// is handed to MuJoCo in a Web Worker instead of the drawn outcome and recorded clip. The skill's program drives the hand; "Take over" gives it
 // to you (keyboard, gamepad, webcam hand, touch), "Give back" lets the program continue. The
 // verdict, judged by the measurement's rule, goes back into the house simulation.
 //
@@ -59,6 +59,12 @@ export interface LiveView {
 
 /** The cameras from which a live attempt starts (looking closely at the robot). */
 export const LIVE_CAMERAS = new Set(["side", "ego"]);
+
+/** A measured job of the selected G1 runs live: at 1x from any camera, at any speed from Side
+ * or Eyes (the house then runs at real time while it lasts). */
+export function liveWanted(ui: { mode: string; camera: string; speed: number }): boolean {
+  return ui.mode === "live" && (ui.speed === 1 || LIVE_CAMERAS.has(ui.camera));
+}
 
 class LiveController {
   view: LiveView | null = null;
@@ -146,7 +152,7 @@ class LiveController {
       this.vibrate();
       return;
     }
-    if (ui.mode !== "live" || !LIVE_CAMERAS.has(ui.camera) || !ui.selectedRobot) return;
+    if (!liveWanted(ui) || !ui.selectedRobot) return;
     const r = sim.robot(ui.selectedRobot);
     const att = r?.attempt;
     if (this.measuredOnly && this.measuredOnly.attempt !== att) {

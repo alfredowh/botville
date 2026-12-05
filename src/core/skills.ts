@@ -165,7 +165,7 @@ const SKILL_LIST: Skill[] = [
     },
     apply: ({ obj, sim }) => {
       obj.state.running = true;
-      obj.state.doneAt = sim.time + 40 * 60;
+      obj.state.doneAt = sim.houseTime + 40 * 60;
     },
   },
   {
@@ -314,6 +314,96 @@ const SKILL_LIST: Skill[] = [
     pre: ({ obj }) => (n(obj, "dirt") < 5 ? "Already clean" : null),
     apply: ({ obj }) => {
       obj.state.dirt = 0;
+    },
+  },
+  // what the resident leaves behind (src/core/resident.ts): assumed skills, not measured yet
+  {
+    id: "pickUtensils",
+    label: "Pick up the board and knife",
+    objectType: "counter",
+    duration: 6,
+    manip: true,
+    picks: "utensil",
+    pre: ({ obj, robot }) =>
+      n(obj, "board") + n(obj, "knife") <= 0
+        ? "Nothing on the counter"
+        : handsReason(robot, "utensil"),
+    apply: ({ obj, robot }) => {
+      let k = canTake(robot, "utensil");
+      for (const key of ["knife", "board"])
+        if (k > 0 && n(obj, key) > 0) {
+          obj.state[key] = 0;
+          take(robot, "utensil", 1);
+          k--;
+        }
+    },
+  },
+  {
+    id: "pickPot",
+    label: "Take the pot",
+    objectType: "stove",
+    duration: 4,
+    manip: true,
+    picks: "pot",
+    pre: ({ obj, robot }) => {
+      if (n(obj, "pot") <= 0) return "No pot on the stove";
+      if (b(obj, "cooking")) return "Still cooking";
+      return handsReason(robot, "pot");
+    },
+    apply: ({ obj, robot }) => {
+      obj.state.pot = 0;
+      take(robot, "pot", 1);
+    },
+  },
+  {
+    id: "washUp",
+    label: "Wash up and put away",
+    objectType: "sink",
+    duration: 30,
+    manip: true,
+    pre: ({ robot }) =>
+      holds(robot, "utensil") + holds(robot, "pot") > 0 ? null : "Nothing to wash",
+    apply: ({ robot }) => {
+      drop(robot, "utensil");
+      drop(robot, "pot");
+    },
+  },
+  {
+    id: "hangTowel",
+    label: "Hang up the towel",
+    objectType: "bathtub",
+    duration: 6,
+    manip: true,
+    pre: ({ obj }) => (n(obj, "towel") > 0 ? null : "No towel lying around"),
+    apply: ({ obj }) => {
+      obj.state.towel = 0;
+    },
+  },
+  {
+    id: "takeGroceries",
+    label: "Take the groceries",
+    objectType: "door",
+    duration: 5,
+    manip: true,
+    picks: "groceries",
+    pre: ({ obj, robot }) =>
+      n(obj, "groceries") > 0 ? handsReason(robot, "groceries") : "No groceries at the door",
+    apply: ({ obj, robot }) => {
+      obj.state.groceries = 0;
+      take(robot, "groceries", 1);
+    },
+  },
+  {
+    id: "stockFridge",
+    label: "Put groceries in",
+    objectType: "fridge",
+    duration: 25,
+    manip: true,
+    pre: ({ robot }) => (holds(robot, "groceries") ? null : "Not holding groceries"),
+    apply: ({ obj, robot }) => {
+      drop(robot, "groceries");
+      obj.state.food = n(obj, "food") + 6;
+      obj.state.drinks = n(obj, "drinks") + 6;
     },
   },
 ];

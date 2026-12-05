@@ -7,7 +7,7 @@ import {
   upgradeHome,
   validateLayout,
 } from "../core/scenario";
-import { Simulation } from "../core/sim";
+import { GAME_CLOCK, Simulation } from "../core/sim";
 import type { Cell, Layout, Rot, WallEdge } from "../core/types";
 
 export type Mode = "live" | "build";
@@ -146,6 +146,9 @@ class Store {
       seed: urlSeed() ?? Date.now() % 100000,
       fleet,
       autonomy: true,
+      // a resident lives here on the game clock: a 16-hour day in 30 minutes at 1x
+      resident: true,
+      clock: GAME_CLOCK,
     });
   }
 

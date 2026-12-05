@@ -14,6 +14,7 @@ import { live } from "../live/controller";
 import { sfx } from "../sfx";
 import { store, useStore } from "../store";
 import { ObjectMesh } from "./ObjectMesh";
+import { ResidentMesh } from "./ResidentMesh";
 import { RobotMesh } from "./RobotMesh";
 
 const WALL_H = 0.7;
@@ -290,7 +291,7 @@ function BuildGrid({ w, h }: { w: number; h: number }) {
 export function Scene() {
   const { sim, ui } = useStore();
   const L = sim.layout;
-  const t = sim.time;
+  const t = sim.houseTime;
 
   const onFloor = (e: ThreeEvent<MouseEvent>) => {
     if (dragged(e)) return;
@@ -467,6 +468,7 @@ export function Scene() {
         ),
       )}
       {ghost && <ObjectMesh o={ghost} t={t} highlight={ghostOk ? "ghost-ok" : "ghost-bad"} />}
+      {ui.mode === "live" && <ResidentMesh />}
       {sim.robots.map((r) => (
         <RobotMesh
           key={r.id}

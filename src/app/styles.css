@@ -526,6 +526,50 @@ h4 {
   background: var(--sel);
 }
 
+/* the resident's name and what they are doing, above their head */
+.resident-tag {
+  font-size: 11px;
+  white-space: nowrap;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: rgba(255, 244, 236, 0.92);
+  color: #6b3a22;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* the reasons behind the resident's mood: + green, - red */
+.mood-reasons {
+  margin-top: 8px;
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.mood-reasons .reason {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.mood-reasons .reason.good {
+  background: rgba(51, 182, 121, 0.1);
+}
+
+.mood-reasons .reason.good b {
+  color: var(--good);
+}
+
+.mood-reasons .reason.bad {
+  background: rgba(226, 92, 75, 0.1);
+}
+
+.mood-reasons .reason.bad b {
+  color: var(--bad);
+}
+
 .robot-tag .bar {
   display: inline-block;
   width: 34px;

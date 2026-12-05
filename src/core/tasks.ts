@@ -223,6 +223,65 @@ const DEFS: TaskDef[] = [
     },
   },
   {
+    id: "tidyKitchen",
+    label: () => "Tidy up after cooking",
+    need: "kitchen",
+    priority: 1.1,
+    skills: ["pickUtensils", "pickPot", "washUp"],
+    menuOn: "counter",
+    next: (c) => {
+      const { sim, robot } = c;
+      const held = robot.holding.filter((i) => i.kind === "utensil" || i.kind === "pot").length;
+      const counter = sim.nearestObject(
+        robot,
+        "counter",
+        (o) => st(o, "board") + st(o, "knife") > 0,
+      );
+      const stove = sim.nearestObject(robot, "stove", (o) => st(o, "pot") > 0 && !o.state.cooking);
+      if (freeHands(robot) > 0 && counter) return S("pickUtensils", counter);
+      if (freeHands(robot) > 0 && stove) return S("pickPot", stove);
+      if (held > 0) {
+        const sink = sim.nearestObject(robot, "sink");
+        return sink ? S("washUp", sink) : { fail: "No sink to wash up at" };
+      }
+      return DONE;
+    },
+  },
+  {
+    id: "hangTowel",
+    label: () => "Hang up the towel",
+    need: "bathroom",
+    priority: 0.7,
+    skills: ["hangTowel"],
+    menuOn: "bathtub",
+    next: (c) => {
+      const tub = targetObj(c);
+      if ("fail" in tub) return tub;
+      if (has(c.task, "hangTowel") || st(tub, "towel") <= 0) return DONE;
+      return S("hangTowel", tub);
+    },
+  },
+  {
+    id: "putAwayGroceries",
+    label: () => "Put the groceries away",
+    need: "kitchen",
+    priority: 1.0,
+    skills: ["takeGroceries", "stockFridge"],
+    menuOn: "door",
+    next: (c) => {
+      const door = targetObj(c);
+      if ("fail" in door) return door;
+      const { sim, robot, task } = c;
+      if (has(task, "stockFridge")) return DONE;
+      if (holds(robot, "groceries")) {
+        const fridge = sim.nearestObject(robot, "fridge");
+        return fridge ? S("stockFridge", fridge) : { fail: "No fridge for the groceries" };
+      }
+      if (st(door, "groceries") <= 0) return DONE;
+      return S("takeGroceries", door);
+    },
+  },
+  {
     id: "cleanToilet",
     label: () => "Clean the toilet",
     need: "bathroom",
@@ -351,6 +410,9 @@ const STOW: Record<ItemKind, [string, string][]> = {
     ["waterPlant", "plant"],
     ["pourWater", "sink"],
   ],
+  utensil: [["washUp", "sink"]],
+  pot: [["washUp", "sink"]],
+  groceries: [["stockFridge", "fridge"]],
   trash: [
     ["dropTrash", "door"],
     ["returnTrash", "trashbin"],

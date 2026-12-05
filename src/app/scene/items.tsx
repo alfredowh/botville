@@ -7,7 +7,7 @@ import { LatheGeometry, Vector2 } from "three";
 import type { ItemKind } from "../../core/types";
 
 /** The models (measure/g1 item kinds). */
-export type ItemModel = "bowl" | "can" | "bag" | "wcan";
+export type ItemModel = "bowl" | "can" | "bag" | "wcan" | "board" | "pot" | "groceries";
 
 /** What each carried item of the house simulation looks like. */
 export const HELD_MODEL: Record<ItemKind, ItemModel> = {
@@ -16,6 +16,9 @@ export const HELD_MODEL: Record<ItemKind, ItemModel> = {
   drink: "can",
   water: "wcan",
   trash: "bag",
+  utensil: "board",
+  pot: "pot",
+  groceries: "groceries",
 };
 
 /** A bowl turned on a lathe: 16 cm across, 5.5 cm high, a 9 cm foot (g1lib "bowl"). */
@@ -124,6 +127,87 @@ export function WateringCan() {
   );
 }
 
+/** A wooden cutting board with a knife on it (30 x 20 cm). */
+export function Board({ knife = true }: { knife?: boolean }) {
+  return (
+    <group>
+      <mesh position={[0, 0.009, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.3, 0.018, 0.2]} />
+        <meshStandardMaterial color="#c79a62" roughness={0.75} />
+      </mesh>
+      {knife && <Knife p={[0.01, 0.021, 0.03]} />}
+    </group>
+  );
+}
+
+/** A kitchen knife lying flat: steel blade, dark handle. */
+export function Knife({ p = [0, 0.004, 0] as [number, number, number] }) {
+  return (
+    <group position={p} rotation={[0, 0.3, 0]}>
+      <mesh position={[0.05, 0, 0]} castShadow>
+        <boxGeometry args={[0.13, 0.003, 0.025]} />
+        <meshStandardMaterial color="#c9ced3" roughness={0.25} metalness={0.8} />
+      </mesh>
+      <mesh position={[-0.06, 0.002, 0]} castShadow>
+        <boxGeometry args={[0.09, 0.012, 0.018]} />
+        <meshStandardMaterial color="#2e2a27" roughness={0.6} />
+      </mesh>
+    </group>
+  );
+}
+
+/** A cooking pot with two handles (22 cm across). */
+export function Pot({ steam = false }: { steam?: boolean }) {
+  return (
+    <group>
+      <mesh position={[0, 0.06, 0]} castShadow>
+        <cylinderGeometry args={[0.11, 0.1, 0.12, 24, 1, true]} />
+        <meshStandardMaterial color="#8d969d" roughness={0.3} metalness={0.7} side={2} />
+      </mesh>
+      <mesh position={[0, 0.004, 0]}>
+        <cylinderGeometry args={[0.1, 0.1, 0.008, 24]} />
+        <meshStandardMaterial color="#6f777d" roughness={0.3} metalness={0.7} />
+      </mesh>
+      <mesh position={[0, 0.085, 0]}>
+        <cylinderGeometry args={[0.105, 0.105, 0.01, 24]} />
+        <meshStandardMaterial color="#d08a3c" roughness={0.8} />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * 0.13, 0.1, 0]} castShadow>
+          <boxGeometry args={[0.04, 0.012, 0.03]} />
+          <meshStandardMaterial color="#2e2a27" roughness={0.6} />
+        </mesh>
+      ))}
+      {steam && (
+        <mesh position={[0, 0.2, 0]}>
+          <sphereGeometry args={[0.07, 10, 8]} />
+          <meshStandardMaterial color="#ffffff" transparent opacity={0.35} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+/** A paper bag of groceries with produce on top. */
+function Groceries() {
+  return (
+    <group>
+      <mesh position={[0, 0.14, 0]} castShadow>
+        <boxGeometry args={[0.28, 0.28, 0.17]} />
+        <meshStandardMaterial color="#c8a571" roughness={0.9} />
+      </mesh>
+      <mesh position={[-0.06, 0.3, 0]} castShadow>
+        <sphereGeometry args={[0.05, 12, 8]} />
+        <meshStandardMaterial color="#d9442e" roughness={0.6} />
+      </mesh>
+      <mesh position={[0.05, 0.31, 0.02]} rotation={[0.3, 0, 0.4]} castShadow>
+        <cylinderGeometry args={[0.02, 0.03, 0.18, 8]} />
+        <meshStandardMaterial color="#5a9a3a" roughness={0.6} />
+      </mesh>
+    </group>
+  );
+}
+
 /** One item by model, its origin at the centre of its base. */
 export function ItemMesh({
   kind,
@@ -137,5 +221,8 @@ export function ItemMesh({
   if (kind === "wcan") return <WateringCan />;
   if (kind === "can") return <Can />;
   if (kind === "bag") return <Bag h={bagH} />;
+  if (kind === "board") return <Board />;
+  if (kind === "pot") return <Pot />;
+  if (kind === "groceries") return <Groceries />;
   return <Bowl dirty={dirty} />;
 }

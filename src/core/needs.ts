@@ -3,7 +3,10 @@ import { addToSlots } from "./slots";
 import type { WorldObject } from "./types";
 
 /** Household dynamics: needs build up over the day, meals create dishes, residents ask
- * for drinks. Robots exist to keep these needs low. All rates are illustrative assumptions. */
+ * for drinks. Robots exist to keep these needs low. All rates are illustrative assumptions.
+ * Times are household time (Simulation.houseTime). With a resident (the app) meals, drinks and
+ * the bathroom come from what they do (./resident.ts); without one (the benchmark) meals come
+ * at fixed times and drink requests at random. */
 
 export const DAY_START_HOUR = 7;
 export const DAY_LENGTH = 16 * 3600; // 07:00 -> 23:00
@@ -17,6 +20,12 @@ const PER_HOUR = {
   plantDry: 3,
   toilet: 4,
   trash: 2,
+};
+/** with a resident the toilet and the trash fill mostly from use (./resident.ts) */
+const PER_HOUR_RESIDENT = {
+  plantDry: 3,
+  toilet: 0.5,
+  trash: 1,
 };
 
 export function clock(t: number): string {
@@ -32,19 +41,20 @@ const num = (o: WorldObject, k: string) => Number(o.state[k] ?? 0);
 export function updateNeeds(sim: Simulation, t0: number, dt: number): void {
   const h = dt / 3600;
   const t1 = t0 + dt;
+  const rate = sim.resident ? PER_HOUR_RESIDENT : PER_HOUR;
   for (const o of sim.layout.objects) {
     switch (o.type) {
       case "plant":
-        o.state.water = Math.max(0, num(o, "water") - PER_HOUR.plantDry * h);
+        o.state.water = Math.max(0, num(o, "water") - rate.plantDry * h);
         break;
       case "toilet":
-        o.state.dirt = Math.min(100, num(o, "dirt") + PER_HOUR.toilet * h);
+        o.state.dirt = Math.min(100, num(o, "dirt") + rate.toilet * h);
         break;
       case "trashbin":
-        o.state.fill = Math.min(100, num(o, "fill") + PER_HOUR.trash * h);
+        o.state.fill = Math.min(100, num(o, "fill") + rate.trash * h);
         break;
       case "dishwasher":
-        if (o.state.running && sim.time >= num(o, "doneAt")) {
+        if (o.state.running && sim.houseTime >= num(o, "doneAt")) {
           o.state.running = false;
           o.state.clean = num(o, "clean") + num(o, "load");
           o.state.load = 0;
@@ -52,7 +62,8 @@ export function updateNeeds(sim: Simulation, t0: number, dt: number): void {
         }
         break;
       case "sofa":
-        if (o.state.request && sim.time > num(o, "deadline")) {
+        // with a resident, they decide what happens when the robot is late (./resident.ts)
+        if (!sim.resident && o.state.request && sim.houseTime > num(o, "deadline")) {
           o.state.request = false;
           sim.metrics.requestsExpired++;
           sim.log({ kind: "request_expired", msg: "Drink request expired" });
@@ -60,6 +71,7 @@ export function updateNeeds(sim: Simulation, t0: number, dt: number): void {
         break;
     }
   }
+  if (sim.resident) return;
   // dt is far smaller than the gap between meals, so at most one meal fires per update.
   for (const m of MEALS) {
     const dayT = t0 % 86400;
@@ -91,7 +103,7 @@ function newRequest(sim: Simulation): void {
   const sofa = sim.objectsOfType("sofa")[0];
   if (!sofa || sofa.state.request) return;
   sofa.state.request = true;
-  sofa.state.deadline = sim.time + REQUEST_DEADLINE;
+  sofa.state.deadline = sim.houseTime + REQUEST_DEADLINE;
   sim.metrics.requests++;
   sim.log({ kind: "request_new", msg: "Resident on the sofa asks for a drink (8 min)" });
 }
@@ -151,6 +163,15 @@ export function candidates(sim: Simulation): Candidate[] {
     sim.robots.some((r) => r.holding.some((i) => i.kind === "drink"));
   for (const s of sim.objectsOfType("sofa"))
     if (s.state.request && drinksAvailable) add("serveDrink", s.id, 1);
+  // what the resident leaves: the cutting board, knife and pot, a towel, groceries at the door
+  for (const c of sim.objectsOfType("counter"))
+    if (num(c, "board") + num(c, "knife") > 0) add("tidyKitchen", c.id, 0.6);
+  for (const s of sim.objectsOfType("stove"))
+    if (num(s, "pot") > 0 && !s.state.cooking) add("tidyKitchen", s.id, 0.5);
+  for (const b of sim.objectsOfType("bathtub"))
+    if (num(b, "towel") > 0) add("hangTowel", b.id, 0.4);
+  for (const d of sim.objectsOfType("door"))
+    if (num(d, "groceries") > 0) add("putAwayGroceries", d.id, 0.7);
   return out;
 }
 

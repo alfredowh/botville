@@ -219,7 +219,7 @@ function TimeControls() {
   const live = ui.mode === "live";
   return (
     <div className="time">
-      <div className="clock">{clock(sim.time)}</div>
+      <div className="clock">{clock(sim.houseTime)}</div>
       <div className="speeds">
         <button
           type="button"

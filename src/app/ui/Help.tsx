@@ -20,8 +20,9 @@ export function Help() {
         </p>
         <ol className="steps">
           <li>
-            <b>Watch.</b> With autonomy on, the G1 picks household jobs itself: dishes after meals,
-            thirsty plants, drink requests, full bins, the toilet.
+            <b>Watch.</b> Mika lives here: cooks, eats, asks for drinks, bathes, goes out, sleeps.
+            Their mood (top right) is your score. With autonomy on, the G1 picks up what they leave
+            behind: dishes, the cutting board and pot, drinks, towels, groceries, plants, the trash.
           </li>
           <li>
             <b>Command.</b> Pick a G1 at the bottom (or press <kbd>Tab</kbd>), click furniture or

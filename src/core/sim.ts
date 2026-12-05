@@ -12,6 +12,13 @@ import {
 } from "./measured";
 import { candidates, comfort, REQUEST_DEADLINE, scheduleNextRequest, updateNeeds } from "./needs";
 import { distanceField, planPath, Reservations, STEP, type TimedCell } from "./pathfinding";
+import {
+  DRINK_PATIENCE,
+  newResident,
+  placeResident,
+  type ResidentState,
+  updateResident,
+} from "./resident";
 import { Rng } from "./rng";
 import { normalizeFleet, ROBOT_SPECS } from "./robots";
 import { freshLayout } from "./scenario";
@@ -105,6 +112,8 @@ export interface MeasuredAttempt {
 export interface Sample {
   t: number;
   comfort: number;
+  /** the resident's mood, when there is one */
+  mood?: number;
   parts: Record<string, number>;
 }
 
@@ -148,7 +157,16 @@ export interface SimOptions {
   preempt?: boolean;
   /** robot specs by id that extend or override ROBOT_SPECS (reference person, sensitivity runs) */
   specs?: Record<string, RobotSpec>;
+  /** a resident with needs and a mood lives in the home and makes the jobs (the app); without
+   * one the household follows fixed meal times and random drink requests (the benchmark) */
+  resident?: boolean;
+  /** household seconds per physical second: by day, and at night while the resident sleeps
+   * (the app runs a 16-hour day in 30 minutes; default 1, real time) */
+  clock?: { day: number; night: number };
 }
+
+/** The app's household clock: a 16-hour day in 30 real minutes at 1x, a night in about 2. */
+export const GAME_CLOCK = { day: 32, night: 255 };
 
 const BACKGROUND = new Set(["dock", "park", "stow", "charge"]);
 const MAX_LOG = 400;
@@ -201,6 +219,11 @@ export class Simulation {
   nextRequestAt = Number.POSITIVE_INFINITY;
   /** bumped on layout or fleet changes so the UI can rebuild */
   revision = 0;
+  /** household time (s since day 1, 07:00): needs, meals, the clock; runs `clock` times
+   * faster than the physical time robots move and work in */
+  houseTime = 0;
+  resident: ResidentState | null = null;
+  private clockScale: { day: number; night: number };
   private uid = 0;
   private objCounter = 0;
   private robotCounter = 0;
@@ -214,10 +237,15 @@ export class Simulation {
     this.grid = new Grid(this.layout);
     this.res = new Reservations(this.layout.width);
     this.rng = new Rng(opts.seed ?? 1);
-    scheduleNextRequest(this, 0);
+    this.clockScale = opts.clock ?? { day: 1, night: 1 };
+    if (!opts.resident) scheduleNextRequest(this, 0);
     for (const id of normalizeFleet(opts.fleet ?? [])) {
       const r = this.addRobot(id);
       if (typeof r !== "string") r.autonomy = opts.autonomy ?? true;
+    }
+    if (opts.resident) {
+      this.resident = newResident();
+      placeResident(this, this.resident);
     }
     this.sample();
   }
@@ -281,12 +309,29 @@ export class Simulation {
     const deadline = Number(sofa.state.deadline ?? 0);
     sofa.state.request = false;
     this.metrics.requestsServed++;
-    this.metrics.serveTimes.push(this.time - (deadline - REQUEST_DEADLINE));
+    const patience = this.resident ? DRINK_PATIENCE : REQUEST_DEADLINE;
+    const waited = this.houseTime - (deadline - patience);
+    this.metrics.serveTimes.push(waited);
+    if (this.resident) {
+      this.resident.served = true;
+      this.log({
+        kind: "request_served",
+        robot: robot.id,
+        msg: `Drink served to ${this.resident.name} after ${Math.max(1, Math.round(waited / 60))} min`,
+      });
+      return;
+    }
     this.log({
       kind: "request_served",
       robot: robot.id,
-      msg: `Drink served with ${Math.max(0, Math.round((deadline - this.time) / 60))} min to spare`,
+      msg: `Drink served with ${Math.max(0, Math.round((deadline - this.houseTime) / 60))} min to spare`,
     });
+  }
+
+  /** The robot could ever do this task in this home. */
+  canDoTask(r: RobotState, defId: string): boolean {
+    const def = TASKS[defId];
+    return !!def && !this.blocker(r, def);
   }
 
   /** Free for a new job: nothing to do, docking, or charging with enough battery to leave. */
@@ -307,7 +352,7 @@ export class Simulation {
   }
 
   log(e: Omit<LogEvent, "t">): void {
-    this.events.push({ t: this.time, ...e });
+    this.events.push({ t: this.houseTime, ...e });
     if (this.events.length > MAX_LOG) this.events.splice(0, this.events.length - MAX_LOG);
   }
 
@@ -319,7 +364,10 @@ export class Simulation {
 
   step(): void {
     this.res.gc(this.tick);
-    updateNeeds(this, this.time, STEP);
+    const dt = STEP * (this.resident?.asleep ? this.clockScale.night : this.clockScale.day);
+    updateNeeds(this, this.houseTime, dt);
+    if (this.resident) updateResident(this, dt);
+    this.houseTime += dt;
     if (this.tick % 4 === 0) this.allocate();
     for (const r of this.robots) {
       this.runRobot(r);
@@ -339,7 +387,12 @@ export class Simulation {
 
   private sample(): void {
     const c = comfort(this);
-    this.metrics.series.push({ t: this.time, comfort: c.score, parts: c.parts });
+    this.metrics.series.push({
+      t: this.houseTime,
+      comfort: c.score,
+      parts: c.parts,
+      ...(this.resident ? { mood: this.resident.mood } : {}),
+    });
   }
 
   /** Drain the battery while active, charge it while waiting at the dock. */
@@ -375,7 +428,8 @@ export class Simulation {
     }
     if (r.help) {
       r.phase = "idle";
-      if (this.time - r.help.since >= HELP_TIMEOUT) {
+      // on the fast household clock (the app) an unanswered robot moves on after a minute
+      if (this.time - r.help.since >= (this.clockScale.day > 1 ? 60 : HELP_TIMEOUT)) {
         this.metrics.helpTimeouts++;
         this.answerHelp(r.id, "skip", "No answer: skipped");
       }
@@ -479,6 +533,9 @@ export class Simulation {
             ticks: Math.max(1, Math.round(seconds / STEP)),
           };
         }
+        // an assumed skill is a timer, not motion: it takes its time on the household clock,
+        // like the resident's own activities (measured skills replay real motion, real time)
+        if (!r.attempt) seconds /= this.clockScale.day;
         if (obj) this.face(r, obj);
         if (m && obj && model) {
           // measured clips face the furniture edge square on, as in the rollouts
@@ -635,6 +692,27 @@ export class Simulation {
       this.log({ kind: "blocked", robot: r.id, msg: "Waiting for a clear path" });
     if (r.blockedCount >= BLOCKED_LIMIT) return { fail: "Blocked: no free path" };
     return "running";
+  }
+
+  /** Robots standing still on these cells (idle, waiting for help, blocked) step aside to a free
+   * neighbouring cell: the resident needs to get there. Returns whether one moved. */
+  makeWay(cells: Cell[]): boolean {
+    let moved = false;
+    for (const r of this.robots) {
+      if (r.path || r.phase === "working" || !cells.some((c) => same(c, r.cell))) continue;
+      const around = this.grid.neighbors(r.cell).filter((n) => !cells.some((c) => same(c, n)));
+      this.res.release(r.id);
+      const ms = moveSteps(r.spec);
+      const path = planPath(this.grid, this.res, r.id, r.cell, this.tick, around, ms, {
+        horizon: 40,
+      });
+      if (path && path.length > 1) {
+        this.res.commit(path, ms, r.id);
+        r.path = path;
+        moved = true;
+      } else this.park(r);
+    }
+    return moved;
   }
 
   private park(r: RobotState): void {
@@ -1210,6 +1288,13 @@ export class Simulation {
     this.revision++;
     // force every moving robot to replan against the new floor plan
     for (const r of this.robots) if (r.path) this.stopMotion(r);
+    // the resident steps off furniture that was placed where they stood
+    const p = this.resident;
+    if (p && !p.away && !this.grid.walkable(p.cell)) {
+      this.res.release("resident");
+      p.path = null;
+      placeResident(this, p);
+    }
     this.log({ kind: "build", msg });
   }
 
@@ -1222,6 +1307,14 @@ export class Simulation {
 
 /** Interpolated pose for rendering at fractional step `t`. */
 export function robotPose(r: RobotState, t: number): { x: number; y: number; heading: number } {
+  return pathPose(r, t);
+}
+
+/** Where an agent on a timed path (a robot, the resident) is at fractional tick `t`. */
+export function pathPose(
+  r: { path: TimedCell[] | null; cell: Cell; heading: number },
+  t: number,
+): { x: number; y: number; heading: number } {
   const p = r.path;
   if (p && p.length > 1) {
     for (let i = 0; i < p.length - 1; i++) {

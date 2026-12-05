@@ -30,7 +30,7 @@ export const CATALOG: Record<string, ObjectType> = {
     h: 1.9,
     access: "front",
     color: "#dfe6ec",
-    initial: { open: false, drinks: 12 },
+    initial: { open: false, drinks: 12, food: 6 },
   },
   counter: {
     type: "counter",
@@ -236,7 +236,7 @@ export const FRIENDLY: Record<
   { label: string; reach?: number; binH?: number; trashKg?: number }
 > = {
   cabinet: { label: "Dishes on the shelves up to 1.1 m", reach: 1.1 },
-  fridge: { label: "Drinks on the 1.05 m shelf", reach: 1.05 },
+  fridge: { label: "Drinks on the 0.75 m shelf", reach: 0.75 },
   trashbin: { label: "Small 0.45 m bin, 3 kg bags", binH: 0.45, trashKg: 3 },
 };
 
@@ -281,4 +281,7 @@ export const ITEM_WEIGHT = {
   drink: 0.4,
   water: 2,
   trash: 6,
+  utensil: 0.4,
+  pot: 1.2,
+  groceries: 3,
 } as const;

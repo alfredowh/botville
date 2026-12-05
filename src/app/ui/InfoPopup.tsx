@@ -1,6 +1,14 @@
 import type { ReactNode } from "react";
 import { CATALOG, FRIENDLY, isFriendly, reachHeight } from "../../core/catalog";
 import { findBin, modelFor, situationFor, situationWords } from "../../core/measured";
+import {
+  moodReasons,
+  moodWord,
+  NEEDS,
+  NEED_LABEL as RES_NEED_LABEL,
+  type ResidentState,
+  residentStatus,
+} from "../../core/resident";
 import { SKILLS, skillsFor } from "../../core/skills";
 import { compositeTasksFor, type TaskInstance } from "../../core/tasks";
 import type { RobotSpec } from "../../core/types";
@@ -98,8 +106,66 @@ function RobotInfo({ id }: { id: string }) {
   );
 }
 
+/** The resident's mood with its reasons, and their needs. */
+function MoodInfo({ r }: { r: ResidentState }) {
+  const { sim } = useStore();
+  const m = sim.metrics;
+  const w = moodWord(r.mood);
+  return (
+    <>
+      <div className="row">
+        <span className={`score-ring big ${w.cls}`}>{Math.round(r.mood)}</span>
+        <div className="grow">
+          <div className="small">
+            <b>{w.word}</b> · {residentStatus(r)}
+          </div>
+          <Sparkline values={m.series.map((s) => s.mood ?? s.comfort)} />
+        </div>
+      </div>
+      <div className="mood-reasons">
+        {moodReasons(r).map((x) => (
+          <div key={x.key} className={`reason ${x.value >= 0 ? "good" : "bad"}`}>
+            <span>{x.label}</span>
+            <b>
+              {x.value >= 0 ? "+" : ""}
+              {Math.round(x.value)}
+            </b>
+          </div>
+        ))}
+      </div>
+      <div className="needs">
+        {NEEDS.map((k) => {
+          const v = r.needs[k];
+          return (
+            <div className="need" key={k}>
+              <span>{RES_NEED_LABEL[k]}</span>
+              <span className="meter">
+                <span
+                  style={{
+                    width: `${Math.round(v)}%`,
+                    background: v < 15 ? "var(--bad)" : v < 35 ? "var(--ok)" : "var(--good)",
+                  }}
+                />
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="small">
+        Drinks brought {m.requestsServed}/{m.requests} · jobs done {m.tasksDone}
+        {m.tasksFailed > 0 && ` · failed ${m.tasksFailed}`}
+      </p>
+      <p className="small muted">
+        Needs run down over the day; what {r.name} does restores them and leaves jobs for the
+        robots. Mood is 50 plus the reasons above. Rates are illustrative assumptions.
+      </p>
+    </>
+  );
+}
+
 function HomeInfo() {
   const { sim } = useStore();
+  if (sim.resident) return <MoodInfo r={sim.resident} />;
   const c = sim.comfort();
   const m = sim.metrics;
   const allAuto = sim.robots.length > 0 && sim.robots.every((r) => r.autonomy);
@@ -250,7 +316,7 @@ function titleOf(info: InfoTarget): ReactNode {
     case "object":
       return objLabel(sim.obj(info.id));
     case "home":
-      return "Home";
+      return store.sim.resident ? `${store.sim.resident.name}'s mood` : "Home";
     case "log":
       return "Activity";
   }

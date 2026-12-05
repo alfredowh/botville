@@ -241,7 +241,7 @@ describe("layout export", () => {
     fridge.state.open = true;
     fridge.state.drinks = 0;
     const out = sim.exportLayout().objects.find((o) => o.id === fridge.id);
-    expect(out?.state).toEqual({ open: false, drinks: 12 });
+    expect(out?.state).toEqual({ open: false, drinks: 12, food: 6 });
   });
 
   it("an autonomous G1 closes a robot-friendly fridge left open", () => {

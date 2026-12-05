@@ -28,7 +28,7 @@ The G1 is a real robot model (Unitree G1, 29 joints and Dex3 hands, from `unitre
 
 ## Robot-friendly furniture (v0.5)
 
-Botville's furniture is sized for a person: the cabinet is used up to 1.6 m, the drinks stand on the fridge's 1.2 m shelf, and the kitchen bin is 0.7 m tall with 6 kg bags. Each of these pieces has a robot-friendly variant the player can switch on (its info popup), marked with a green frame: dishes on the shelves up to 1.1 m, drinks on the 1.05 m shelf, a small 0.45 m bin with 3 kg bags. The variants cost nothing in the simulation (storage space and more frequent emptying are not modelled).
+Botville's furniture is sized for a person: the cabinet is used up to 1.6 m, the drinks stand on the fridge's 1.2 m shelf, and the kitchen bin is 0.7 m tall with 6 kg bags. Each of these pieces has a robot-friendly variant the player can switch on (its info popup), marked with a green frame: dishes on the shelves up to 1.1 m, drinks on the 0.75 m shelf (the 1.05 m shelf until v0.8: the G1 succeeds there 7/20, at 0.75 m 18/20), a small 0.45 m bin with 3 kg bags. Since v0.9 homes in the app start robot-friendly. The variants cost nothing in the simulation (storage space and more frequent emptying are not modelled).
 
 ## Handing a drink over (v0.8 work)
 
@@ -48,6 +48,16 @@ Water is tracked as quantities, not simulated as fluid (`measure/g1/g1lib.py` `W
 
 Live attempts in the house run the measured situation in MuJoCo WebAssembly with two simplifications: the pelvis, legs and idle left arm are rigid (the waist on springs), and the hand follows a weld target (no whole-body IK, no motor torque limits). In the two-handed filling, the left arm is simulated too, its closed hand following a second weld target; the left hand "rests" by going back to where it started. Perception noise, the grasp rule, the reach check and the end-state rule are the measured ones, with one difference: the live check looks at where the hand ends up (the measurement checks the IK solution, which contact cannot make unreachable), so a left-hand move that ends pressing on something (the lever at its stop) counts as arrived, and the left hand gets 3 cm instead of 1.5 cm. Where this changes the outcome (the measured IK leans or bends the knees), the measured rollout plays instead ([parity](results/live-parity.md)); at the fridge's 1.05 m shelf live physics is more forgiving than the measurement.
 
+## The resident and the household clock (v0.9)
+
+In the app a resident lives in the home; the benchmark keeps the household above (fixed meal times, random drink requests) and real time.
+
+- **Clock:** the household runs 32 times faster than physical time by day (a 16-hour day in 30 real minutes at 1x) and 255 times while the resident sleeps (a night in about 2 minutes). Physical motion stays real time: walking, and every measured skill (replayed or in live physics). Assumed skills are timers, so in the app they take their time on the household clock, like the resident's own activities. An unanswered help request times out after 1 real minute in the app (5 minutes in the benchmark).
+- **Needs** (0 to 100, `src/core/resident.ts`), points lost per household hour while awake: hunger 11, thirst 16, energy 5.5, fun 9, bladder 14, hygiene 4.5; asleep, energy recovers 14 per hour and the rest run down at 0.3 times; away, at 0.5 times.
+- **Activities** and their household durations: cooking (fridge 2 min, cutting 8 min, stove 14 min, eating 16 min; restores hunger 75; leaves a plate, cup and cutlery on the table, the cutting board and knife on the counter, the pot on the stove), asking for a drink from the sofa (restores thirst 65 when brought; after 45 minutes of waiting they fetch it themselves), sleeping (from 22:30 until morning, or a nap when energy is low), TV (40 min, fun 45), reading (30 min, fun 32), the toilet (4 min; dirties the toilet a little), a bath (20 min, hygiene 100; leaves a towel), work (3 hours from about 09:00), shopping when food or drinks run low (1 hour; groceries left at the door). They choose the activity that best restores their lowest needs, with a little seeded randomness.
+- **Mood** = 50 + the sum of its reasons, 0 to 100: low needs (-6, or -14 when very low), a messy kitchen (-3 and -1.5 per item, at most -12), overflowing trash (-5), a dirty toilet (-6), wilting plants (-3), a towel lying around (-3), groceries not put away (-2), a tidy home (+10), waiting for a drink (-1 per 3 minutes, at most -15); for a few hours after: a good meal +12, a drink brought within 10 minutes +10 (later +4), having to get it themselves -8, slept well +10, a bath +8, fun +5 or +6.
+- **New jobs, assumed skills** (person time): pick up the board and knife (6 s) and the pot (4 s), wash up at the sink (30 s), hang up a towel (6 s), take the groceries (5 s, 3 kg) and put them into the fridge (25 s).
+
 ## Policies (not physical facts, design choices)
 
 - Battery: charge below 30%, charge to 95%, free for jobs above 60%, drop a job below 10%.
@@ -55,4 +65,4 @@ Live attempts in the house run the measured situation in MuJoCo WebAssembly with
 
 ## What is not modelled
 
-Floors, laundry, cooking, tidying clutter, stairs, doors that need opening, people moving around, and the physics of every skill except the G1's nine measured ones (and water is quantities, not fluid).
+Floors, laundry, tidying clutter, stairs, doors that need opening, the resident's own actions as physics (they are timed animations), and the physics of every skill except the G1's nine measured ones (and water is quantities, not fluid).

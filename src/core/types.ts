@@ -8,7 +8,18 @@ export interface Cell {
   y: number;
 }
 
-export type ItemKind = "dishDirty" | "dishClean" | "drink" | "water" | "trash";
+export type ItemKind =
+  | "dishDirty"
+  | "dishClean"
+  | "drink"
+  | "water"
+  | "trash"
+  /** a cutting board or knife from cooking */
+  | "utensil"
+  /** the cooking pot */
+  | "pot"
+  /** a bag of groceries from the front door */
+  | "groceries";
 
 export interface Item {
   kind: ItemKind;

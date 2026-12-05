@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import { candidates } from "../../src/core/needs";
+import { kitchenMess, moodReasons } from "../../src/core/resident";
+import { DEFAULT_FLEET, defaultHome } from "../../src/core/scenario";
+import { GAME_CLOCK, Simulation } from "../../src/core/sim";
+
+const HOUR = 3600;
+const lively = (fleet: string[] = DEFAULT_FLEET, seed = 3) =>
+  new Simulation(defaultHome(), { seed, fleet, autonomy: true, resident: true, clock: GAME_CLOCK });
+
+/** step until the household clock reaches `h` hours after 07:00 on day 1 */
+function until(sim: Simulation, h: number, each?: () => void): void {
+  while (sim.houseTime < h * HOUR) {
+    sim.step();
+    each?.();
+  }
+}
+
+describe("the household clock", () => {
+  it("runs a 16-hour day in about 30 real minutes in the app", () => {
+    const sim = lively();
+    until(sim, 16);
+    expect(sim.time).toBeGreaterThan(25 * 60);
+    expect(sim.time).toBeLessThan(31 * 60);
+  });
+
+  it("is real time without a resident (the benchmark)", () => {
+    const sim = new Simulation(defaultHome(), { seed: 1, fleet: DEFAULT_FLEET });
+    sim.runFor(600);
+    expect(sim.houseTime).toBeCloseTo(sim.time, 6);
+  });
+
+  it("passes the night quickly while the resident sleeps", () => {
+    const sim = lively();
+    until(sim, 23);
+    expect(sim.resident?.asleep).toBe(true);
+    const t0 = sim.time;
+    until(sim, 24 + 0.5); // 07:30 next morning
+    expect(sim.time - t0).toBeLessThan(4 * 60);
+    expect(sim.resident?.asleep).toBe(false);
+  });
+});
+
+describe("the resident", () => {
+  it("cooks and eats, leaving dishes, the board and knife and the pot for the robot", () => {
+    const sim = lively([]);
+    let leftovers = false;
+    let jobs = new Set<string>();
+    until(sim, 3, () => {
+      if (kitchenMess(sim) >= 5) {
+        leftovers = true;
+        jobs = new Set(candidates(sim).map((c) => c.def));
+      }
+    });
+    expect(leftovers).toBe(true);
+    expect(jobs.has("tidyKitchen")).toBe(true);
+    const table = sim.objectsOfType("table")[0];
+    expect(Number(table?.state.dirty ?? 0)).toBeGreaterThan(0);
+  });
+
+  it("asks the G1 for drinks and gets them; alone, fetches them", () => {
+    const sim = lively();
+    until(sim, 16);
+    expect(sim.metrics.requests).toBeGreaterThan(2);
+    expect(sim.metrics.requestsServed).toBeGreaterThan(0);
+    const alone = lively([]);
+    until(alone, 16);
+    expect(alone.metrics.requests).toBe(0); // nobody to ask
+    expect(alone.resident?.needs.thirst).toBeGreaterThan(20);
+  });
+
+  it("is in a better mood with a G1 keeping the home than alone", () => {
+    const avg = (fleet: string[]) => {
+      const sim = lively(fleet);
+      let sum = 0;
+      let n = 0;
+      until(sim, 16, () => {
+        if (sim.tick % 40 === 0) {
+          sum += sim.resident?.mood ?? 0;
+          n++;
+        }
+      });
+      return sum / n;
+    };
+    expect(avg(DEFAULT_FLEET)).toBeGreaterThan(avg([]) + 5);
+  });
+
+  it("feels the mess: a reason explains the mood", () => {
+    const sim = lively([]);
+    let felt = false;
+    until(sim, 3, () => {
+      const p = sim.resident;
+      if (!p || p.away || p.asleep || kitchenMess(sim) === 0) return;
+      if (moodReasons(p).some((r) => r.key === "kitchen")) felt = true;
+    });
+    expect(felt).toBe(true);
+  });
+
+  it("never stands on a robot's cell", () => {
+    const sim = lively();
+    let clash = 0;
+    until(sim, 16, () => {
+      const p = sim.resident;
+      if (!p || p.away || p.path) return;
+      for (const r of sim.robots)
+        if (!r.path && r.cell.x === p.cell.x && r.cell.y === p.cell.y) clash++;
+    });
+    expect(clash).toBe(0);
+  });
+
+  it("is deterministic for a seed", () => {
+    const run = () => {
+      const sim = lively(DEFAULT_FLEET, 7);
+      until(sim, 6);
+      return [Math.round(sim.resident?.mood ?? 0), sim.metrics.tasksDone, sim.resident?.activity];
+    };
+    expect(run()).toEqual(run());
+  });
+});

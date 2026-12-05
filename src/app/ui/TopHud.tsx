@@ -1,3 +1,4 @@
+import { lowNeeds, moodWord, type ResidentState } from "../../core/resident";
 import { settings, useSettings } from "../settings";
 import { sfx } from "../sfx";
 import { store, useStore } from "../store";
@@ -64,9 +65,52 @@ function Brand() {
   );
 }
 
+/** The resident's mood at a glance (the main score); their low needs show as chips. */
+function MoodWidget({ r }: { r: ResidentState }) {
+  const m = moodWord(r.mood);
+  const low = lowNeeds(r).slice(0, 3);
+  return (
+    <div className="hud-home panel">
+      <div className="row">
+        <span className={`score-ring ${m.cls}`} title="Mood, 0 to 100">
+          {Math.round(r.mood)}
+        </span>
+        <div className="home-text">
+          <b>{r.name}</b>
+          <span className={`mood ${m.cls}`}>{m.word}</span>
+        </div>
+        <span className="spacer" />
+        <InfoButton
+          label={`${r.name}'s mood and needs`}
+          onClick={() => store.set({ info: { kind: "home" } })}
+        />
+        <button
+          type="button"
+          className="info-btn"
+          aria-label="Activity log"
+          title="Activity log"
+          onClick={() => store.set({ info: { kind: "log" } })}
+        >
+          <IconList />
+        </button>
+      </div>
+      {low.length > 0 && (
+        <div className="need-chips">
+          {low.map((w) => (
+            <span key={w} className="need-chip bad">
+              {w}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Home comfort at a glance; the needs that need attention show as chips. */
 function HomeWidget() {
   const { sim } = useStore();
+  if (sim.resident) return <MoodWidget r={sim.resident} />;
   const c = sim.comfort();
   const m = mood(c.score);
   const worst = Object.entries(c.parts)

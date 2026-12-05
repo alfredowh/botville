@@ -10,6 +10,9 @@ export const ITEM_LABEL: Record<ItemKind, string> = {
   drink: "drink",
   water: "watering can",
   trash: "trash bag",
+  utensil: "cutting board or knife",
+  pot: "pot",
+  groceries: "groceries",
 };
 
 export const NEED_LABEL: Record<string, string> = {
@@ -32,7 +35,7 @@ export function objLabel(o: WorldObject | undefined): string {
 export function objectStatus(sim: Simulation, o: WorldObject): string[] {
   const s = o.state;
   const n = (k: string) => Math.round(Number(s[k] ?? 0));
-  const timer = () => `${Math.max(0, Math.ceil((n("doneAt") - sim.time) / 60))} min left`;
+  const timer = () => `${Math.max(0, Math.ceil((n("doneAt") - sim.houseTime) / 60))} min left`;
   switch (o.type) {
     case "fridge":
       return [`${s.open ? "Open" : "Closed"}`, `${n("drinks")} drinks`];
@@ -52,7 +55,7 @@ export function objectStatus(sim: Simulation, o: WorldObject): string[] {
       return [`Dirt ${n("dirt")}%`];
     case "sofa":
       return s.request
-        ? [`Wants a drink (${Math.max(0, Math.ceil((n("deadline") - sim.time) / 60))} min)`]
+        ? [`Wants a drink (${Math.max(0, Math.ceil((n("deadline") - sim.houseTime) / 60))} min)`]
         : ["Resident relaxing"];
     case "door":
       return [`${n("trashOut")} trash bags taken out`];

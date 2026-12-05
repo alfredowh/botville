@@ -1,12 +1,14 @@
 import { Html } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
 import type { ReactNode } from "react";
-import { binOf, CATALOG, isFriendly, PALM_H } from "../../core/catalog";
+import { binOf, CATALOG, isFriendly } from "../../core/catalog";
 import { footprintSize } from "../../core/grid";
 import { REQUEST_DEADLINE } from "../../core/needs";
+import { DRINK_PATIENCE } from "../../core/resident";
 import { CELL_M, SLOT_INSET_M, slotCounts } from "../../core/slots";
 import type { WorldObject } from "../../core/types";
-import { SeatedPerson } from "./Person";
+import { store } from "../store";
+import { Board, ItemMesh, Knife, Pot } from "./items";
 
 /** Vertical scale (scene units per metre). One grid cell (0.6 m) is one unit, so true scale is
  * 1 / 0.6: furniture and the measured G1 are drawn at their real proportions. */
@@ -67,8 +69,41 @@ function Light({ on, p }: { on: boolean; p: V3 }) {
   );
 }
 
-/** Dirty dishes stacked on the table's four places (one per seat). Drawn unrotated, in the
- * table's centred frame, because places are defined in grid space. */
+/** One dirty dish at a place: a plate with leftovers, a cup or cutlery (metres, scaled). */
+function Dish({ kind }: { kind: number }) {
+  if (kind === 1)
+    return (
+      <mesh position={[0.08, 0.045, 0.05]} castShadow>
+        <cylinderGeometry args={[0.04, 0.035, 0.09, 16]} />
+        <meshStandardMaterial color="#e8eef2" roughness={0.3} />
+      </mesh>
+    );
+  if (kind === 2)
+    return (
+      <group position={[-0.12, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+        <Knife />
+        <mesh position={[0, 0.003, 0.03]}>
+          <boxGeometry args={[0.18, 0.004, 0.015]} />
+          <meshStandardMaterial color="#c9ced3" roughness={0.25} metalness={0.8} />
+        </mesh>
+      </group>
+    );
+  return (
+    <group>
+      <mesh position={[0, 0.008, 0]} castShadow>
+        <cylinderGeometry args={[0.12, 0.09, 0.016, 24]} />
+        <meshStandardMaterial color="#f4f1ea" roughness={0.35} />
+      </mesh>
+      <mesh position={[0.02, 0.02, 0.01]} scale={[1, 0.3, 0.8]}>
+        <sphereGeometry args={[0.04, 10, 8]} />
+        <meshStandardMaterial color="#b0773c" roughness={0.8} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Dirty dishes on the table's four places (one per seat): plates, cups, cutlery. Drawn
+ * unrotated, in the table's centred frame, because places are defined in grid space. */
 function TableDishes({ o, y, w, d }: { o: WorldObject; y: number; w: number; d: number }) {
   const inset = SLOT_INSET_M / CELL_M;
   const at: [number, number][] = [
@@ -80,17 +115,13 @@ function TableDishes({ o, y, w, d }: { o: WorldObject; y: number; w: number; d: 
   const out: ReactNode[] = [];
   slotCounts(o).forEach((n, k) => {
     const [x, z] = at[k] ?? [0, 0];
-    for (let i = 0; i < Math.min(n, 4); i++) {
+    for (let i = 0; i < Math.min(n, 6); i++) {
+      // plate, cup and cutlery side by side; a second meal's plate stacks on the first
+      const kind = i % 3;
       out.push(
-        <Cyl
-          key={`${k}-${i}`}
-          p={[x, y + 0.04 + i * 0.07, z]}
-          r={0.14}
-          rt={0.17}
-          h={0.07}
-          c="#f4f1ea"
-        />,
-        <Cyl key={`${k}-${i}f`} p={[x, y + 0.08 + i * 0.07, z]} r={0.08} h={0.01} c="#b0773c" />,
+        <group key={`${k}-${i}`} position={[x, y + Math.floor(i / 3) * 0.03, z]} scale={M}>
+          <Dish kind={kind} />
+        </group>,
       );
     }
   });
@@ -119,6 +150,17 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
         <>
           <B p={[0, H / 2 - 0.05, 0]} s={[W * 0.98, H - 0.1, D * 0.9]} c="#e9e2d6" />
           <B p={[0, H - 0.04, 0]} s={[W, 0.08, D * 0.95]} c={c} />
+          {/* left from cooking: the cutting board and knife */}
+          {num(o, "board") > 0 && (
+            <group position={[-0.2, H, 0.05]} scale={M}>
+              <Board knife={num(o, "knife") > 0} />
+            </group>
+          )}
+          {num(o, "board") === 0 && num(o, "knife") > 0 && (
+            <group position={[-0.2, H, 0.05]} scale={M}>
+              <Knife />
+            </group>
+          )}
         </>
       );
     case "sink":
@@ -136,8 +178,19 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
           <B p={[0, H / 2, 0]} s={[W * 0.98, H, D * 0.9]} c={c} />
           {[-0.2, 0.2].flatMap((x) =>
             [-0.2, 0.2].map((z) => (
-              <Cyl key={`${x}${z}`} p={[x, H + 0.01, z]} r={0.12} h={0.02} c="#22262a" />
+              <Cyl
+                key={`${x}${z}`}
+                p={[x, H + 0.01, z]}
+                r={0.12}
+                h={0.02}
+                c={o.state.cooking && x < 0 && z > 0 ? "#c2452d" : "#22262a"}
+              />
             )),
+          )}
+          {num(o, "pot") > 0 && (
+            <group position={[-0.2, H + 0.02, 0.2]} scale={M}>
+              <Pot steam={Boolean(o.state.cooking)} />
+            </group>
           )}
         </>
       );
@@ -222,11 +275,18 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
             s={[0.22, 0.5, D * 0.9]}
             c={lerpColor(c, "#000000", 0.15)}
           />
-          {/* the resident, sitting on the sofa; reaching out with an open palm for a drink */}
-          <SeatedPerson palmY={req ? PALM_H * M : null} seatFront={0.05 + D * 0.4} />
+
           {req && (
             <Html zIndexRange={[10, 0]} center position={[0, 2.2, 0]} className="bubble">
-              Drink, please! <b>{Math.min(left, REQUEST_DEADLINE / 60)} min</b>
+              Drink, please!{" "}
+              {store.sim.resident ? (
+                // the resident's mood drains while they wait: say how long it has been
+                <b>
+                  {Math.max(0, Math.floor((DRINK_PATIENCE - (num(o, "deadline") - t)) / 60))} min
+                </b>
+              ) : (
+                <b>{Math.min(left, REQUEST_DEADLINE / 60)} min</b>
+              )}
             </Html>
           )}
         </>
@@ -300,6 +360,10 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
         <>
           <B p={[0, H / 2, 0]} s={[W * 0.96, H, D * 0.9]} c={c} />
           <B p={[0, H - 0.04, 0]} s={[W * 0.8, 0.06, D * 0.65]} c="#bfe0ee" />
+          {/* a used towel draped over the edge */}
+          {num(o, "towel") > 0 && (
+            <B p={[W * 0.3, H - 0.1, D / 2 - 0.02]} s={[0.4, 0.3, 0.06]} c="#e07a8a" />
+          )}
         </>
       );
     case "door":
@@ -307,6 +371,11 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
         <>
           <B p={[0, H / 2, D / 2 - 0.1]} s={[W * 0.95, H, 0.08]} c={c} o={0.9} />
           <B p={[W * 0.3, H * 0.48, D / 2 - 0.02]} s={[0.06, 0.06, 0.08]} c="#d9b866" />
+          {num(o, "groceries") > 0 && (
+            <group position={[-0.25, 0, D / 2 + 0.25]} scale={M}>
+              <ItemMesh kind="groceries" />
+            </group>
+          )}
           {num(o, "trashOut") > 0 && (
             <Html
               zIndexRange={[10, 0]}

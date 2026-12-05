@@ -5,16 +5,16 @@
 import { useMemo } from "react";
 import { Quaternion, Vector3 } from "three";
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 
-const SKIN = "#e8b48f";
-const SHIRT = "#d9825b";
-const TROUSERS = "#3d4a63";
-const HAIR = "#4a3527";
-const SHOES = "#2b2b2b";
+export const SKIN = "#e8b48f";
+export const SHIRT = "#d9825b";
+export const TROUSERS = "#3d4a63";
+export const HAIR = "#4a3527";
+export const SHOES = "#2b2b2b";
 
 /** A rounded limb from a to b. */
-function Limb({ a, b, r, c }: { a: V3; b: V3; r: number; c: string }) {
+export function Limb({ a, b, r, c }: { a: V3; b: V3; r: number; c: string }) {
   const { mid, len, q } = useMemo(() => {
     const va = new Vector3(...a);
     const vb = new Vector3(...b);
@@ -33,7 +33,7 @@ function Limb({ a, b, r, c }: { a: V3; b: V3; r: number; c: string }) {
   );
 }
 
-function Ball({ p, r, c, s }: { p: V3; r: number; c: string; s?: V3 }) {
+export function Ball({ p, r, c, s }: { p: V3; r: number; c: string; s?: V3 }) {
   return (
     <mesh position={p} scale={s} castShadow>
       <sphereGeometry args={[r, 16, 12]} />
