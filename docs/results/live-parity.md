@@ -1,6 +1,6 @@
 # Live physics vs measurement
 
-Generated 2026-12-05 at commit `14cb2bf + uncommitted changes` by `npm run bench:live` (8 seeds per scene, 1224 s).
+Generated 2026-12-05 at commit `f52e695` by `npm run bench:live` (8 seeds per scene, 1259 s).
 
 Live: the skill programs in MuJoCo WebAssembly with the live simplifications (pelvis and legs rigid, waist on springs, the hand follows a weld target without motor torque limits), judged by the measurement's rule. Measured: 20 rollouts per bin with whole-body IK and motor limits (measure/g1). Simulation results, not a real robot.
 

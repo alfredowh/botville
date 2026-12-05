@@ -1,8 +1,8 @@
 {
- "generated": "2026-12-05T20:52:28.453Z",
- "commit": "14cb2bf + uncommitted changes",
+ "generated": "2026-12-05T23:34:04.975Z",
+ "commit": "f52e695",
  "seedsPerScene": 8,
- "seconds": 1224,
+ "seconds": 1259,
  "note": "Live: the skill programs in MuJoCo WebAssembly with the live simplifications (pelvis and legs rigid, waist on springs, the hand follows a weld target without motor torque limits), judged by the measurement's rule. Measured: 20 rollouts per bin with whole-body IK and motor limits (measure/g1). Simulation results, not a real robot.",
  "agreeingBins": 37,
  "liveInHouse": 45,

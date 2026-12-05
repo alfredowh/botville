@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-06
+
+Miko and Mika live together, the knife and the cutting board are measured, and the house shows what everyone is doing: furniture that moves, gestures, bubbles with pictures, mood orbs, an inventory, a live panel that minimizes and a home view that fills the screen.
+
+Benchmark ([v0.10.0](docs/results/benchmark-v0.10.0.md), commit `f52e695`): comfort unchanged (one robot-friendly G1 95.7, 97% of drinks on time). The household's mood (now the mean of two residents, with activities at home twice as long) rises with one robot-friendly G1 from 45.6 to 53.9 in the starter apartment, 42.4 to 48.7 in the studio and 45.9 to 52.5 in the family house; two G1s reach 60.1 and 58.5, but in the small studio 44.5, less than one (four bodies crowd it). Live physics agrees with the measurement in 37 of 51 situations.
+
 - **Furniture moves when used:** the dishwasher's door folds down and the rack slides out while a G1 loads or unloads it; the cabinet's doors swing open while it puts dishes away; the fridge opens for the residents too; the toilet lid goes up, the trash bin's lid tips back, the front door swings open when someone goes out; the TV is on while someone watches; the tap runs while a G1 washes up; foam in the bath.
 - **What the residents do, in gestures:** chopping at the counter, stirring the pot, bringing the fork to the mouth at the table, sitting on the toilet, washing in the bath; on the toilet and in the bath a soft mosaic covers them.
 - **Side by side on the sofa:** each sits straight back from where they stood, facing out (before, from the sofa's end they slid toward its middle, onto the other).
