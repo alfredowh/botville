@@ -57,7 +57,10 @@ export const DRINK_PATIENCE = 45 * MIN;
 const PERSON_MOVE_STEPS = 2; // half a second per cell (1.2 m/s)
 /** poses on the furniture itself (the floor cell in front stays free) */
 const ON_FURNITURE = new Set<string>(["sit", "sleep", "bath"]);
-const OWNER = "resident";
+/** furniture one person uses at a time (the sofa, the bed and the table are shared) */
+const EXCLUSIVE = new Set<string>(["toilet", "bathtub", "stove", "counter", "bookshelf"]);
+/** each resident reserves its own cells and path */
+const owner = (r: ResidentState) => `resident:${r.id}`;
 
 export type Pose = "stand" | "walk" | "sit" | "sleep" | "cut" | "cook" | "eat" | "read" | "bath";
 export type ResidentItem = "food" | "plate" | "drink" | "groceries" | null;
@@ -79,10 +82,10 @@ interface Stage {
   minutes: number;
   /** needs restored over the stage, in total */
   restore?: Partial<Record<Need, number>>;
-  start?(sim: Simulation, o: WorldObject): void;
-  end?(sim: Simulation, o: WorldObject): void;
+  start?(sim: Simulation, o: WorldObject, r: ResidentState): void;
+  end?(sim: Simulation, o: WorldObject, r: ResidentState): void;
   /** open-ended stages: done yet? */
-  done?(sim: Simulation, o: WorldObject): boolean;
+  done?(sim: Simulation, o: WorldObject, r: ResidentState): boolean;
 }
 
 interface ActivityDef {
@@ -91,14 +94,33 @@ interface ActivityDef {
   /** what the resident expects it to restore (for choosing) */
   gives: Partial<Record<Need, number>>;
   /** can it be chosen now? */
-  when?(sim: Simulation): boolean;
+  when?(sim: Simulation, r: ResidentState): boolean;
   stages: Stage[];
   /** low needs below this interrupt it */
   interruptible?: boolean;
 }
 
-export interface ResidentState {
+/** Who lives in the home: picked, named and given an occupation by the player. */
+export interface ResidentConfig {
+  /** stable id ("miko", "mika") */
+  id: string;
   name: string;
+  /** the figure: Miko is a man, Mika a woman */
+  look: "miko" | "mika";
+  occupation: string;
+}
+
+/** The default household: Miko and Mika, both prompt engineers at agAIn. */
+export const DEFAULT_RESIDENTS: ResidentConfig[] = [
+  { id: "miko", name: "Miko", look: "miko", occupation: "Prompt engineer at agAIn" },
+  { id: "mika", name: "Mika", look: "mika", occupation: "Prompt engineer at agAIn" },
+];
+
+export interface ResidentState {
+  id: string;
+  name: string;
+  look: "miko" | "mika";
+  occupation: string;
   cell: Cell;
   path: TimedCell[] | null;
   heading: number;
@@ -139,15 +161,22 @@ const dayOf = (sim: Simulation) => Math.floor(sim.houseTime / 86400);
 const first = (sim: Simulation, type: string) => sim.objectsOfType(type)[0];
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 
-function moodEvent(sim: Simulation, key: string, label: string, value: number, hours: number) {
-  const r = sim.resident;
-  if (!r) return;
+function moodEvent(
+  sim: Simulation,
+  r: ResidentState,
+  key: string,
+  label: string,
+  value: number,
+  hours: number,
+) {
   r.events = r.events.filter((e) => e.key !== key);
   r.events.push({ key, label, value, until: sim.houseTime + hours * HOUR });
 }
 
-/** Someone could bring them a drink: a robot that can serve one, and a drink to bring. */
+/** Someone could bring them a drink: a robot that can serve one, a drink to bring, and nobody
+ * else on the sofa waiting for one already (a robot serves one request at a time). */
 function canAskForDrink(sim: Simulation): boolean {
+  if (sim.objectsOfType("sofa").some((o) => o.state.request)) return false;
   const drinks =
     sim.objectsOfType("fridge").some((f) => num(f, "drinks") > 0) ||
     sim.robots.some((r) => r.holding.some((i) => i.kind === "drink"));
@@ -163,6 +192,7 @@ const ACTIVITIES: ActivityDef[] = [
     gives: { hunger: 75 },
     when: (sim) =>
       dayTime(sim) < 14.5 * HOUR &&
+      !sim.residents.some((p) => p.activity === "cook") &&
       sim.objectsOfType("fridge").some((f) => num(f, "food") > 0) &&
       !!first(sim, "stove") &&
       !!first(sim, "table"),
@@ -172,9 +202,9 @@ const ACTIVITIES: ActivityDef[] = [
         label: "Taking food from the fridge",
         pose: "stand",
         minutes: 2,
-        end: (sim, o) => {
+        end: (_sim, o, r) => {
           o.state.food = Math.max(0, num(o, "food") - 1);
-          if (sim.resident) sim.resident.holding = "food";
+          r.holding = "food";
         },
       },
       {
@@ -196,9 +226,9 @@ const ACTIVITIES: ActivityDef[] = [
           o.state.cooking = true;
           o.state.pot = 1;
         },
-        end: (sim, o) => {
+        end: (sim, o, r) => {
           o.state.cooking = false;
-          if (sim.resident) sim.resident.holding = "plate";
+          r.holding = "plate";
           for (const b of sim.objectsOfType("trashbin"))
             b.state.fill = Math.min(100, num(b, "fill") + 6);
         },
@@ -209,16 +239,13 @@ const ACTIVITIES: ActivityDef[] = [
         pose: "eat",
         minutes: 16,
         restore: { hunger: 75, thirst: 10 },
-        start: (sim) => {
-          if (sim.resident) sim.resident.holding = null;
+        start: (_sim, _o, r) => {
+          r.holding = null;
         },
-        end: (sim, o) => {
+        end: (sim, o, r) => {
           addToSlots(o, 3); // plate, cup and cutlery stay on the table
-          moodEvent(sim, "meal", "Good meal", 12, 3);
-          sim.log({
-            kind: "event",
-            msg: `${sim.resident?.name} finished eating: dishes on the table`,
-          });
+          moodEvent(sim, r, "meal", "Good meal", 12, 3);
+          sim.log({ kind: "event", msg: `${r.name} finished eating: dishes on the table` });
         },
       },
     ],
@@ -234,9 +261,7 @@ const ACTIVITIES: ActivityDef[] = [
         label: "Waiting for a drink",
         pose: "sit",
         minutes: 0,
-        start: (sim, o) => {
-          const r = sim.resident;
-          if (!r) return;
+        start: (sim, o, r) => {
           r.waitingSince = sim.houseTime;
           r.served = false;
           o.state.request = true;
@@ -244,9 +269,7 @@ const ACTIVITIES: ActivityDef[] = [
           sim.metrics.requests++;
           sim.log({ kind: "request_new", msg: `${r.name} asks for a drink` });
         },
-        done: (sim, o) => {
-          const r = sim.resident;
-          if (!r) return true;
+        done: (sim, o, r) => {
           if (r.served) return true;
           if (sim.houseTime - (r.waitingSince ?? sim.houseTime) >= DRINK_PATIENCE) {
             o.state.request = false;
@@ -256,18 +279,16 @@ const ACTIVITIES: ActivityDef[] = [
           }
           return false;
         },
-        end: (sim) => {
-          const r = sim.resident;
-          if (!r) return;
+        end: (sim, _o, r) => {
           const waited = sim.houseTime - (r.waitingSince ?? sim.houseTime);
           r.waitingSince = null;
           if (r.served) {
             r.needs.thirst = clamp(r.needs.thirst + 65);
-            if (waited <= 20 * MIN) moodEvent(sim, "drink", "Drink brought quickly", 10, 2);
-            else moodEvent(sim, "drink", "Drink brought", 5, 2);
+            if (waited <= 20 * MIN) moodEvent(sim, r, "drink", "Drink brought quickly", 10, 2);
+            else moodEvent(sim, r, "drink", "Drink brought", 5, 2);
           } else {
-            moodEvent(sim, "drink", "Had to get the drink myself", -8, 3);
-            startActivity(sim, "fetchDrink");
+            moodEvent(sim, r, "drink", "Had to get the drink myself", -8, 3);
+            startActivity(sim, r, "fetchDrink");
           }
         },
       },
@@ -301,21 +322,17 @@ const ACTIVITIES: ActivityDef[] = [
         label: "Sleeping",
         pose: "sleep",
         minutes: 0,
-        start: (sim) => {
-          if (sim.resident) sim.resident.asleep = true;
+        start: (_sim, _o, r) => {
+          r.asleep = true;
         },
-        done: (sim) => {
-          const r = sim.resident;
-          if (!r) return true;
+        done: (sim, _o, r) => {
           const night = dayTime(sim) >= BEDTIME;
           // at night until morning; a daytime nap until rested
           return night ? false : r.needs.energy >= (dayTime(sim) < HOUR ? 85 : 70);
         },
-        end: (sim) => {
-          const r = sim.resident;
-          if (!r) return;
+        end: (sim, _o, r) => {
           r.asleep = false;
-          if (r.needs.energy >= 80) moodEvent(sim, "sleep", "Slept well", 10, 6);
+          if (r.needs.energy >= 80) moodEvent(sim, r, "sleep", "Slept well", 10, 6);
         },
       },
     ],
@@ -333,7 +350,7 @@ const ACTIVITIES: ActivityDef[] = [
         pose: "sit",
         minutes: 40,
         restore: { fun: 45 },
-        end: (sim) => moodEvent(sim, "fun", "Had fun", 6, 2),
+        end: (sim, _o, r) => moodEvent(sim, r, "fun", "Had fun", 6, 2),
       },
     ],
   },
@@ -366,7 +383,7 @@ const ACTIVITIES: ActivityDef[] = [
         pose: "read",
         minutes: 30,
         restore: { fun: 32 },
-        end: (sim) => moodEvent(sim, "fun", "A good book", 5, 2),
+        end: (sim, _o, r) => moodEvent(sim, r, "fun", "A good book", 5, 2),
       },
     ],
   },
@@ -400,9 +417,9 @@ const ACTIVITIES: ActivityDef[] = [
         pose: "bath",
         minutes: 20,
         restore: { hygiene: 100 },
-        end: (sim, o) => {
+        end: (sim, o, r) => {
           o.state.towel = 1;
-          moodEvent(sim, "bath", "Refreshed", 8, 3);
+          moodEvent(sim, r, "bath", "Refreshed", 8, 3);
         },
       },
     ],
@@ -411,14 +428,9 @@ const ACTIVITIES: ActivityDef[] = [
     id: "work",
     label: "At work",
     gives: {},
-    when: (sim) => {
+    when: (sim, r) => {
       const t = dayTime(sim);
-      return (
-        !!first(sim, "door") &&
-        t >= 2 * HOUR &&
-        t < 5 * HOUR &&
-        sim.resident?.workedDay !== dayOf(sim)
-      );
+      return !!first(sim, "door") && t >= 2 * HOUR && t < 5 * HOUR && r.workedDay !== dayOf(sim);
     },
     stages: [
       { at: "door", label: "Leaving for work", pose: "stand", minutes: 1 },
@@ -427,8 +439,8 @@ const ACTIVITIES: ActivityDef[] = [
         label: "At work",
         pose: "stand",
         minutes: 180,
-        start: (sim) => {
-          if (sim.resident) sim.resident.workedDay = dayOf(sim);
+        start: (sim, _o, r) => {
+          r.workedDay = dayOf(sim);
         },
       },
     ],
@@ -439,6 +451,8 @@ const ACTIVITIES: ActivityDef[] = [
     gives: {},
     when: (sim) => {
       const t = dayTime(sim);
+      // one of them goes; the other stays (and not twice at once)
+      if (sim.residents.some((p) => p.activity === "shop")) return false;
       const food = sim.objectsOfType("fridge").reduce((s, f) => s + num(f, "food"), 0);
       const drinks = sim.objectsOfType("fridge").reduce((s, f) => s + num(f, "drinks"), 0);
       return !!first(sim, "door") && t < 12 * HOUR && (food <= 1 || drinks <= 2);
@@ -450,11 +464,11 @@ const ACTIVITIES: ActivityDef[] = [
         label: "Shopping",
         pose: "stand",
         minutes: 60,
-        end: (sim) => {
+        end: (sim, _o, r) => {
           const d = first(sim, "door");
           if (d) d.state.groceries = 1;
-          if (sim.resident) sim.resident.holding = null;
-          sim.log({ kind: "event", msg: `${sim.resident?.name} is back with groceries` });
+          r.holding = null;
+          sim.log({ kind: "event", msg: `${r.name} is back with groceries` });
         },
       },
     ],
@@ -474,13 +488,24 @@ export function residentStatus(r: ResidentState): string {
 
 // ---------------------------------------------------------------------- state
 
-export function newResident(name = "Mika"): ResidentState {
+/** Morning needs: each resident a little different, so they do not move in lockstep. */
+const START_NEEDS: Record<string, Record<Need, number>> = {
+  miko: { hunger: 55, thirst: 70, energy: 90, fun: 60, bladder: 75, hygiene: 70 },
+  mika: { hunger: 70, thirst: 55, energy: 85, fun: 70, bladder: 60, hygiene: 80 },
+};
+
+export function newResident(
+  cfg: ResidentConfig = DEFAULT_RESIDENTS[0] as ResidentConfig,
+): ResidentState {
   return {
-    name,
+    id: cfg.id,
+    name: cfg.name,
+    look: cfg.look,
+    occupation: cfg.occupation,
     cell: { x: 0, y: 0 },
     path: null,
     heading: 0,
-    needs: { hunger: 55, thirst: 70, energy: 90, fun: 60, bladder: 75, hygiene: 70 },
+    needs: { ...(START_NEEDS[cfg.look] ?? START_NEEDS.miko) } as Record<Need, number>,
     activity: null,
     stage: 0,
     stageEnd: -1,
@@ -506,30 +531,49 @@ export function placeResident(sim: Simulation, r: ResidentState): void {
   const sofa = first(sim, "sofa");
   const cells = sofa ? sim.grid.accessCells(sofa) : [];
   const free = (c: Cell) =>
-    sim.grid.walkable(c) && sim.res.free(c, sim.tick, Number.POSITIVE_INFINITY, OWNER);
+    sim.grid.walkable(c) && sim.res.free(c, sim.tick, Number.POSITIVE_INFINITY, owner(r));
   const all: Cell[] = [];
   for (let y = 0; y < sim.grid.height; y++)
     for (let x = 0; x < sim.grid.width; x++) if (sim.grid.walkable({ x, y })) all.push({ x, y });
   const start = cells.find(free) ?? all.find(free) ?? all[0] ?? { x: 0, y: 0 };
   r.cell = { ...start };
-  sim.res.reserve(r.cell, sim.tick, Number.POSITIVE_INFINITY, OWNER);
+  sim.res.reserve(r.cell, sim.tick, Number.POSITIVE_INFINITY, owner(r));
+}
+
+/** Take a resident out of the home (their reservations go with them). */
+export function releaseResident(sim: Simulation, r: ResidentState): void {
+  sim.res.release(owner(r));
+}
+
+/** Another resident is using this piece of furniture that only one can use at a time. */
+function inUse(sim: Simulation, o: WorldObject, r: ResidentState): boolean {
+  return (
+    EXCLUSIVE.has(o.type) &&
+    sim.residents.some((p) => p !== r && !p.away && p.at === o.id && p.activity !== null)
+  );
+}
+
+/** A free one of this type, if every one of them is taken by someone else. */
+function freeOf(sim: Simulation, type: string, r: ResidentState): boolean {
+  return sim.objectsOfType(type).some((o) => !inUse(sim, o, r));
 }
 
 // ---------------------------------------------------------------------- choosing
 
 const urgency = (v: number) => ((100 - v) / 100) ** 2;
 
-function chooseActivity(sim: Simulation): string {
-  const r = sim.resident as ResidentState;
+function chooseActivity(sim: Simulation, r: ResidentState): string {
   const t = dayTime(sim);
-  if ((t >= BEDTIME || r.needs.energy < 15) && BY_ID.get("sleep")?.when?.(sim)) return "sleep";
+  if ((t >= BEDTIME || r.needs.energy < 15) && BY_ID.get("sleep")?.when?.(sim, r)) return "sleep";
   let best = "tv";
   let bestScore = Number.NEGATIVE_INFINITY;
   const ask = canAskForDrink(sim);
   for (const a of ACTIVITIES) {
     // a drink: ask for one when someone can bring it, else get it
     if (a.id === "sleep" || a.id === (ask ? "fetchDrink" : "askDrink")) continue;
-    if (a.when && !a.when(sim)) continue;
+    if (a.when && !a.when(sim, r)) continue;
+    // furniture someone else is using (the bath, the toilet, the stove): something else for now
+    if (a.stages.some((st) => EXCLUSIVE.has(st.at) && !freeOf(sim, st.at, r))) continue;
     let s = 0;
     for (const [k, v] of Object.entries(a.gives) as [Need, number][])
       s += Math.min(v, 100 - r.needs[k]) * urgency(r.needs[k]) * 4;
@@ -545,8 +589,7 @@ function chooseActivity(sim: Simulation): string {
   return best;
 }
 
-function startActivity(sim: Simulation, id: string): void {
-  const r = sim.resident as ResidentState;
+function startActivity(sim: Simulation, r: ResidentState, id: string): void {
   r.activity = id;
   r.stage = 0;
   r.stageEnd = -1;
@@ -559,10 +602,8 @@ function startActivity(sim: Simulation, id: string): void {
 
 // ---------------------------------------------------------------------- update
 
-/** Advance the resident by `dt` household seconds (called every simulation step). */
-export function updateResident(sim: Simulation, dt: number): void {
-  const r = sim.resident;
-  if (!r) return;
+/** Advance a resident by `dt` household seconds (called every simulation step). */
+export function updateResident(sim: Simulation, r: ResidentState, dt: number): void {
   decay(r, dt);
   if (sim.tick % 4 === 0) refreshMood(sim, r);
 
@@ -577,7 +618,7 @@ export function updateResident(sim: Simulation, dt: number): void {
     r.path = null;
   }
 
-  if (!r.activity) startActivity(sim, chooseActivity(sim));
+  if (!r.activity) startActivity(sim, r, chooseActivity(sim, r));
   const a = BY_ID.get(r.activity ?? "");
   if (!a) {
     r.activity = null;
@@ -602,6 +643,11 @@ export function updateResident(sim: Simulation, dt: number): void {
       return;
     }
     if (sim.grid.accessCells(target).some((c) => c.x === r.cell.x && c.y === r.cell.y)) {
+      // someone else got there first (the bath, the toilet): wait a little, then give up
+      if (inUse(sim, target, r)) {
+        if (++r.stuck > 240) finishActivity(sim, r);
+        return;
+      }
       beginStage(sim, r, s, target);
       return;
     }
@@ -623,12 +669,16 @@ export function updateResident(sim: Simulation, dt: number): void {
   }
   const over =
     r.leaving ||
-    (s.minutes > 0 ? sim.houseTime >= r.stageEnd : s.done ? s.done(sim, o as WorldObject) : true);
+    (s.minutes > 0
+      ? sim.houseTime >= r.stageEnd
+      : s.done
+        ? s.done(sim, o as WorldObject, r)
+        : true);
   if (!over) return;
   // off the furniture only onto a free floor cell: a robot standing there steps aside first
   if (
     ON_FURNITURE.has(s.pose) &&
-    !sim.res.free(r.cell, sim.tick, Number.POSITIVE_INFINITY, OWNER)
+    !sim.res.free(r.cell, sim.tick, Number.POSITIVE_INFINITY, owner(r))
   ) {
     if (!r.leaving || sim.tick % 8 === 0) sim.makeWay([r.cell]);
     r.leaving = true;
@@ -659,32 +709,35 @@ function beginStage(sim: Simulation, r: ResidentState, s: Stage, o: WorldObject 
   r.pose = s.pose;
   if (s.at === "away") {
     r.away = true;
-    sim.res.release(OWNER);
+    sim.res.release(owner(r));
   } else if (o) {
     r.at = o.id;
     face(sim, r, o);
     // sitting on the sofa, in bed or in the bath they are on the furniture, not on the floor in
     // front of it: a robot may stand there (to hand over a drink)
-    if (ON_FURNITURE.has(s.pose)) sim.res.release(OWNER);
+    if (ON_FURNITURE.has(s.pose)) sim.res.release(owner(r));
   }
-  if (o || s.at === "away") s.start?.(sim, o as WorldObject);
+  if (o || s.at === "away") s.start?.(sim, o as WorldObject, r);
 }
 
 function endStage(sim: Simulation, r: ResidentState, s: Stage, o: WorldObject | undefined): void {
-  s.end?.(sim, o as WorldObject);
+  s.end?.(sim, o as WorldObject, r);
   // up from the furniture onto the floor in front of it, once nobody stands there
-  if (ON_FURNITURE.has(s.pose) && sim.res.free(r.cell, sim.tick, Number.POSITIVE_INFINITY, OWNER))
-    sim.res.reserve(r.cell, sim.tick, Number.POSITIVE_INFINITY, OWNER);
+  if (
+    ON_FURNITURE.has(s.pose) &&
+    sim.res.free(r.cell, sim.tick, Number.POSITIVE_INFINITY, owner(r))
+  )
+    sim.res.reserve(r.cell, sim.tick, Number.POSITIVE_INFINITY, owner(r));
   if (s.at === "away") {
     r.away = false;
     // back in through the front door
     const door = first(sim, "door");
     const cells = door ? sim.grid.accessCells(door) : [];
     const c =
-      cells.find((x) => sim.res.free(x, sim.tick, Number.POSITIVE_INFINITY, OWNER)) ?? cells[0];
+      cells.find((x) => sim.res.free(x, sim.tick, Number.POSITIVE_INFINITY, owner(r))) ?? cells[0];
     if (c) r.cell = { ...c };
-    sim.res.release(OWNER);
-    sim.res.reserve(r.cell, sim.tick, Number.POSITIVE_INFINITY, OWNER);
+    sim.res.release(owner(r));
+    sim.res.reserve(r.cell, sim.tick, Number.POSITIVE_INFINITY, owner(r));
   }
 }
 
@@ -697,7 +750,9 @@ function finishActivity(_sim: Simulation, r: ResidentState): void {
 }
 
 function nearest(sim: Simulation, r: ResidentState, type: string): WorldObject | undefined {
-  const cands = sim.objectsOfType(type);
+  const all = sim.objectsOfType(type);
+  const free = all.filter((o) => !inUse(sim, o, r));
+  const cands = free.length ? free : all;
   if (cands.length <= 1) return cands[0];
   let best = cands[0];
   let bestD = Number.POSITIVE_INFINITY;
@@ -714,15 +769,20 @@ function nearest(sim: Simulation, r: ResidentState, type: string): WorldObject |
 }
 
 function walkTo(sim: Simulation, r: ResidentState, o: WorldObject): void {
-  sim.res.release(OWNER);
-  const goals = sim.grid.accessCells(o);
-  const path = planPath(sim.grid, sim.res, OWNER, r.cell, sim.tick, goals, PERSON_MOVE_STEPS, {
+  sim.res.release(owner(r));
+  // not where another resident stands or sits in front of it (on the sofa they free the floor)
+  const taken = (c: Cell) =>
+    sim.residents.some((p) => p !== r && !p.away && p.cell.x === c.x && p.cell.y === c.y);
+  const all = sim.grid.accessCells(o);
+  const open = all.filter((c) => !taken(c));
+  const goals = open.length ? open : all;
+  const path = planPath(sim.grid, sim.res, owner(r), r.cell, sim.tick, goals, PERSON_MOVE_STEPS, {
     horizon: 160,
   });
   if (!path || path.length < 2) {
     // hold their cell again, unless a robot stands there (then neither could move)
-    if (sim.res.free(r.cell, sim.tick, Number.POSITIVE_INFINITY, OWNER))
-      sim.res.reserve(r.cell, sim.tick, Number.POSITIVE_INFINITY, OWNER);
+    if (sim.res.free(r.cell, sim.tick, Number.POSITIVE_INFINITY, owner(r)))
+      sim.res.reserve(r.cell, sim.tick, Number.POSITIVE_INFINITY, owner(r));
     // no way right now: a robot standing in the way steps aside; give up after about 15 s
     // (including the cell they stand up onto from the sofa)
     if (++r.stuck >= 4 && r.stuck % 8 === 4) sim.makeWay([...goals, r.cell]);
@@ -736,7 +796,7 @@ function walkTo(sim: Simulation, r: ResidentState, o: WorldObject): void {
     return;
   }
   r.stuck = 0;
-  sim.res.commit(path, PERSON_MOVE_STEPS, OWNER);
+  sim.res.commit(path, PERSON_MOVE_STEPS, owner(r));
   r.path = path;
 }
 

@@ -1,49 +1,61 @@
-// The resident in the house: walking between activities, standing at the counter or stove,
-// sitting on the sofa (reaching out for a drink) or at the table, reading, asleep in bed, in the
-// bath; away, they are not drawn. Scene units (one per 0.6 m cell). Original figure (./Person).
-import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
-import { type Group, Vector3 } from "three";
+// The residents in the house: walking between activities, standing at the counter or stove,
+// sitting on the sofa (reaching out for a drink) or at the table, reading, asleep in bed (side by
+// side), in the bath; away, they are not drawn. Above each one floats a mood orb: its colour is
+// their mood, it pulses faster when a need runs low. Scene units (one per 0.6 m cell). Original
+// figures (./Person).
+import { useFrame } from "@react-three/fiber";
+import { useRef } from "react";
+import {
+  AdditiveBlending,
+  Color,
+  type Group,
+  type Mesh,
+  type MeshStandardMaterial,
+  type PointLight,
+  type Sprite,
+  type SpriteMaterial,
+} from "three";
 import { PALM_H } from "../../core/catalog";
 import { footprintCells } from "../../core/grid";
-import { residentStatus } from "../../core/resident";
+import { lowNeeds } from "../../core/resident";
 import { pathPose } from "../../core/sim";
 import type { WorldObject } from "../../core/types";
 import { store, useStore } from "../store";
+import { glowTexture, moodColor } from "./glow";
 import { ItemMesh } from "./items";
 import { M } from "./ObjectMesh";
-import { Ball, HAIR, Limb, SeatedPerson, SHIRT, SHOES, SKIN, TROUSERS, type V3 } from "./Person";
+import { Ball, Head, Limb, LOOKS, type Look, SeatedPerson, type V3 } from "./Person";
 
 // an adult about 1.6 m tall (scene units, one per 0.6 m): hips at 0.82 m, shoulders at 1.33 m
 const HIP = 1.36;
 const SHOULDER: V3 = [0.21, 2.22, 0];
 
 /** One leg hanging from the hip (pivot at the group origin). */
-function Leg() {
+function Leg({ look }: { look: Look }) {
   return (
     <>
-      <Limb a={[0, 0, 0]} b={[0, -0.64, 0.02]} r={0.08} c={TROUSERS} />
-      <Limb a={[0, -0.64, 0.02]} b={[0, -1.27, 0]} r={0.062} c={TROUSERS} />
-      <Ball p={[0, -1.31, 0.06]} r={0.065} c={SHOES} s={[0.9, 0.6, 1.5]} />
+      <Limb a={[0, 0, 0]} b={[0, -0.64, 0.02]} r={0.08} c={look.trousers} />
+      <Limb a={[0, -0.64, 0.02]} b={[0, -1.27, 0]} r={0.062} c={look.trousers} />
+      <Ball p={[0, -1.31, 0.06]} r={0.065} c={look.shoes} s={[0.9, 0.6, 1.5]} />
     </>
   );
 }
 
 /** One arm hanging from the shoulder (pivot at the group origin), or reaching forward. */
-function Arm({ forward = false }: { forward?: boolean }) {
+function Arm({ forward = false, look }: { forward?: boolean; look: Look }) {
   const elbow: V3 = forward ? [0, -0.44, 0.18] : [0, -0.5, 0];
   const hand: V3 = forward ? [0, -0.62, 0.55] : [0, -0.93, 0.04];
   return (
     <>
-      <Limb a={[0, 0, 0]} b={elbow} r={0.058} c={SHIRT} />
-      <Limb a={elbow} b={hand} r={0.046} c={SKIN} />
-      <Ball p={hand} r={0.052} c={SKIN} s={[0.9, 1.1, 1]} />
+      <Limb a={[0, 0, 0]} b={elbow} r={0.058} c={look.shirt} />
+      <Limb a={elbow} b={hand} r={0.046} c={look.skin} />
+      <Ball p={hand} r={0.052} c={look.skin} s={[0.9, 1.1, 1]} />
     </>
   );
 }
 
 /** Standing or walking: legs and arms swing while walking; arms forward while working. */
-function Standing({ walking, working, holding, book }: Props) {
+function Standing({ walking, working, holding, book, look }: Props) {
   const legL = useRef<Group>(null);
   const legR = useRef<Group>(null);
   const armL = useRef<Group>(null);
@@ -58,21 +70,20 @@ function Standing({ walking, working, holding, book }: Props) {
   return (
     <group>
       <group ref={legL} position={[-0.09, HIP, 0]}>
-        <Leg />
+        <Leg look={look} />
       </group>
       <group ref={legR} position={[0.09, HIP, 0]}>
-        <Leg />
+        <Leg look={look} />
       </group>
-      <Ball p={[0, HIP + 0.04, 0]} r={0.17} c={TROUSERS} s={[1.2, 0.75, 0.95]} />
-      <Limb a={[0, HIP + 0.16, 0]} b={[0, 2.13, -0.01]} r={0.17} c={SHIRT} />
-      <Limb a={[0, 2.26, 0]} b={[0, 2.36, 0]} r={0.055} c={SKIN} />
-      <Ball p={[0, 2.52, 0.01]} r={0.155} c={SKIN} />
-      <Ball p={[0, 2.56, -0.02]} r={0.16} c={HAIR} s={[1, 0.85, 0.95]} />
+      <Ball p={[0, HIP + 0.04, 0]} r={0.17} c={look.trousers} s={[1.2, 0.75, 0.95]} />
+      <Limb a={[0, HIP + 0.16, 0]} b={[0, 2.13, -0.01]} r={0.17} c={look.shirt} />
+      <Limb a={[0, 2.26, 0]} b={[0, 2.36, 0]} r={0.055} c={look.skin} />
+      <Head p={[0, 2.52, 0.01]} look={look} />
       <group ref={armL} position={[-SHOULDER[0], SHOULDER[1], 0]}>
-        <Arm forward={working || !!holding || book} />
+        <Arm forward={working || !!holding || book} look={look} />
       </group>
       <group ref={armR} position={[SHOULDER[0], SHOULDER[1], 0]}>
-        <Arm forward={working || !!holding || book} />
+        <Arm forward={working || !!holding || book} look={look} />
       </group>
       {holding && (
         <group position={[0, 1.6, 0.56]} scale={M}>
@@ -106,14 +117,15 @@ interface Props {
   working: boolean;
   holding: string | null;
   book: boolean;
+  look: Look;
 }
 
 /** Asleep: lying on the bed under the blanket (along +z, head at -z). */
-function Lying() {
+function Lying({ look }: { look: Look }) {
   return (
     <group>
-      <Ball p={[0, 0.12, -0.95]} r={0.135} c={SKIN} />
-      <Ball p={[0, 0.14, -1.0]} r={0.14} c={HAIR} s={[1, 0.85, 0.95]} />
+      <Ball p={[0, 0.12, -0.95]} r={0.15} c={look.skin} />
+      <Ball p={[0, 0.14, -1.0]} r={0.155} c={look.hair} s={[1, 0.85, 0.95]} />
       <mesh position={[0, 0.1, 0.15]} castShadow>
         <boxGeometry args={[0.62, 0.22, 1.9]} />
         <meshStandardMaterial color="#8fa9c9" roughness={0.85} />
@@ -123,12 +135,11 @@ function Lying() {
 }
 
 /** In the bath: head and shoulders above the water. */
-function Bathing() {
+function Bathing({ look }: { look: Look }) {
   return (
     <group>
-      <Limb a={[0, 0.0, 0]} b={[0, 0.25, -0.05]} r={0.15} c={SKIN} />
-      <Ball p={[0, 0.48, -0.05]} r={0.135} c={SKIN} />
-      <Ball p={[0, 0.52, -0.08]} r={0.14} c={HAIR} s={[1, 0.85, 0.95]} />
+      <Limb a={[0, 0.0, 0]} b={[0, 0.25, -0.05]} r={0.15} c={look.skin} />
+      <Head p={[0, 0.5, -0.05]} look={look} />
     </group>
   );
 }
@@ -168,59 +179,85 @@ function centreOf(o: WorldObject): { x: number; z: number } {
   };
 }
 
-/** The resident's name and what they are doing, above their head: a plain element placed each
- * frame (drei's Html renders through a second React root, which did not commit here). */
-function useTag(root: React.RefObject<Group | null>) {
-  const { gl, camera, size } = useThree();
-  const el = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const d = document.createElement("div");
-    d.className = "resident-tag";
-    d.style.cssText = "position:absolute;top:0;left:0;z-index:6;transform:translate(-50%,-50%)";
-    gl.domElement.parentNode?.appendChild(d);
-    el.current = d;
-    return () => {
-      d.remove();
-      el.current = null;
-    };
-  }, [gl]);
-  const v = new Vector3();
-  useFrame(() => {
-    const d = el.current;
-    const g = root.current;
-    const p = store.sim.resident;
-    if (!d) return;
-    if (!g || !p || p.away || store.ui.mode !== "live") {
-      d.style.display = "none";
-      return;
+/** The mood orb above a resident: a glowing sphere in their mood's colour with a soft halo and a
+ * little light of its own; it bobs, and pulses faster while a need runs low. */
+function MoodOrb({ id, y }: { id: string; y: number }) {
+  const g = useRef<Group>(null);
+  const core = useRef<Mesh>(null);
+  const halo = useRef<Sprite>(null);
+  const light = useRef<PointLight>(null);
+  const c = useRef(new Color());
+  useFrame(({ clock }) => {
+    const p = store.sim.residents.find((x) => x.id === id);
+    if (!p || !g.current) return;
+    const t = clock.elapsedTime;
+    const urgent = lowNeeds(p).length > 0;
+    const pulse = 1 + (urgent ? 0.14 : 0.06) * Math.sin(t * (urgent ? 6 : 2.2));
+    moodColor(p.mood, c.current);
+    g.current.position.y = y + Math.sin(t * 1.6 + id.length) * 0.05;
+    g.current.rotation.y = t * 0.6;
+    if (core.current) {
+      core.current.scale.setScalar(pulse);
+      const m = core.current.material as MeshStandardMaterial;
+      m.color.copy(c.current);
+      m.emissive.copy(c.current);
     }
-    v.set(0, 3.0, 0);
-    g.localToWorld(v).project(camera);
-    if (v.z > 1) {
-      d.style.display = "none";
-      return;
+    if (halo.current) {
+      halo.current.scale.setScalar(0.5 * pulse);
+      (halo.current.material as SpriteMaterial).color.copy(c.current);
     }
-    d.style.display = "block";
-    const x = ((v.x + 1) / 2) * size.width;
-    const y = ((1 - v.y) / 2) * size.height;
-    d.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
-    const text = `${p.name} · ${residentStatus(p).toLowerCase()}`;
-    if (d.textContent !== text) d.textContent = text;
+    if (light.current) {
+      light.current.color.copy(c.current);
+      light.current.intensity = 0.3 + 0.15 * (pulse - 1) * 8;
+    }
   });
+  return (
+    <group ref={g} position={[0, y, 0]}>
+      <mesh ref={core}>
+        <icosahedronGeometry args={[0.11, 3]} />
+        <meshStandardMaterial
+          emissiveIntensity={0.55}
+          roughness={0.2}
+          metalness={0.05}
+          transparent
+          opacity={0.95}
+        />
+      </mesh>
+      <sprite ref={halo}>
+        <spriteMaterial
+          map={glowTexture()}
+          blending={AdditiveBlending}
+          depthWrite={false}
+          transparent
+          opacity={0.42}
+          toneMapped={false}
+        />
+      </sprite>
+      <pointLight ref={light} distance={1.8} decay={2} intensity={0.3} />
+    </group>
+  );
 }
 
-export function ResidentMesh() {
+/** Where the orb floats above the figure for each pose (scene units). */
+function orbHeight(pose: string, onFurniture: boolean): number {
+  if (pose === "sleep" && onFurniture) return 1.45;
+  if (pose === "bath" && onFurniture) return 1.7;
+  if (pose === "sit") return 2.45;
+  if (pose === "eat") return 2.65;
+  return 3.15;
+}
+
+function ResidentFigure({ id }: { id: string }) {
   const { sim } = useStore();
-  const r = sim.resident;
+  const r = sim.residents.find((p) => p.id === id);
   const root = useRef<Group>(null);
-  useTag(root);
   const at = r?.at ? sim.obj(r.at) : undefined;
   const pose = r?.pose ?? "stand";
   // where the figure goes for poses on furniture (sofa, bed, bath), else on its cell
-  const onFurniture = !r?.path && at && ["sit", "sleep", "bath"].includes(pose);
+  const onFurniture = !r?.path && !!at && ["sit", "sleep", "bath"].includes(pose);
   useFrame(() => {
     const g = root.current;
-    const p = store.sim.resident;
+    const p = store.sim.residents.find((x) => x.id === id);
     if (!g || !p) return;
     const o = p.at ? store.sim.obj(p.at) : undefined;
     const q = pathPose(p, store.renderTick());
@@ -237,11 +274,20 @@ export function ResidentMesh() {
         x += Math.sin(h) * 0.15;
         z += Math.cos(h) * 0.15;
       } else if (p.pose === "sleep" || p.pose === "bath") {
-        // in the bed or tub, turned with it (as ObjectMesh turns the furniture's model)
+        // in the bed or tub, turned with it (as ObjectMesh turns the furniture's model); two in
+        // one bed lie side by side
         const c = centreOf(o);
         x = c.x;
         z = c.z;
         h = (o.rot * Math.PI) / 2;
+        const inBed = store.sim.residents.filter(
+          (w) => w.pose === "sleep" && w.at === o.id && !w.path,
+        );
+        if (p.pose === "sleep" && inBed.length > 1) {
+          const side = inBed.indexOf(p) === 0 ? -0.45 : 0.45;
+          x += Math.cos(h) * side;
+          z -= Math.sin(h) * side;
+        }
       }
     }
     g.position.set(x, 0, z);
@@ -250,25 +296,26 @@ export function ResidentMesh() {
     g.rotation.y += p.path ? dh * 0.3 : dh;
   });
   if (!r || r.away) return null;
+  const look = LOOKS[r.look] ?? LOOKS.miko;
   const sofa = at?.type === "sofa" ? at : undefined;
-  const request = Boolean(sofa?.state.request);
+  const request = Boolean(sofa?.state.request) && r.waitingSince !== null;
   return (
     <group ref={root}>
       {pose === "sleep" && onFurniture ? (
         <group position={[0, 0.66, 0]}>
-          <Lying />
+          <Lying look={look} />
         </group>
       ) : pose === "bath" && onFurniture ? (
         <group position={[0, 0.65, 0]}>
-          <Bathing />
+          <Bathing look={look} />
         </group>
       ) : pose === "sit" && sofa && !r.path ? (
-        <SeatedPerson palmY={request ? PALM_H * M : null} seatFront={0.45} />
+        <SeatedPerson palmY={request ? PALM_H * M : null} seatFront={0.45} look={look} />
       ) : pose === "eat" && !r.path ? (
         <group>
           <Chair />
           <group position={[0, 0.2, 0.1]}>
-            <SeatedPerson palmY={null} seatFront={0.25} />
+            <SeatedPerson palmY={null} seatFront={0.25} look={look} />
           </group>
         </group>
       ) : (
@@ -277,8 +324,21 @@ export function ResidentMesh() {
           working={pose === "cut" || pose === "cook"}
           holding={r.holding === "drink" ? null : r.holding}
           book={pose === "read"}
+          look={look}
         />
       )}
+      <MoodOrb id={id} y={orbHeight(pose, onFurniture)} />
     </group>
+  );
+}
+
+export function ResidentMesh() {
+  const { sim } = useStore();
+  return (
+    <>
+      {sim.residents.map((p) => (
+        <ResidentFigure key={p.id} id={p.id} />
+      ))}
+    </>
   );
 }

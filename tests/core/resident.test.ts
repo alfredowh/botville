@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { runMoodDay } from "../../src/core/benchmark";
 import { candidates } from "../../src/core/needs";
-import { kitchenMess, moodReasons } from "../../src/core/resident";
+import { DEFAULT_RESIDENTS, kitchenMess, moodReasons } from "../../src/core/resident";
 import { DEFAULT_FLEET, defaultHome } from "../../src/core/scenario";
 import { GAME_CLOCK, Simulation } from "../../src/core/sim";
 
@@ -127,5 +127,52 @@ describe("the resident", () => {
     expect(r.requests).toBeGreaterThan(0);
     expect(r.served + r.fetched).toBeLessThanOrEqual(r.requests);
     expect(r.tasksDone).toBeGreaterThan(5);
+  });
+});
+
+describe("Miko and Mika live together", () => {
+  it("the default household is both, each with a name and an occupation", () => {
+    const sim = lively();
+    expect(sim.residents.map((p) => p.name)).toEqual(["Miko", "Mika"]);
+    expect(sim.residents.every((p) => p.occupation === "Prompt engineer at agAIn")).toBe(true);
+    expect(DEFAULT_RESIDENTS.map((d) => d.look)).toEqual(["miko", "mika"]);
+  });
+
+  it("never stand on the same floor cell, never share the bath, the toilet or the stove", () => {
+    const sim = lively();
+    let clash = 0;
+    let shared = 0;
+    until(sim, 16, () => {
+      const [a, b] = sim.residents;
+      if (!a || !b || a.away || b.away) return;
+      const floor = (p: typeof a) => !p.path && !["sit", "sleep", "bath"].includes(p.pose);
+      if (floor(a) && floor(b) && a.cell.x === b.cell.x && a.cell.y === b.cell.y) clash++;
+      const using = (p: typeof a) => (p.stageEnd >= 0 && p.at ? sim.obj(p.at) : undefined);
+      const oa = using(a);
+      if (oa && oa === using(b) && ["bathtub", "toilet", "stove"].includes(oa.type)) shared++;
+    });
+    expect(clash).toBe(0);
+    expect(shared).toBe(0);
+  });
+
+  it("the home's mood is the mean of theirs", () => {
+    const sim = lively();
+    until(sim, 3);
+    const [a, b] = sim.residents;
+    expect(sim.householdMood()).toBeCloseTo(((a?.mood ?? 0) + (b?.mood ?? 0)) / 2, 6);
+  });
+
+  it("one moves out (their drink request goes with them) and comes back", () => {
+    const sim = lively();
+    until(sim, 2);
+    sim.removeResident("mika");
+    expect(sim.residents.map((p) => p.id)).toEqual(["miko"]);
+    until(sim, 4);
+    expect(
+      sim.addResident(DEFAULT_RESIDENTS[1] as (typeof DEFAULT_RESIDENTS)[number]),
+    ).not.toBeNull();
+    expect(sim.addResident(DEFAULT_RESIDENTS[1] as (typeof DEFAULT_RESIDENTS)[number])).toBeNull();
+    until(sim, 6);
+    expect(sim.residents.length).toBe(2);
   });
 });

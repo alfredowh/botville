@@ -108,6 +108,31 @@ export function RobotGlyph({ size = 26 }: { size?: number }) {
   );
 }
 
+/** A resident's face and shoulders, in their skin and hair colours (a bun for Mika). */
+export function PersonGlyph({
+  hair,
+  skin,
+  bun = false,
+  size = 28,
+}: {
+  hair: string;
+  skin: string;
+  bun?: boolean;
+  size?: number;
+}) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 23c0-5 3.6-8 8-8s8 3 8 8z" fill="#fff" opacity="0.9" />
+      {bun && <circle cx="12" cy="3.2" r="2.6" fill={hair} />}
+      <circle cx="12" cy="9.5" r="5" fill={skin} />
+      <path
+        d="M6.8 9.2C6.8 5.6 9 4 12 4s5.2 1.6 5.2 5.2c-1.6-1.4-3.4-2-5.2-2s-3.6.6-5.2 2z"
+        fill={hair}
+      />
+    </svg>
+  );
+}
+
 /** A speaker with sound waves (sound on), or crossed out (muted). */
 export function IconSound({ muted = false }: { muted?: boolean }) {
   return (

@@ -9,8 +9,8 @@ import { store } from "../store";
 /** robot id -> its tag element (registered by RobotTags) */
 export const robotTags = new Map<string, HTMLElement>();
 
-/** Height of a tag above the floor (scene units, one per 0.6 m cell): just over the G1's head. */
-const TAG_Y = 2.55;
+/** Height of a tag above the floor (scene units, one per 0.6 m cell): over the G1's hex cell. */
+const TAG_Y = 2.85;
 
 const v = new Vector3();
 

@@ -1,6 +1,6 @@
 // G1 benchmark: how one, two or three G1s keep Botville's homes, as furnished and robot-friendly.
 // Two households: the comfort benchmark (fixed meal times, random drink requests, real time, the
-// numbers comparable since v0.6) and Mika's household as played in the app (needs and mood on the
+// numbers comparable since v0.6) and Miko and Mika's household as played in the app (needs and mood on the
 // 30-minute day). Writes the raw runs (JSON), a markdown report and two SVG charts. Every number
 // in the README comes from these files.
 //   npm run bench               (10 seeds; the homes and speed sections use 5)
@@ -95,7 +95,7 @@ const homes = PRESETS.map((h) => {
   return r;
 });
 
-// 3b. Mika's household: mood per home, as furnished and robot-friendly, no robot to two G1s
+// 3b. Miko and Mika's household: mood per home, as furnished and robot-friendly, no robot to two G1s
 const MOOD_FLEETS = [[], ["g1"], ["g1", "g1"]];
 const moodBench = (l: Layout) =>
   MOOD_FLEETS.map((f) => summarizeMood(fewSeeds.map((s) => runMoodDay(l, f, s))));
@@ -218,7 +218,7 @@ const md = [
     return `| ${fleetLabel(f)} | ${cells.join(" | ")} |`;
   }),
   "",
-  `## Mika's household: mood (${fewSeeds.length} seeds)`,
+  `## Miko and Mika's household: mood (${fewSeeds.length} seeds)`,
   "",
   "The household as played in the app: the resident's needs and activities make the jobs, on the 30-minute day (a 16-hour day in 30 real minutes; the G1 moves and its measured skills run at real speed). Mood 0 to 100 (50 plus its reasons: tidiness, prompt drinks, meals, sleep, low needs), mean over the waking day, as furnished → robot-friendly; drinks brought in brackets. The resident's rates are assumptions (docs/assumptions.md).",
   "",

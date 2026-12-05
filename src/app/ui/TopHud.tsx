@@ -90,25 +90,32 @@ function Brand() {
   );
 }
 
-/** The resident's mood at a glance (the main score); their low needs show as chips. */
-function MoodWidget({ r }: { r: ResidentState }) {
-  const m = moodWord(r.mood);
-  const low = lowNeeds(r).slice(0, 3);
+/** The household's mood at a glance (the main score: the residents' mean), each resident's
+ * mood as a chip that opens their details, and low needs as chips. */
+function MoodWidget({ ps }: { ps: ResidentState[] }) {
+  const avg = ps.reduce((a, p) => a + p.mood, 0) / ps.length;
+  const m = moodWord(avg);
+  const one = ps.length === 1 ? ps[0] : null;
+  const low = ps
+    .flatMap((p) => lowNeeds(p).map((w) => (one ? w : `${p.name}: ${w.toLowerCase()}`)))
+    .slice(0, 3);
   const ff = store.fastForward();
   return (
     <div className="hud-home panel">
       <div className="row">
         <span className={`score-ring ${m.cls}`} title="Mood, 0 to 100">
-          {Math.round(r.mood)}
+          {Math.round(avg)}
         </span>
         <div className="home-text">
-          <b>{r.name}</b>
+          <b>{one ? one.name : "Home"}</b>
           <span className={`mood ${m.cls}`}>{m.word}</span>
         </div>
         <span className="spacer" />
         <InfoButton
-          label={`${r.name}'s mood and needs`}
-          onClick={() => store.set({ info: { kind: "home" } })}
+          label={one ? `${one.name}'s mood and needs` : "The household's mood"}
+          onClick={() =>
+            store.set({ info: one ? { kind: "resident", id: one.id } : { kind: "home" } })
+          }
         />
         <button
           type="button"
@@ -120,6 +127,21 @@ function MoodWidget({ r }: { r: ResidentState }) {
           <IconList />
         </button>
       </div>
+      {!one && (
+        <div className="people-chips">
+          {ps.map((p) => (
+            <button
+              type="button"
+              key={p.id}
+              className={`person-chip ${moodWord(p.mood).cls}`}
+              onClick={() => store.set({ info: { kind: "resident", id: p.id } })}
+              title={`${p.name}: ${moodWord(p.mood).word}`}
+            >
+              {p.name} <b>{Math.round(p.mood)}</b>
+            </button>
+          ))}
+        </div>
+      )}
       {(low.length > 0 || ff) && (
         <div className="need-chips">
           {ff && (
@@ -141,7 +163,7 @@ function MoodWidget({ r }: { r: ResidentState }) {
 /** Home comfort at a glance; the needs that need attention show as chips. */
 function HomeWidget() {
   const { sim } = useStore();
-  if (sim.resident) return <MoodWidget r={sim.resident} />;
+  if (sim.residents.length) return <MoodWidget ps={sim.residents} />;
   const c = sim.comfort();
   const m = mood(c.score);
   const worst = Object.entries(c.parts)

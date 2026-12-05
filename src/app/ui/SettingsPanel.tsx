@@ -2,15 +2,16 @@
 // effects), vibration while you drive the G1, and time (fast forward while the resident is out). Kept in the browser (src/app/settings.ts).
 // Each setting shows only its name; the ⓘ beside it opens a small pop-up with what it does.
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { DEFAULT_RESIDENTS } from "../../core/resident";
 import { music, TRACKS } from "../music";
 import { ALL_TRACKS, canVibrate, settings, useSettings } from "../settings";
 import { sfx } from "../sfx";
-import { store } from "../store";
+import { store, useStore } from "../store";
 import { AWAY_SPEED } from "../time";
 import { InfoButton } from "./BottomBar";
 import { IconSound } from "./icons";
 
-type InfoId = "sound" | "music" | "sounds" | "vibration" | "fast";
+type InfoId = "sound" | "music" | "sounds" | "vibration" | "fast" | "people";
 
 /** A setting's name with its ⓘ; the pop-up opens under the row. */
 function Row({
@@ -60,6 +61,7 @@ function Row({
 }
 
 export function SettingsPanel() {
+  useStore(); // the household changes with the People switches
   const s = useSettings();
   const playing = useSyncExternalStore(
     (fn) => music.subscribe(fn),
@@ -181,6 +183,39 @@ export function SettingsPanel() {
         />
       </section>
 
+      <section className="settings-group" aria-label="People">
+        <div className="setting-head">
+          <h4>People</h4>
+          <InfoButton
+            label={open === "people" ? "Hide the description" : "What does this do?"}
+            onClick={() => setOpen(open === "people" ? null : "people")}
+          />
+        </div>
+        {open === "people" && (
+          <div className="setting-pop small" role="note">
+            Who lives in this home. Each has their own needs and mood; the home's mood is their
+            mean. At least one person lives here. Rename them and change their occupation in their
+            details (their face in the bottom bar).
+          </div>
+        )}
+        {DEFAULT_RESIDENTS.map((d) => {
+          const cfg = store.household.find((p) => p.id === d.id);
+          const here = !!cfg;
+          return (
+            <label className="setting" key={d.id}>
+              <input
+                type="checkbox"
+                checked={here}
+                disabled={here && store.household.length <= 1}
+                onChange={(e) => store.setLivesHere(d.id, e.target.checked)}
+              />
+              <b>{cfg?.name ?? d.name}</b>
+              <span className="small muted">{here ? (cfg?.occupation ?? "") : "moved out"}</span>
+            </label>
+          );
+        })}
+      </section>
+
       <section className="settings-group" aria-label="Time">
         <h4>Time</h4>
         <Row
@@ -188,12 +223,12 @@ export function SettingsPanel() {
           {...row}
           checked={s.fastWhileAway}
           onChange={(on) => settings.set({ fastWhileAway: on })}
-          title="Fast forward while Mika is out"
+          title="Fast forward while everyone is out"
           info={
             <>
-              While the resident is at work or out shopping, the house runs at ×{AWAY_SPEED} (the
-              robots' jobs play their recorded rollouts) and goes back to your speed when they come
-              home. A chip under their mood shows it.
+              While everyone who lives here is at work or out shopping, the house runs at ×
+              {AWAY_SPEED} (the robots' jobs play their recorded rollouts) and goes back to your
+              speed when someone comes home. A chip under the mood shows it.
             </>
           }
         />

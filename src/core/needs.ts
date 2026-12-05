@@ -41,7 +41,7 @@ const num = (o: WorldObject, k: string) => Number(o.state[k] ?? 0);
 export function updateNeeds(sim: Simulation, t0: number, dt: number): void {
   const h = dt / 3600;
   const t1 = t0 + dt;
-  const rate = sim.resident ? PER_HOUR_RESIDENT : PER_HOUR;
+  const rate = sim.lived ? PER_HOUR_RESIDENT : PER_HOUR;
   for (const o of sim.layout.objects) {
     switch (o.type) {
       case "plant":
@@ -63,7 +63,7 @@ export function updateNeeds(sim: Simulation, t0: number, dt: number): void {
         break;
       case "sofa":
         // with a resident, they decide what happens when the robot is late (./resident.ts)
-        if (!sim.resident && o.state.request && sim.houseTime > num(o, "deadline")) {
+        if (!sim.lived && o.state.request && sim.houseTime > num(o, "deadline")) {
           o.state.request = false;
           sim.metrics.requestsExpired++;
           sim.log({ kind: "request_expired", msg: "Drink request expired" });
@@ -71,7 +71,7 @@ export function updateNeeds(sim: Simulation, t0: number, dt: number): void {
         break;
     }
   }
-  if (sim.resident) return;
+  if (sim.lived) return;
   // dt is far smaller than the gap between meals, so at most one meal fires per update.
   for (const m of MEALS) {
     const dayT = t0 % 86400;

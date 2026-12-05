@@ -13,10 +13,13 @@ import {
 import { candidates, comfort, REQUEST_DEADLINE, scheduleNextRequest, updateNeeds } from "./needs";
 import { distanceField, planPath, Reservations, STEP, type TimedCell } from "./pathfinding";
 import {
+  DEFAULT_RESIDENTS,
   DRINK_PATIENCE,
   newResident,
   placeResident,
+  type ResidentConfig,
   type ResidentState,
+  releaseResident,
   updateResident,
 } from "./resident";
 import { Rng } from "./rng";
@@ -112,7 +115,7 @@ export interface MeasuredAttempt {
 export interface Sample {
   t: number;
   comfort: number;
-  /** the resident's mood, when there is one */
+  /** the household's mood (the residents' mean), when someone lives here */
   mood?: number;
   parts: Record<string, number>;
 }
@@ -157,10 +160,11 @@ export interface SimOptions {
   preempt?: boolean;
   /** robot specs by id that extend or override ROBOT_SPECS (reference person, sensitivity runs) */
   specs?: Record<string, RobotSpec>;
-  /** a resident with needs and a mood lives in the home and makes the jobs (the app); without
-   * one the household follows fixed meal times and random drink requests (the benchmark) */
-  resident?: boolean;
-  /** household seconds per physical second: by day, and at night while the resident sleeps
+  /** residents with needs and a mood live in the home and make the jobs (the app; true: the
+   * default household, Miko and Mika); without them the household follows fixed meal times and
+   * random drink requests (the comfort benchmark) */
+  resident?: boolean | ResidentConfig[];
+  /** household seconds per physical second: by day, and at night while everyone sleeps
    * (the app runs a 16-hour day in 30 minutes; default 1, real time) */
   clock?: { day: number; night: number };
 }
@@ -222,7 +226,10 @@ export class Simulation {
   /** household time (s since day 1, 07:00): needs, meals, the clock; runs `clock` times
    * faster than the physical time robots move and work in */
   houseTime = 0;
-  resident: ResidentState | null = null;
+  /** who lives here (empty: the classic household without residents) */
+  residents: ResidentState[] = [];
+  /** the home has residents (the app's household), even when all of them were removed */
+  readonly lived: boolean;
   private clockScale: { day: number; night: number };
   private uid = 0;
   private objCounter = 0;
@@ -238,20 +245,50 @@ export class Simulation {
     this.res = new Reservations(this.layout.width);
     this.rng = new Rng(opts.seed ?? 1);
     this.clockScale = opts.clock ?? { day: 1, night: 1 };
+    this.lived = !!opts.resident;
     if (!opts.resident) scheduleNextRequest(this, 0);
     for (const id of normalizeFleet(opts.fleet ?? [])) {
       const r = this.addRobot(id);
       if (typeof r !== "string") r.autonomy = opts.autonomy ?? true;
     }
-    if (opts.resident) {
-      this.resident = newResident();
-      placeResident(this, this.resident);
-    }
+    if (opts.resident)
+      for (const cfg of opts.resident === true ? DEFAULT_RESIDENTS : opts.resident)
+        this.addResident(cfg);
     this.sample();
   }
 
   get time(): number {
     return this.tick * STEP;
+  }
+
+  /** The first resident (the one shown first), or null. */
+  get resident(): ResidentState | null {
+    return this.residents[0] ?? null;
+  }
+
+  /** The household's mood: the residents' mean (null without residents). */
+  householdMood(): number | null {
+    const ps = this.residents;
+    return ps.length ? ps.reduce((s, p) => s + p.mood, 0) / ps.length : null;
+  }
+
+  /** A resident moves in (placed near the sofa); null if one with that id lives here already. */
+  addResident(cfg: ResidentConfig): ResidentState | null {
+    if (this.residents.some((p) => p.id === cfg.id)) return null;
+    const p = newResident(cfg);
+    this.residents.push(p);
+    placeResident(this, p);
+    return p;
+  }
+
+  /** A resident moves out: their request on the sofa goes, their reservations too. */
+  removeResident(id: string): void {
+    const p = this.residents.find((x) => x.id === id);
+    if (!p) return;
+    if (p.waitingSince !== null)
+      for (const s of this.objectsOfType("sofa")) if (s.state.request) s.state.request = false;
+    releaseResident(this, p);
+    this.residents = this.residents.filter((x) => x !== p);
   }
 
   // ---------------------------------------------------------------- queries
@@ -309,15 +346,19 @@ export class Simulation {
     const deadline = Number(sofa.state.deadline ?? 0);
     sofa.state.request = false;
     this.metrics.requestsServed++;
-    const patience = this.resident ? DRINK_PATIENCE : REQUEST_DEADLINE;
+    const patience = this.lived ? DRINK_PATIENCE : REQUEST_DEADLINE;
     const waited = this.houseTime - (deadline - patience);
     this.metrics.serveTimes.push(waited);
-    if (this.resident) {
-      this.resident.served = true;
+    // the resident waiting on this sofa
+    const p =
+      this.residents.find((x) => x.waitingSince !== null && x.at === sofa.id) ??
+      this.residents.find((x) => x.waitingSince !== null);
+    if (p) {
+      p.served = true;
       this.log({
         kind: "request_served",
         robot: robot.id,
-        msg: `Drink served to ${this.resident.name} after ${Math.max(1, Math.round(waited / 60))} min`,
+        msg: `Drink served to ${p.name} after ${Math.max(1, Math.round(waited / 60))} min`,
       });
       return;
     }
@@ -364,9 +405,14 @@ export class Simulation {
 
   step(): void {
     this.res.gc(this.tick);
-    const dt = STEP * (this.resident?.asleep ? this.clockScale.night : this.clockScale.day);
+    // the night passes quickly once everyone is asleep (or out)
+    const night =
+      this.residents.length > 0 &&
+      this.residents.every((p) => p.asleep || p.away) &&
+      this.residents.some((p) => p.asleep);
+    const dt = STEP * (night ? this.clockScale.night : this.clockScale.day);
     updateNeeds(this, this.houseTime, dt);
-    if (this.resident) updateResident(this, dt);
+    for (const p of this.residents) updateResident(this, p, dt);
     this.houseTime += dt;
     if (this.tick % 4 === 0) this.allocate();
     for (const r of this.robots) {
@@ -391,7 +437,7 @@ export class Simulation {
       t: this.houseTime,
       comfort: c.score,
       parts: c.parts,
-      ...(this.resident ? { mood: this.resident.mood } : {}),
+      ...(this.residents.length ? { mood: this.householdMood() ?? 0 } : {}),
     });
   }
 
@@ -1288,13 +1334,13 @@ export class Simulation {
     this.revision++;
     // force every moving robot to replan against the new floor plan
     for (const r of this.robots) if (r.path) this.stopMotion(r);
-    // the resident steps off furniture that was placed where they stood
-    const p = this.resident;
-    if (p && !p.away && !this.grid.walkable(p.cell)) {
-      this.res.release("resident");
-      p.path = null;
-      placeResident(this, p);
-    }
+    // residents step off furniture that was placed where they stood
+    for (const p of this.residents)
+      if (!p.away && !this.grid.walkable(p.cell)) {
+        releaseResident(this, p);
+        p.path = null;
+        placeResident(this, p);
+      }
     this.log({ kind: "build", msg });
   }
 

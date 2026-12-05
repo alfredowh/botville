@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { STEP } from "../core/pathfinding";
+import { DEFAULT_RESIDENTS, type ResidentConfig } from "../core/resident";
 import {
   DEFAULT_FLEET,
   defaultHome,
@@ -31,7 +32,9 @@ export type InfoTarget =
   | { kind: "home" }
   | { kind: "log" }
   /** what a robot carries (id), or every robot */
-  | { kind: "inventory"; id?: string };
+  | { kind: "inventory"; id?: string }
+  /** a resident: mood, reasons, needs, who they are */
+  | { kind: "resident"; id: string };
 
 export interface UiState {
   mode: Mode;
@@ -68,6 +71,8 @@ export const SPEEDS = [0, 1, 3, 10, 30, 100];
 interface Save {
   layout: Layout;
   fleet: string[];
+  /** who lives here, named and with an occupation (v0.10; older saves: the default household) */
+  residents?: ResidentConfig[];
   /** 2 since the default home is robot-friendly (v0.9): older saves of the untouched default
    * are switched once */
   defaults?: number;
@@ -75,6 +80,22 @@ interface Save {
 
 /** The old default home's name: saved before v0.9, it was furnished for people. */
 const OLD_DEFAULT = "Starter apartment";
+
+/** A saved household, checked: only the known people, with a name and an occupation. */
+function cleanResidents(v: unknown): ResidentConfig[] | null {
+  if (!Array.isArray(v)) return null;
+  const out: ResidentConfig[] = [];
+  for (const x of v as Partial<ResidentConfig>[]) {
+    const base = DEFAULT_RESIDENTS.find((d) => d.id === x?.id);
+    if (!base || out.some((o) => o.id === base.id)) continue;
+    const name =
+      typeof x.name === "string" && x.name.trim() ? x.name.trim().slice(0, 24) : base.name;
+    const occupation =
+      typeof x.occupation === "string" ? x.occupation.trim().slice(0, 60) : base.occupation;
+    out.push({ ...base, name, occupation });
+  }
+  return out;
+}
 
 function loadSave(): (Save & { notice: string | null }) | null {
   try {
@@ -91,7 +112,8 @@ function loadSave(): (Save & { notice: string | null }) | null {
       notice =
         "The G1 can now do every task here: the fridge, cabinet and trash bin use their robot-friendly variants (lower shelves, a lighter bag). Switch any back in its ⓘ popup.";
     }
-    return { layout, fleet: up.fleet, notice };
+    const residents = cleanResidents(s.residents) ?? undefined;
+    return { layout, fleet: up.fleet, residents, notice };
   } catch {
     return null;
   }
@@ -146,20 +168,68 @@ class Store {
 
   constructor() {
     const save = loadSave();
+    this.household = save?.residents ?? DEFAULT_RESIDENTS.map((d) => ({ ...d }));
     this.sim = this.makeSim(save?.layout ?? defaultHome(), save?.fleet ?? DEFAULT_FLEET);
     this.ui.selectedRobot = this.sim.robots[0]?.id ?? null;
     if (save?.notice) this.toast(save.notice);
   }
+
+  /** who lives here (named, with an occupation); kept with the save */
+  household: ResidentConfig[];
 
   private makeSim(layout: Layout, fleet: string[]): Simulation {
     return new Simulation(layout, {
       seed: urlSeed() ?? Date.now() % 100000,
       fleet,
       autonomy: true,
-      // a resident lives here on the game clock: a 16-hour day in 30 minutes at 1x
-      resident: true,
+      // the residents live here on the game clock: a 16-hour day in 30 minutes at 1x
+      resident: this.household,
       clock: GAME_CLOCK,
     });
+  }
+
+  /** Someone moves in (back) or out; at least one person keeps living here. */
+  setLivesHere(id: string, here: boolean): void {
+    const base = DEFAULT_RESIDENTS.find((d) => d.id === id);
+    if (!base) return;
+    const has = this.household.some((p) => p.id === id);
+    if (here && !has) {
+      const cfg = { ...base };
+      // keep the order Miko, Mika
+      this.household = DEFAULT_RESIDENTS.map(
+        (d) => this.household.find((p) => p.id === d.id) ?? (d.id === id ? cfg : null),
+      ).filter((p): p is ResidentConfig => p !== null);
+      this.sim.addResident(cfg);
+      this.sim.residents.sort(
+        (a, b) =>
+          DEFAULT_RESIDENTS.findIndex((d) => d.id === a.id) -
+          DEFAULT_RESIDENTS.findIndex((d) => d.id === b.id),
+      );
+      this.toast(`${cfg.name} moved in`);
+    } else if (!here && has && this.household.length > 1) {
+      const name = this.household.find((p) => p.id === id)?.name ?? id;
+      this.household = this.household.filter((p) => p.id !== id);
+      this.sim.removeResident(id);
+      if (this.ui.info && "id" in this.ui.info && this.ui.info.id === id) this.ui.info = null;
+      this.toast(`${name} moved out`);
+    }
+    this.sim.revision++;
+    this.notify();
+  }
+
+  /** Rename a resident or change their occupation (the household and the person in the home). */
+  editResident(id: string, patch: Partial<Pick<ResidentConfig, "name" | "occupation">>): void {
+    const cfg = this.household.find((p) => p.id === id);
+    if (!cfg) return;
+    if (patch.name !== undefined) cfg.name = patch.name.slice(0, 24);
+    if (patch.occupation !== undefined) cfg.occupation = patch.occupation.slice(0, 60);
+    const p = this.sim.residents.find((x) => x.id === id);
+    if (p) {
+      p.name = cfg.name.trim() || (DEFAULT_RESIDENTS.find((d) => d.id === id)?.name ?? id);
+      p.occupation = cfg.occupation;
+    }
+    this.sim.revision++;
+    this.notify();
   }
 
   subscribe = (fn: () => void) => {
@@ -194,7 +264,7 @@ class Store {
    * the chosen one, and why; null otherwise. A job in live physics still holds it at real time. */
   fastForward(): { speed: number; why: string } | null {
     const { speed, mode } = this.ui;
-    return awayFastForward(this.sim.resident, speed, mode, settings.get().fastWhileAway);
+    return awayFastForward(this.sim.residents, speed, mode, settings.get().fastWhileAway);
   }
 
   /** The speed the house runs at now. */
@@ -210,9 +280,9 @@ class Store {
     const ff = this.fastForward();
     if (!!ff !== this.wasFast) {
       this.wasFast = !!ff;
-      const p = this.sim.resident;
-      if (ff) this.toast(`${ff.why}: time runs ×${ff.speed} until they are back`);
-      else if (p && !p.away) this.toast(`${p.name} is back: time runs at ×${this.ui.speed} again`);
+      const back = this.sim.residents.find((p) => !p.away);
+      if (ff) this.toast(`${ff.why}: time runs ×${ff.speed} until someone is back`);
+      else if (back) this.toast(`${back.name} is back: time runs at ×${this.ui.speed} again`);
     }
     if (this.ui.speed > 0 && this.ui.mode === "live") {
       this.acc += dt * this.speedNow();
@@ -237,6 +307,7 @@ class Store {
       const save: Save = {
         layout: this.sim.exportLayout(),
         fleet: this.sim.robots.map((r) => r.spec.id),
+        residents: this.household,
         defaults: 2,
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(save));

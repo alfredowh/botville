@@ -1,5 +1,8 @@
 import { clock } from "../../core/needs";
+import { moodWord, type ResidentState } from "../../core/resident";
 import { LOW_BATTERY, RESUME_BATTERY, type RobotState } from "../../core/sim";
+import { moodColor } from "../scene/glow";
+import { LOOKS } from "../scene/Person";
 import { CAMERA_MODES, type CameraMode, store, useStore } from "../store";
 import { ITEM_LABEL, robotStatus } from "./describe";
 import {
@@ -10,6 +13,7 @@ import {
   IconInfo,
   IconPause,
   IconPlay,
+  PersonGlyph,
   RobotGlyph,
 } from "./icons";
 
@@ -61,6 +65,31 @@ function Portrait({ r, selected }: { r: RobotState; selected: boolean }) {
       )}
       {alert && <span className="badge alert">{r.help ? "?" : "!"}</span>}
       {!r.autonomy && <span className="badge manual">M</span>}
+    </button>
+  );
+}
+
+/** A resident's portrait beside the robots': their face in their colours, the ring their mood
+ * (the mood orb's colour); a click shows their mood, reasons and needs. */
+function ResidentPortrait({ p }: { p: ResidentState }) {
+  const look = LOOKS[p.look] ?? LOOKS.miko;
+  const ring = `#${moodColor(p.mood).getHexString()}`;
+  const w = moodWord(p.mood);
+  return (
+    <button
+      type="button"
+      className={`portrait person${p.away ? " away" : ""}`}
+      style={{
+        background: `conic-gradient(${ring} ${Math.round(p.mood)}%, rgba(20,30,40,0.12) 0)`,
+      }}
+      onClick={() => store.set({ info: { kind: "resident", id: p.id }, menu: null })}
+      title={`${p.name}: ${w.word} (${Math.round(p.mood)})${p.away ? " · out" : ""}`}
+      aria-label={`${p.name}, ${w.word}`}
+    >
+      <span className="face" style={{ background: look.shirt }}>
+        <PersonGlyph hair={look.hair} skin={look.skin} bun={look.longHair} />
+      </span>
+      <span className="portrait-name">{p.name}</span>
     </button>
   );
 }
@@ -288,6 +317,10 @@ export function BottomBar() {
         <div className="portraits" role="toolbar" aria-label="Robots (Tab to switch)">
           {sim.robots.map((q) => (
             <Portrait key={q.id} r={q} selected={q.id === r?.id} />
+          ))}
+          {sim.residents.length > 0 && <span className="portrait-sep" aria-hidden="true" />}
+          {sim.residents.map((p) => (
+            <ResidentPortrait key={p.id} p={p} />
           ))}
         </div>
         {r ? (

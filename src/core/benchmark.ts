@@ -1,4 +1,5 @@
 import { DAY_LENGTH } from "./needs";
+import { DEFAULT_RESIDENTS, type ResidentConfig } from "./resident";
 import { REFERENCE_PERSON, ROBOT_SPECS } from "./robots";
 import { GAME_CLOCK, Simulation } from "./sim";
 import { TASKS, taskBlocker } from "./tasks";
@@ -218,16 +219,17 @@ export function referenceWorkloadMin(layout: Layout, seed: number): number {
 /** The robot counts the benchmark compares in each home. */
 export const BENCH_FLEETS: string[][] = [[], ["g1"], ["g1", "g1"], ["g1", "g1", "g1"]];
 
-// ---------------------------------------------------------------------- Mika's household
+// ---------------------------------------------------------------------- Miko and Mika's household
 
-/** One household day with the resident, as played in the app (the 30-minute day). */
+/** One household day with the residents, as played in the app (the 30-minute day). */
 export interface MoodDayResult {
   fleet: string[];
   seed: number;
-  /** the resident's mood, mean and lowest over the waking day (07:00 to 22:30) */
+  /** the household's mood (the residents' mean), mean and lowest over the waking day (07:00 to
+   * 22:30) */
   avgMood: number;
   minMood: number;
-  /** drinks asked for, brought, and fetched by the resident after waiting too long */
+  /** drinks asked for, brought, and fetched by a resident after waiting too long */
   requests: number;
   served: number;
   fetched: number;
@@ -240,18 +242,23 @@ export interface MoodDayResult {
 
 const WAKING_DAY = 15.5 * 3600;
 
-export function runMoodDay(layout: Layout, fleet: string[], seed: number): MoodDayResult {
+export function runMoodDay(
+  layout: Layout,
+  fleet: string[],
+  seed: number,
+  residents: ResidentConfig[] = DEFAULT_RESIDENTS,
+): MoodDayResult {
   const sim = new Simulation(layout, {
     seed,
     fleet,
     autonomy: true,
-    resident: true,
+    resident: residents,
     clock: GAME_CLOCK,
   });
   const moods: number[] = [];
   while (sim.houseTime < WAKING_DAY) {
     sim.step();
-    if (sim.tick % 40 === 0) moods.push(sim.resident?.mood ?? 0);
+    if (sim.tick % 40 === 0) moods.push(sim.householdMood() ?? 0);
   }
   const m = sim.metrics;
   return {

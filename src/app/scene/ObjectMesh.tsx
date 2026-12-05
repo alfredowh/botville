@@ -286,7 +286,7 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
           {req && (
             <Html zIndexRange={[10, 0]} center position={[0, 2.2, 0]} className="bubble">
               Drink, please!{" "}
-              {store.sim.resident ? (
+              {store.sim.lived ? (
                 // the resident's mood drains while they wait: say how long it has been
                 <b>
                   {Math.max(0, Math.floor((DRINK_PATIENCE - (num(o, "deadline") - t)) / 60))} min

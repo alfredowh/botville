@@ -14,15 +14,18 @@ export function Help() {
         <p>
           Design a home, put Unitree G1 humanoids into it, and supervise them at the level of{" "}
           <i>jobs</i>, not motor control. The G1 has real limits: reach, payload, speed, how much
-          slower than a person it works, and a battery it charges at its dock. Nine of its household
-          skills are measured in physics; robot-friendly furniture brings more chores within its
-          reach.
+          slower than a person it works, and a battery it charges at its dock. Eleven of its
+          household skills are measured in physics; robot-friendly furniture brings more chores
+          within its reach.
         </p>
         <ol className="steps">
           <li>
-            <b>Watch.</b> Mika lives here: cooks, eats, asks for drinks, bathes, goes out, sleeps.
-            Their mood (top right) is your score. With autonomy on, the G1 picks up what they leave
-            behind: dishes, the cutting board and pot, drinks, towels, groceries, plants, the trash.
+            <b>Watch.</b> Miko and Mika live here: they cook, eat, ask for drinks, bathe, go to
+            work, sleep. The orb above each head is their mood, and the home's mood (top right) is
+            your score; their faces at the bottom open their needs. With autonomy on, the G1 picks
+            up what they leave behind: dishes, the knife, board and pot, drinks, towels, groceries,
+            plants, the trash. The cell above the G1's head glows green when all is well, amber
+            while it waits, red when it needs you; it fills with its battery.
           </li>
           <li>
             <b>Command.</b> Pick a G1 at the bottom (or press <kbd>Tab</kbd>), click furniture or

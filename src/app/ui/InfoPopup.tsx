@@ -116,19 +116,23 @@ function RobotInfo({ id }: { id: string }) {
 }
 
 /** The resident's mood with its reasons, and their needs. */
+/** One resident: who they are (name and occupation, editable), their mood and its reasons,
+ * their needs; they can move out (one person keeps living here). */
 function MoodInfo({ r }: { r: ResidentState }) {
   const { sim } = useStore();
   const m = sim.metrics;
   const w = moodWord(r.mood);
+  const cfg = store.household.find((p) => p.id === r.id);
   return (
     <>
       <div className="row">
         <span className={`score-ring big ${w.cls}`}>{Math.round(r.mood)}</span>
         <div className="grow">
           <div className="small">
-            <b>{w.word}</b> · {residentStatus(r)}
+            <b>{w.word}</b> ·{" "}
+            {r.away ? (r.activity === "shop" ? "Shopping" : "At work") : residentStatus(r)}
           </div>
-          <Sparkline values={m.series.map((s) => s.mood ?? s.comfort)} />
+          <div className="small muted">{r.occupation}</div>
         </div>
       </div>
       <div className="mood-reasons">
@@ -160,13 +164,95 @@ function MoodInfo({ r }: { r: ResidentState }) {
           );
         })}
       </div>
-      <p className="small">
-        Drinks brought {m.requestsServed}/{m.requests} · jobs done {m.tasksDone}
-        {m.tasksFailed > 0 && ` · failed ${m.tasksFailed}`}
-      </p>
+      <div className="person-edit">
+        <label className="setting select">
+          <span className="small">Name</span>
+          <input
+            type="text"
+            value={cfg?.name ?? r.name}
+            maxLength={24}
+            onChange={(e) => store.editResident(r.id, { name: e.target.value })}
+          />
+        </label>
+        <label className="setting select">
+          <span className="small">Occupation</span>
+          <input
+            type="text"
+            value={cfg?.occupation ?? r.occupation}
+            maxLength={60}
+            onChange={(e) => store.editResident(r.id, { occupation: e.target.value })}
+          />
+        </label>
+      </div>
+      <div className="row">
+        <span className="small muted">
+          Drinks brought {m.requestsServed}/{m.requests} · jobs done {m.tasksDone}
+        </span>
+        <span className="spacer" />
+        <button
+          type="button"
+          className="btn small"
+          disabled={sim.residents.length <= 1}
+          title={sim.residents.length <= 1 ? "Someone has to live here" : `${r.name} moves out`}
+          onClick={() => store.setLivesHere(r.id, false)}
+        >
+          Move out
+        </button>
+      </div>
       <p className="small muted">
         Needs run down over the day; what {r.name} does restores them and leaves jobs for the
-        robots. Mood is 50 plus the reasons above. Rates are illustrative assumptions.
+        robots. Mood is 50 plus the reasons above. Rates are illustrative assumptions. Someone who
+        moved out comes back in Settings, People.
+      </p>
+    </>
+  );
+}
+
+function ResidentInfo({ id }: { id: string }) {
+  const { sim } = useStore();
+  const r = sim.residents.find((p) => p.id === id);
+  return r ? <MoodInfo r={r} /> : <p className="small muted">They moved out.</p>;
+}
+
+/** The household: its mood (the residents' mean) over the day, and each resident. */
+function HouseholdInfo() {
+  const { sim } = useStore();
+  const m = sim.metrics;
+  const avg = sim.householdMood() ?? 0;
+  const w = moodWord(avg);
+  return (
+    <>
+      <div className="row">
+        <span className={`score-ring big ${w.cls}`}>{Math.round(avg)}</span>
+        <div className="grow">
+          <div className="small">
+            <b>{w.word}</b> · the mean of everyone's mood
+          </div>
+          <Sparkline values={m.series.map((s) => s.mood ?? s.comfort)} />
+        </div>
+      </div>
+      <div className="inv-items">
+        {sim.residents.map((p) => (
+          <button
+            type="button"
+            key={p.id}
+            className="person-row"
+            onClick={() => store.set({ info: { kind: "resident", id: p.id } })}
+          >
+            <span className={`score-ring ${moodWord(p.mood).cls}`}>{Math.round(p.mood)}</span>
+            <span className="grow">
+              <b>{p.name}</b> · {moodWord(p.mood).word}
+              <br />
+              <span className="small muted">
+                {p.away ? (p.activity === "shop" ? "Shopping" : "At work") : residentStatus(p)}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
+      <p className="small muted">
+        Drinks brought {m.requestsServed}/{m.requests} · jobs done {m.tasksDone}
+        {m.tasksFailed > 0 && ` · failed ${m.tasksFailed}`}. Rates are illustrative assumptions.
       </p>
     </>
   );
@@ -174,7 +260,7 @@ function MoodInfo({ r }: { r: ResidentState }) {
 
 function HomeInfo() {
   const { sim } = useStore();
-  if (sim.resident) return <MoodInfo r={sim.resident} />;
+  if (sim.residents.length) return <HouseholdInfo />;
   const c = sim.comfort();
   const m = sim.metrics;
   const allAuto = sim.robots.length > 0 && sim.robots.every((r) => r.autonomy);
@@ -393,7 +479,9 @@ function titleOf(info: InfoTarget): ReactNode {
     case "object":
       return objLabel(sim.obj(info.id));
     case "home":
-      return store.sim.resident ? `${store.sim.resident.name}'s mood` : "Home";
+      return store.sim.residents.length ? "The household's mood" : "Home";
+    case "resident":
+      return store.sim.residents.find((p) => p.id === info.id)?.name ?? "Resident";
     case "log":
       return "Activity";
     case "inventory": {
@@ -434,6 +522,7 @@ export function InfoPopup() {
         {info.kind === "log" && <LogInfo />}
         {info.kind === "object" && <ObjectInfo id={info.id} />}
         {info.kind === "inventory" && <InventoryInfo id={info.id} />}
+        {info.kind === "resident" && <ResidentInfo id={info.id} />}
       </div>
     </div>
   );
