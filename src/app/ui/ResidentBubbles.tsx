@@ -209,7 +209,10 @@ function Bubble({ p, seen }: { p: ResidentState; seen: Map<string, Seen> }) {
       className={`res-bubble ${kind}`}
       style={{ display: "none" }}
       data-on={Icon ? "1" : undefined}
-      aria-label={asking ? `${p.name} asks for a drink` : undefined}
+      role="img"
+      aria-label={
+        asking ? `${p.name} asks for a drink` : `${p.name} thinks of ${p.activity ?? "something"}`
+      }
       ref={(el) => {
         if (el) residentBubbles.set(p.id, el);
         else residentBubbles.delete(p.id);
