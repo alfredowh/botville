@@ -8,6 +8,8 @@
 - **Fast forward while Mika is out:** at work or shopping the house runs at ×10 until they come back (a message when it starts and ends, and a chip under their mood); live physics waits until then. Switch it off in Settings, Time.
 - **Mika's proportions:** shorter legs, a longer torso, longer arms and a slightly bigger head; asking for a drink, the elbow bends and the hand opens palm up with fingers and thumb.
 - **The G1 looks busy:** in jobs without a recorded rollout (assumed skills) it leans in and works with both hands instead of standing still.
+- **Mika takes their time:** everything they do at home (cooking, eating, TV, reading, the bathroom, a bath) takes twice as long, so you can watch it; the needs each activity restores are unchanged, spread over the longer time. Work and shopping keep their hours. This changes the mood benchmark: re-run for the release.
+- **An inventory instead of items in the hands:** a G1 no longer shows what it carries between jobs (the item still shows in its hand while it picks or places it). A bag button with the count on its tag, and a bag button at the top left (all robots, with a badge), open what it carries: hands in use, the weight against its payload, each item.
 
 ## [0.9.0] - 2026-12-05
 

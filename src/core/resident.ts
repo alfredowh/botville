@@ -614,7 +614,7 @@ export function updateResident(sim: Simulation, dt: number): void {
   // restore needs gradually over the stage
   if (s.restore && s.minutes > 0)
     for (const [k, v] of Object.entries(s.restore) as [Need, number][])
-      r.needs[k] = clamp(r.needs[k] + (v * dt) / (s.minutes * MIN));
+      r.needs[k] = clamp(r.needs[k] + (v * dt) / (stageMinutes(s) * MIN));
   // a very low need cuts a pastime short
   if (a.interruptible && NEEDS.some((k) => k !== "fun" && r.needs[k] < 15)) {
     endStage(sim, r, s, o);
@@ -644,9 +644,18 @@ export function updateResident(sim: Simulation, dt: number): void {
   if (r.stage >= a.stages.length) finishActivity(sim, r);
 }
 
+/** How long the resident takes over what they do at home, relative to the minutes written in
+ * ACTIVITIES (an assumption, for pacing: on the 30-minute day each activity stays on screen long
+ * enough to watch). Time out of the home (work, shopping) keeps its hours. */
+export const HOME_PACE = 2;
+
+function stageMinutes(s: Stage): number {
+  return s.at === "away" ? s.minutes : s.minutes * HOME_PACE;
+}
+
 function beginStage(sim: Simulation, r: ResidentState, s: Stage, o: WorldObject | null): void {
   r.stageStart = sim.houseTime;
-  r.stageEnd = s.minutes > 0 ? sim.houseTime + s.minutes * MIN : sim.houseTime;
+  r.stageEnd = s.minutes > 0 ? sim.houseTime + stageMinutes(s) * MIN : sim.houseTime;
   r.pose = s.pose;
   if (s.at === "away") {
     r.away = true;

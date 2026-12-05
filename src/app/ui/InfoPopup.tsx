@@ -9,11 +9,20 @@ import {
   type ResidentState,
   residentStatus,
 } from "../../core/resident";
+import type { RobotState } from "../../core/sim";
 import { SKILLS, skillsFor } from "../../core/skills";
 import { compositeTasksFor, type TaskInstance } from "../../core/tasks";
-import type { RobotSpec } from "../../core/types";
+import type { ItemKind, RobotSpec } from "../../core/types";
 import { type InfoTarget, store, useStore } from "../store";
-import { hhmm, NEED_LABEL, objectStatus, objLabel, robotStatus } from "./describe";
+import {
+  hhmm,
+  ITEM_ICON,
+  ITEM_LABEL,
+  NEED_LABEL,
+  objectStatus,
+  objLabel,
+  robotStatus,
+} from "./describe";
 import { IconClose } from "./icons";
 import { SPEC_FOOTNOTE, SpecTable } from "./SpecTable";
 import { mood } from "./TopHud";
@@ -302,6 +311,74 @@ function ObjectInfo({ id }: { id: string }) {
   );
 }
 
+/** What one robot carries: its hands and payload in use, and each item. */
+function Inventory({ r }: { r: RobotState }) {
+  const kg = r.holding.reduce((a, i) => a + i.weight, 0);
+  const groups = new Map<ItemKind, { n: number; kg: number }>();
+  for (const it of r.holding) {
+    const g = groups.get(it.kind) ?? { n: 0, kg: 0 };
+    g.n++;
+    g.kg += it.weight;
+    groups.set(it.kind, g);
+  }
+  return (
+    <div className="inventory">
+      <div className="row small muted">
+        <span>
+          Hands {r.holding.length}/{r.spec.hands}
+        </span>
+        <span>
+          · {kg.toFixed(1)} of {r.spec.payload} kg
+        </span>
+        <span className="spacer" />
+        <span>{robotStatus(store.sim, r)}</span>
+      </div>
+      {groups.size === 0 ? (
+        <div className="small muted">Nothing: both hands free.</div>
+      ) : (
+        <ul className="inv-items">
+          {[...groups].map(([k, g]) => (
+            <li key={k}>
+              <span className="inv-icon" aria-hidden="true">
+                {ITEM_ICON[k]}
+              </span>
+              <span>
+                {g.n > 1 ? `${g.n} × ` : ""}
+                {ITEM_LABEL[k]}
+              </span>
+              <span className="spacer" />
+              <span className="small muted">{g.kg.toFixed(1)} kg</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function InventoryInfo({ id }: { id?: string }) {
+  const { sim } = useStore();
+  const robots = id ? sim.robots.filter((r) => r.id === id) : sim.robots;
+  if (robots.length === 0) return <p className="small muted">No robots yet.</p>;
+  return (
+    <>
+      {robots.map((r) => (
+        <section key={r.id} className="inv-robot">
+          {!id && (
+            <b className="with-icon">
+              <span className="dot" style={{ background: r.spec.color }} /> {r.label}
+            </b>
+          )}
+          <Inventory r={r} />
+        </section>
+      ))}
+      <p className="small muted">
+        Item weights and the payload are assumptions (docs/assumptions.md).
+      </p>
+    </>
+  );
+}
+
 function titleOf(info: InfoTarget): ReactNode {
   const { sim } = store;
   switch (info.kind) {
@@ -319,6 +396,10 @@ function titleOf(info: InfoTarget): ReactNode {
       return store.sim.resident ? `${store.sim.resident.name}'s mood` : "Home";
     case "log":
       return "Activity";
+    case "inventory": {
+      const r = info.id ? sim.robot(info.id) : undefined;
+      return r ? `${r.label} carries` : "What the robots carry";
+    }
   }
 }
 
@@ -352,6 +433,7 @@ export function InfoPopup() {
         {info.kind === "home" && <HomeInfo />}
         {info.kind === "log" && <LogInfo />}
         {info.kind === "object" && <ObjectInfo id={info.id} />}
+        {info.kind === "inventory" && <InventoryInfo id={info.id} />}
       </div>
     </div>
   );

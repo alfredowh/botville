@@ -543,6 +543,75 @@ h4 {
   border-radius: 50%;
 }
 
+/* on a robot's tag: what it carries (opens its inventory) */
+.tag-bag {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 22px;
+  padding: 1px 6px 1px 4px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.tag-bag svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* the inventory button at the top left, with how many items the robots carry */
+.inv-btn {
+  position: relative;
+}
+
+.inv-btn .badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.inv-robot {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.inv-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.inv-items li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #f4f6f5;
+}
+
+.inv-icon {
+  font-size: 18px;
+}
+
 /* on the selected robot's tag: look through its eyes (and watch a live job) */
 .tag-eyes {
   pointer-events: auto;
@@ -1400,19 +1469,19 @@ fieldset.modes {
   }
   .hud-right {
     width: auto;
-    max-width: calc(100% - 172px);
+    max-width: calc(100% - 204px);
   }
   /* the brand bar is a toolbar on phones (help, settings, mute), thumb-sized buttons only */
   .hud-brand {
-    gap: 4px;
-    padding: 6px;
+    gap: 3px;
+    padding: 5px;
   }
   .hud-brand > svg {
     display: none;
   }
   .hud-brand .btn.icon.small {
     flex: none;
-    width: 40px;
+    width: 38px;
   }
   .hud-feed,
   .need-chips,

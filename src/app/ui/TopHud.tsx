@@ -4,7 +4,7 @@ import { sfx } from "../sfx";
 import { store, useStore } from "../store";
 import { InfoButton } from "./BottomBar";
 import { hhmm, NEED_LABEL } from "./describe";
-import { IconHouse, IconList, IconSound, Logo } from "./icons";
+import { IconBag, IconHouse, IconList, IconSound, Logo } from "./icons";
 
 /** Mute or unmute all sound (music and effects); the same switch as in Settings > Sound. */
 export function toggleMute(): void {
@@ -38,7 +38,8 @@ export function mood(score: number): { word: string; cls: string } {
 }
 
 function Brand() {
-  const { ui } = useStore();
+  const { ui, sim } = useStore();
+  const carried = sim.robots.reduce((a, r) => a + r.holding.length, 0);
   return (
     <div className="hud-brand panel">
       <Logo />
@@ -62,6 +63,18 @@ function Brand() {
         ⚙
       </button>
       <MuteButton />
+      {ui.mode === "live" && (
+        <button
+          type="button"
+          className="btn icon small inv-btn"
+          onClick={() => store.set({ info: { kind: "inventory" } })}
+          aria-label="What the robots carry"
+          title="What the robots carry"
+        >
+          <IconBag />
+          {carried > 0 && <span className="badge">{carried}</span>}
+        </button>
+      )}
       {ui.mode === "live" && ui.camera !== "overview" && (
         <button
           type="button"

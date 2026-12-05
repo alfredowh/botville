@@ -15,6 +15,18 @@ export const ITEM_LABEL: Record<ItemKind, string> = {
   groceries: "groceries",
 };
 
+/** A small picture for an item in the inventory. */
+export const ITEM_ICON: Record<ItemKind, string> = {
+  dishDirty: "🍲",
+  dishClean: "🍽️",
+  drink: "🥤",
+  water: "💧",
+  trash: "🗑️",
+  utensil: "🔪",
+  pot: "🥘",
+  groceries: "🛍️",
+};
+
 export const NEED_LABEL: Record<string, string> = {
   dishes: "Dishes",
   plants: "Plants",

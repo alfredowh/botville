@@ -5,6 +5,7 @@ import { LOW_BATTERY, type RobotState } from "../../core/sim";
 import { useLive } from "../live/controller";
 import { robotTags } from "../scene/tags";
 import { store, useStore } from "../store";
+import { IconBag } from "./icons";
 
 function Tag({ r, selected }: { r: RobotState; selected: boolean }) {
   const { sim, ui } = useStore();
@@ -38,6 +39,21 @@ function Tag({ r, selected }: { r: RobotState; selected: boolean }) {
       )}
       {!r.flat && !r.charging && r.battery < LOW_BATTERY && (
         <span className="warn">{Math.floor(r.battery)}%</span>
+      )}
+      {r.holding.length > 0 && (
+        <button
+          type="button"
+          className="tag-bag"
+          title={`What ${r.label} carries`}
+          aria-label={`What ${r.label} carries (${r.holding.length})`}
+          onClick={(e) => {
+            e.stopPropagation();
+            store.set({ info: { kind: "inventory", id: r.id }, menu: null });
+          }}
+        >
+          <IconBag />
+          {r.holding.length}
+        </button>
       )}
       {(selected || live) && !close && (
         <button

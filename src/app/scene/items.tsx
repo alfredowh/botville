@@ -4,22 +4,9 @@
 // recorded and live attempts (G1Mesh) and for what a G1 carries between jobs (RobotMesh).
 import { useMemo } from "react";
 import { LatheGeometry, Vector2 } from "three";
-import type { ItemKind } from "../../core/types";
 
 /** The models (measure/g1 item kinds). */
 export type ItemModel = "bowl" | "can" | "bag" | "wcan" | "board" | "pot" | "groceries";
-
-/** What each carried item of the house simulation looks like. */
-export const HELD_MODEL: Record<ItemKind, ItemModel> = {
-  dishDirty: "bowl",
-  dishClean: "bowl",
-  drink: "can",
-  water: "wcan",
-  trash: "bag",
-  utensil: "board",
-  pot: "pot",
-  groceries: "groceries",
-};
 
 /** A bowl turned on a lathe: 16 cm across, 5.5 cm high, a 9 cm foot (g1lib "bowl"). */
 function Bowl({ dirty = false }: { dirty?: boolean }) {

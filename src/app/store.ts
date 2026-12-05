@@ -29,7 +29,9 @@ export type InfoTarget =
   | { kind: "robot"; id: string }
   | { kind: "object"; id: string }
   | { kind: "home" }
-  | { kind: "log" };
+  | { kind: "log" }
+  /** what a robot carries (id), or every robot */
+  | { kind: "inventory"; id?: string };
 
 export interface UiState {
   mode: Mode;

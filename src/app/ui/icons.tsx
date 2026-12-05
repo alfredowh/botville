@@ -51,6 +51,14 @@ export const IconList = () => (
   </Svg>
 );
 
+/** A backpack: what the robots carry. */
+export const IconBag = () => (
+  <Svg>
+    <path d="M6 9a6 6 0 0 1 12 0v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" />
+    <path d="M9 9V6a3 3 0 0 1 6 0v3M9 15h6" />
+  </Svg>
+);
+
 export const IconHouse = () => (
   <Svg>
     <path d="M3 11l9-7 9 7M5 9.5V20h14V9.5" />
