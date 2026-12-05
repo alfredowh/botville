@@ -29,4 +29,4 @@ A dry re-run of serveDrink and takeDrink reproduced their logged counts exactly,
 - Fill in the numbers: CHANGELOG (`RESULTS_PLACEHOLDER`), `measure/g1/README.md` results tables, `docs/results`.
 - Look at a fill and a water attempt in the Side view; commit; then the v0.8.0 release.
 
-**Status.** planned for v0.8 (in progress, uncommitted)
+**Status.** done in `d98732a` (filling 9/20 and 10/20 at 0.8 and 0.9 m, watering 20/20 at 0.5 and 0.7 m and 9/20 on the floor; tests green); ships with v0.9, which still needs the benchmark re-run (measured watering changes the house's results).
