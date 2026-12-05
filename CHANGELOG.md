@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-05
+
+Mika lives in the home: needs, a mood and a day of cooking, drinks, baths and sleep, on a 30-minute day; what they leave is the G1's queue, and the G1's measured jobs run live at 1x. Watering is measured, two-handed.
+
 - **A resident lives in the home:** Mika has needs (hunger, thirst, energy, fun, bladder, hygiene) that run down over the day and chooses what to do from them: cooking (fridge, cutting board, stove) and eating at the table, asking for a drink from the sofa, TV, reading, the toilet, a bath, going to work and shopping, sleeping. They walk the home on reserved paths like the robots (a robot standing in their way steps aside), drawn as a figure that walks, cuts, cooks, sits, reads, bathes and sleeps.
 - **Mood is the main score:** the Home card shows Mika's mood (miserable to very happy) and their low needs; its ⓘ lists the reasons (tidy home +, messy kitchen -, waiting for a drink -, a drink brought quickly +, a good meal +, slept well +) and the need bars. The benchmark keeps the comfort score.
 - **A 30-minute day:** in the app a 16-hour day lasts 30 real minutes at 1x and a night about 2 minutes; the G1 still moves and works at real speed, so it always has a queue. Assumed skills (timers) count on the household clock. The benchmark keeps real time.

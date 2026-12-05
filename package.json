@@ -1,6 +1,6 @@
 {
   "name": "botville",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "private": true,
   "description": "Design a home, put a measured Unitree G1 into it, supervise it in your browser.",
   "type": "module",
