@@ -778,6 +778,13 @@ h4 {
   white-space: nowrap;
 }
 
+/* phones only: the tab that tucks the bottom panel away and the corner button that brings it
+   back (see the phone media query) */
+.bar-collapse,
+.bar-open {
+  display: none;
+}
+
 /* HUD: bottom control bar */
 .hud-bottom {
   position: absolute;
@@ -1897,6 +1904,54 @@ fieldset.modes {
   }
   .app.driving .hud-bottom {
     display: none;
+  }
+  .bar-collapse {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 64px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: 12px 12px 0 0;
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    color: var(--muted);
+  }
+  .app.bar-collapsed .hud-bottom {
+    display: none;
+  }
+  .app.bar-collapsed .bar-open {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border-radius: 50%;
+    z-index: 20;
+    color: var(--text);
+  }
+  .app.driving .bar-open {
+    display: none;
+  }
+  /* the Home card fits its two buttons beside the brand toolbar */
+  .hud-home .row {
+    gap: 6px;
+  }
+  .hud-home .info-btn {
+    width: 34px;
+    min-width: 34px;
+  }
+  .score-ring {
+    width: 40px;
+    height: 40px;
   }
   .app.driving .live-touch {
     bottom: 8px;

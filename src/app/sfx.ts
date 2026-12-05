@@ -7,6 +7,7 @@
 // `sfx` plays them, when "Sound effects" is on in Settings (the default), sound is not muted and
 // the page is visible.
 import type { LogEvent } from "../core/types";
+import { GESTURES } from "./music";
 import { settings } from "./settings";
 
 export type Cue =
@@ -164,13 +165,25 @@ class Sfx {
   private unlocked = false;
 
   init(): void {
-    const unlock = () => {
+    // phones only let a page start sound from a finished tap or a key press: create and wake the
+    // audio engine there, and keep trying on each gesture until it runs
+    const gesture = () => {
       this.unlocked = true;
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
+      const ctx = this.context();
+      if (!ctx) return;
+      const done = () => {
+        if (ctx.state !== "running") return;
+        for (const e of GESTURES) window.removeEventListener(e, gesture);
+      };
+      if (ctx.state === "running") done();
+      else void ctx.resume().then(done, () => {});
+      // older iPhones also want a sound started inside the tap: a silent one-sample buffer
+      const src = ctx.createBufferSource();
+      src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+      src.connect(ctx.destination);
+      src.start();
     };
-    window.addEventListener("pointerdown", unlock);
-    window.addEventListener("keydown", unlock);
+    for (const e of GESTURES) window.addEventListener(e, gesture);
   }
 
   /** Called every frame with the house: plays the cues of what just happened. */
@@ -183,39 +196,44 @@ class Sfx {
     for (const k of this.cues.direct(c, performance.now() / 1000)) this.play(k);
   }
 
+  /** the audio engine and its gentle chain (soft top end, then a short echo for air) */
+  private context(): AudioContext | null {
+    if (this.ctx) return this.ctx;
+    const AC =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return null;
+    const ctx = new AC();
+    const out = ctx.createGain();
+    out.gain.value = 0.22;
+    const tone = ctx.createBiquadFilter();
+    tone.type = "lowpass";
+    tone.frequency.value = 5000;
+    const delay = ctx.createDelay(1);
+    delay.delayTime.value = 0.19;
+    const fb = ctx.createGain();
+    fb.gain.value = 0.28;
+    const wet = ctx.createGain();
+    wet.gain.value = 0.22;
+    out.connect(tone);
+    tone.connect(ctx.destination);
+    tone.connect(delay);
+    delay.connect(fb);
+    fb.connect(delay);
+    delay.connect(wet);
+    wet.connect(ctx.destination);
+    this.ctx = ctx;
+    this.out = out;
+    return ctx;
+  }
+
   private ready(): boolean {
     const s = settings.get();
     if (!this.unlocked || s.muted || !s.sounds || document.visibilityState !== "visible")
       return false;
-    if (!this.ctx) {
-      const AC =
-        window.AudioContext ??
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AC) return false;
-      const ctx = new AC();
-      // a gentle chain: soft top end, then a short echo for air
-      const out = ctx.createGain();
-      out.gain.value = 0.22;
-      const tone = ctx.createBiquadFilter();
-      tone.type = "lowpass";
-      tone.frequency.value = 5000;
-      const delay = ctx.createDelay(1);
-      delay.delayTime.value = 0.19;
-      const fb = ctx.createGain();
-      fb.gain.value = 0.28;
-      const wet = ctx.createGain();
-      wet.gain.value = 0.22;
-      out.connect(tone);
-      tone.connect(ctx.destination);
-      tone.connect(delay);
-      delay.connect(fb);
-      fb.connect(delay);
-      delay.connect(wet);
-      wet.connect(ctx.destination);
-      this.ctx = ctx;
-      this.out = out;
-    }
-    if (this.ctx.state === "suspended") void this.ctx.resume();
+    const ctx = this.context();
+    if (!ctx) return false;
+    if (ctx.state === "suspended") void ctx.resume().catch(() => {});
     return true;
   }
 

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Music on phones (fix):** the music and sound effects now start with the first tap on a phone. Phones only allow sound from a finished tap, not from the touch starting; the first start was refused and never retried.
+- **Tuck the robot panel away (phones):** a tab on the bottom panel hides it, a round button in the corner brings it back; the Home card no longer cuts off its log button.
 ## [0.8.0] - 2026-12-05
 
 The G1 runs live in the house: look closely and its measured programs run in physics, take over its hand at any moment, on a phone too; with music, sound effects and settings.

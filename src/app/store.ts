@@ -36,6 +36,8 @@ export interface UiState {
   help: boolean;
   /** the settings panel is open */
   settings: boolean;
+  /** phones: the bottom panel is tucked away (a corner button brings it back) */
+  barCollapsed: boolean;
   info: InfoTarget | null;
   /** build mode: the wall tool is on, and the edge under the pointer */
   wallTool: boolean;
@@ -96,6 +98,7 @@ class Store {
     hover: null,
     help: !helpSeen(),
     settings: false,
+    barCollapsed: false,
     info: null,
     wallTool: false,
     wallHover: null,

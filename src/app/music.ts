@@ -1,7 +1,8 @@
 // Background music: Botville's four generated tracks (public/audio, made by scripts/music.ts).
 // The chosen track (Settings > Sound; "Night Charge" by default) plays on a loop, or all four in
 // turn, with a quiet pause between plays, as cosy life-sims do. Browsers only play sound after the
-// player has interacted with the page, so the music starts on the first click, tap or key press.
+// player has interacted with the page, so the music starts on the first click, tap or key press
+// (and every later one tries again until it plays).
 import { ALL_TRACKS, settings, type TrackChoice } from "./settings";
 
 export const TRACKS = [
@@ -26,26 +27,35 @@ export function nextIndex(choice: TrackChoice, index: number): number {
   return choice === ALL_TRACKS ? (index + 1) % TRACKS.length : startIndex(choice);
 }
 
+/** Events that let a page start sound. On phones a touch counts when it ends (pointerup,
+ * touchend, click), not when it starts, so pointerdown alone is not enough. */
+export const GESTURES = ["pointerup", "touchend", "click", "keydown"] as const;
+
 class Music {
-  private audio: HTMLAudioElement | null = null;
+  /** one audio element for every track: iPhones only let an element play later on if it was
+   * first started inside a tap */
+  private el: HTMLAudioElement | null = null;
+  /** the track whose file is in `el` */
+  private loaded: number | null = null;
   private index = 0;
   private choice: TrackChoice | null = null;
+  /** the player has interacted with the page, so playing may be allowed */
   private unlocked = false;
+  /** fading out the old track before the new one starts */
+  private switching = false;
   private gapTimer: ReturnType<typeof setTimeout> | undefined;
   private fade: number | undefined;
   /** title of the track playing, for the settings panel */
   playing: string | null = null;
   private listeners = new Set<() => void>();
+  private onGesture = () => {
+    this.unlocked = true;
+    this.apply();
+  };
 
   init(): void {
-    const unlock = () => {
-      this.unlocked = true;
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
-      this.apply();
-    };
-    window.addEventListener("pointerdown", unlock);
-    window.addEventListener("keydown", unlock);
+    // every gesture retries until a track has really started (a refused play waits for the next)
+    for (const e of GESTURES) window.addEventListener(e, this.onGesture);
     settings.subscribe(() => this.apply());
     document.addEventListener("visibilitychange", () => this.apply());
   }
@@ -64,68 +74,91 @@ class Music {
 
   /** follow the settings and page visibility: play, pause, change the volume or the track */
   private apply(): void {
+    if (this.switching) return;
     const s = settings.get();
+    const el = this.el;
     if (this.choice !== s.track) {
-      // another track chosen: fade the old one out, start the new one from its beginning
+      // another track chosen: fade the old one out, then start the new one from its beginning
       this.choice = s.track;
       this.index = startIndex(s.track);
       clearTimeout(this.gapTimer);
-      const old = this.audio;
-      this.audio = null;
-      if (old) {
-        old.onended = null;
-        this.fadeTo(0, () => old.pause(), old);
+      if (el && !el.paused) {
+        this.switching = true;
+        this.fadeTo(0, () => {
+          el.pause();
+          this.switching = false;
+          this.apply();
+        });
+        return;
       }
     }
     const want = this.unlocked && !s.muted && s.music && document.visibilityState === "visible";
     if (!want) {
       clearTimeout(this.gapTimer);
-      if (this.audio && !this.audio.paused) this.fadeTo(0, () => this.audio?.pause());
-      this.playing = null;
-      this.notify();
+      if (el && !el.paused) this.fadeTo(0, () => el.pause());
+      if (this.playing) {
+        this.playing = null;
+        this.notify();
+      }
       return;
     }
-    if (!this.audio) this.start();
-    else if (this.audio.paused) {
-      void this.audio.play().catch(() => {});
-      this.fadeTo(this.target());
-      this.playing = TRACKS[this.index]?.title ?? null;
-      this.notify();
-    } else this.fadeTo(this.target());
+    this.play();
   }
 
-  private start(): void {
+  private play(): void {
+    const el = this.element();
     const t = TRACKS[this.index];
     if (!t) return;
-    const a = new Audio(`${import.meta.env.BASE_URL}audio/${t.file}`);
-    a.volume = 0;
-    a.onended = () => {
-      this.audio = null;
+    if (this.loaded !== this.index) {
+      el.src = `${import.meta.env.BASE_URL}audio/${t.file}`;
+      el.volume = 0;
+      this.loaded = this.index;
+    }
+    if (!el.paused) {
+      this.fadeTo(this.target());
+      return;
+    }
+    el.play().then(
+      () => {
+        for (const e of GESTURES) window.removeEventListener(e, this.onGesture);
+        this.playing = t.title;
+        this.notify();
+        this.fadeTo(this.target());
+      },
+      () => {
+        // refused (no gesture yet that the browser accepts): the next tap or key tries again
+        this.playing = null;
+        this.notify();
+      },
+    );
+  }
+
+  private element(): HTMLAudioElement {
+    if (this.el) return this.el;
+    const el = new Audio();
+    el.preload = "auto";
+    el.onended = () => {
       this.playing = null;
       this.notify();
       this.index = nextIndex(this.choice ?? ALL_TRACKS, this.index);
       this.gapTimer = setTimeout(() => this.apply(), PAUSE_MS);
     };
-    this.audio = a;
-    void a.play().catch(() => {});
-    this.fadeTo(this.target());
-    this.playing = t.title;
-    this.notify();
+    this.el = el;
+    return el;
   }
 
-  /** fade `a` (the playing track by default) to volume `v` */
-  private fadeTo(v: number, done?: () => void, a = this.audio): void {
+  /** fade the music to volume `v` */
+  private fadeTo(v: number, done?: () => void): void {
+    const a = this.el;
     if (!a) return;
-    if (a === this.audio) cancelAnimationFrame(this.fade ?? 0);
+    cancelAnimationFrame(this.fade ?? 0);
     const from = a.volume;
     const t0 = performance.now();
     const step = () => {
       const u = Math.min(1, (performance.now() - t0) / FADE_MS);
       a.volume = from + (v - from) * u;
-      if (u < 1) {
-        const id = requestAnimationFrame(step);
-        if (a === this.audio) this.fade = id;
-      } else done?.();
+      if (u < 1) this.fade = requestAnimationFrame(step);
+      else done?.();
     };
     step();
   }

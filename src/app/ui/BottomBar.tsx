@@ -4,6 +4,7 @@ import { CAMERA_MODES, type CameraMode, store, useStore } from "../store";
 import { ITEM_LABEL, robotStatus } from "./describe";
 import {
   IconBolt,
+  IconChevron,
   IconHammer,
   IconHouse,
   IconInfo,
@@ -270,18 +271,39 @@ export function BottomBar() {
   const { sim, ui } = useStore();
   const r = (ui.selectedRobot ? sim.robot(ui.selectedRobot) : undefined) ?? sim.robots[0];
   return (
-    <div className="hud-bottom panel">
-      <div className="portraits" role="toolbar" aria-label="Robots (Tab to switch)">
-        {sim.robots.map((q) => (
-          <Portrait key={q.id} r={q} selected={q.id === r?.id} />
-        ))}
+    <>
+      <div className="hud-bottom panel">
+        {/* phones: tuck the panel away; the corner button brings it back */}
+        <button
+          type="button"
+          className="bar-collapse"
+          onClick={() => store.set({ barCollapsed: true })}
+          aria-label="Hide the robot panel"
+          title="Hide the robot panel"
+        >
+          <IconChevron dir="down" />
+        </button>
+        <div className="portraits" role="toolbar" aria-label="Robots (Tab to switch)">
+          {sim.robots.map((q) => (
+            <Portrait key={q.id} r={q} selected={q.id === r?.id} />
+          ))}
+        </div>
+        {r ? (
+          <RobotDetail r={r} />
+        ) : (
+          <div className="detail small muted">No robots yet. Add some in Build mode.</div>
+        )}
+        <TimeControls />
       </div>
-      {r ? (
-        <RobotDetail r={r} />
-      ) : (
-        <div className="detail small muted">No robots yet. Add some in Build mode.</div>
-      )}
-      <TimeControls />
-    </div>
+      <button
+        type="button"
+        className="bar-open panel"
+        onClick={() => store.set({ barCollapsed: false })}
+        aria-label="Show the robot panel"
+        title="Show the robot panel"
+      >
+        <IconChevron dir="up" />
+      </button>
+    </>
   );
 }

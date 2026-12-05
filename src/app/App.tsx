@@ -96,7 +96,9 @@ export function App() {
   useKeys();
   useSharedHome();
   return (
-    <div className={`app mode-${ui.mode}${driving ? " driving" : ""}`}>
+    <div
+      className={`app mode-${ui.mode}${driving ? " driving" : ""}${ui.barCollapsed ? " bar-collapsed" : ""}`}
+    >
       <div className="stage">
         <Scene />
       </div>

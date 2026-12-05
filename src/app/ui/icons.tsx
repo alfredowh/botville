@@ -113,3 +113,10 @@ export function IconSound({ muted = false }: { muted?: boolean }) {
     </Svg>
   );
 }
+
+/** A chevron pointing up or down (show or hide a panel). */
+export const IconChevron = ({ dir }: { dir: "up" | "down" }) => (
+  <Svg>
+    <path d={dir === "up" ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />
+  </Svg>
+);
