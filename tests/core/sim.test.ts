@@ -3,6 +3,7 @@ import { runDay, uncoveredTasks } from "../../src/core/benchmark";
 import { Grid } from "../../src/core/grid";
 import { distanceField } from "../../src/core/pathfinding";
 import {
+  defaultHome,
   robotFriendly,
   starterApartment,
   upgradeHome,
@@ -251,5 +252,24 @@ describe("layout export", () => {
     fridge.state.open = true;
     sim.runFor(180);
     expect(fridge.state.open).toBe(false);
+  });
+});
+
+describe("one dock per robot (the app)", () => {
+  it("one G1 keeps one dock; a second G1 gets its own beside it", () => {
+    const sim = new Simulation(defaultHome(), { seed: 1, fleet: ["g1"] });
+    expect(sim.objectsOfType("dock").length).toBe(3); // the home as built
+    sim.fitDocks();
+    const [d1] = sim.objectsOfType("dock");
+    expect(sim.objectsOfType("dock").length).toBe(1);
+    expect(sim.robots[0]?.dockId).toBe(d1?.id);
+    const r = sim.addRobot("g1");
+    if (typeof r === "string") throw new Error(r);
+    sim.fitDocks();
+    const docks = sim.objectsOfType("dock");
+    expect(docks.length).toBe(2);
+    expect(r.dockId).not.toBe(d1?.id);
+    const d2 = docks.find((d) => d.id === r.dockId);
+    expect(Math.abs((d2?.x ?? 99) - (d1?.x ?? 0)) + Math.abs((d2?.y ?? 99) - (d1?.y ?? 0))).toBe(1);
   });
 });

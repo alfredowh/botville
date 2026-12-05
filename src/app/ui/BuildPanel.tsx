@@ -282,7 +282,10 @@ export function BuildPanel() {
                   onClick={() => {
                     const r = sim.addRobot(s.id);
                     if (typeof r === "string") store.toast(r);
-                    else store.set({ selectedRobot: r.id });
+                    else {
+                      sim.fitDocks(); // a dock for the new robot, beside the others
+                      store.set({ selectedRobot: r.id });
+                    }
                   }}
                 >
                   + Add

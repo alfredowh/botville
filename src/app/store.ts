@@ -187,7 +187,7 @@ class Store {
   household: ResidentConfig[];
 
   private makeSim(layout: Layout, fleet: string[]): Simulation {
-    return new Simulation(layout, {
+    const sim = new Simulation(layout, {
       seed: urlSeed() ?? Date.now() % 100000,
       fleet,
       autonomy: true,
@@ -195,6 +195,9 @@ class Store {
       resident: this.household,
       clock: GAME_CLOCK,
     });
+    // as many docks as robots: one G1, one dock
+    sim.fitDocks();
+    return sim;
   }
 
   /** Someone moves in (back) or out; at least one person keeps living here. */

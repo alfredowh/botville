@@ -1227,6 +1227,55 @@ export class Simulation {
     return null;
   }
 
+  /** One dock per robot (the app; the benchmark keeps the homes' docks as they are): docks no
+   * robot uses are taken away, and a robot without one gets a new dock beside the others (or
+   * near where it stands). */
+  fitDocks(): void {
+    let changed = false;
+    for (const r of this.robots) this.ensureDock(r);
+    const used = new Set(this.robots.map((r) => r.dockId));
+    const spare = this.objectsOfType("dock").filter((d) => !used.has(d.id));
+    if (spare.length) {
+      const gone = new Set(spare.map((d) => d.id));
+      this.layout.objects = this.layout.objects.filter((o) => !gone.has(o.id));
+      changed = true;
+    }
+    for (const r of this.robots) {
+      if (r.dockId && this.obj(r.dockId)) continue;
+      const docks = this.objectsOfType("dock");
+      const near: { x: number; y: number; rot: Rot }[] = [];
+      for (const d of docks)
+        for (let k = 1; k <= 4; k++)
+          for (const [dx, dy] of [
+            [k, 0],
+            [-k, 0],
+            [0, k],
+            [0, -k],
+          ] as const)
+            near.push({ x: d.x + dx, y: d.y + dy, rot: d.rot });
+      for (let k = 0; k <= 3; k++)
+        for (let dy = -k; dy <= k; dy++)
+          for (let dx = -k; dx <= k; dx++)
+            near.push({ x: r.cell.x + dx, y: r.cell.y + dy, rot: 0 });
+      const at = near.find((c) => this.canPlace("dock", c.x, c.y, c.rot) === null);
+      if (!at) continue;
+      const t = CATALOG.dock as (typeof CATALOG)[string];
+      let id = `dock-${++this.objCounter}`;
+      while (this.obj(id)) id = `dock-${++this.objCounter}`;
+      this.layout.objects.push({
+        id,
+        type: "dock",
+        x: at.x,
+        y: at.y,
+        rot: at.rot,
+        state: structuredClone(t.initial),
+      });
+      r.dockId = id;
+      changed = true;
+    }
+    if (changed) this.rebuild("One dock per robot");
+  }
+
   removeRobot(id: string): void {
     const r = this.robot(id);
     if (!r) return;
