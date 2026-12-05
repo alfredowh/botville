@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" font-family="Inter, system-ui, sans-serif">
-<title>Botville v0.7.0: comfort vs G1 speed</title>
+<title>Botville v0.8.0: comfort vs G1 speed</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="20" y="26" font-size="16" font-weight="700" fill="#1d2730">How fast must the G1 be? Average comfort by slowness</text>
 <text x="20" y="44" font-size="12" fill="#6a7682">time for an assumed chore relative to a person (default 4×) · robot-friendly apartment · 5 seeds per point</text>
@@ -12,17 +12,17 @@
 <text x="252.66666666666666" y="364" text-anchor="middle" font-size="12" fill="#6a7682">4×</text>
 <text x="441.3333333333333" y="364" text-anchor="middle" font-size="12" fill="#6a7682">6×</text>
 <text x="630" y="364" text-anchor="middle" font-size="12" fill="#6a7682">8×</text>
-<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="64,90.43138641301573 252.66666666666666,93.07521004910862 441.3333333333333,94.48247206783716 630,103.38337380709692"/>
-<circle cx="64" cy="90.43138641301573" r="4.5" fill="#2a78d6" stroke="#fff" stroke-width="2"><title>G1, 2× slower: 95.2</title></circle>
-<circle cx="252.66666666666666" cy="93.07521004910862" r="4.5" fill="#2a78d6" stroke="#fff" stroke-width="2"><title>G1, 4× slower: 94.9</title></circle>
-<circle cx="441.3333333333333" cy="94.48247206783716" r="4.5" fill="#2a78d6" stroke="#fff" stroke-width="2"><title>G1, 6× slower: 94.7</title></circle>
-<circle cx="630" cy="103.38337380709692" r="4.5" fill="#2a78d6" stroke="#fff" stroke-width="2"><title>G1, 8× slower: 93.4</title></circle>
-<text x="642" y="107.38337380709692" font-size="12" fill="#1d2730">G1</text>
-<polyline fill="none" stroke="#eb6834" stroke-width="2" points="64,89.51966873797502 252.66666666666666,92.13243240676982 441.3333333333333,91.91181281408396 630,92.47931452361235"/>
-<circle cx="64" cy="89.51966873797502" r="4.5" fill="#eb6834" stroke="#fff" stroke-width="2"><title>2x G1, 2× slower: 95.3</title></circle>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="64,90.38872513755945 252.66666666666666,93.07550236365981 441.3333333333333,94.48275867405232 630,103.38367444631112"/>
+<circle cx="64" cy="90.38872513755945" r="4.5" fill="#2a78d6" stroke="#fff" stroke-width="2"><title>G1, 2× slower: 95.2</title></circle>
+<circle cx="252.66666666666666" cy="93.07550236365981" r="4.5" fill="#2a78d6" stroke="#fff" stroke-width="2"><title>G1, 4× slower: 94.9</title></circle>
+<circle cx="441.3333333333333" cy="94.48275867405232" r="4.5" fill="#2a78d6" stroke="#fff" stroke-width="2"><title>G1, 6× slower: 94.7</title></circle>
+<circle cx="630" cy="103.38367444631112" r="4.5" fill="#2a78d6" stroke="#fff" stroke-width="2"><title>G1, 8× slower: 93.4</title></circle>
+<text x="642" y="107.38367444631112" font-size="12" fill="#1d2730">G1</text>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" points="64,89.47685619152034 252.66666666666666,92.13243240676982 441.3333333333333,91.86900026762947 630,92.43650197715775"/>
+<circle cx="64" cy="89.47685619152034" r="4.5" fill="#eb6834" stroke="#fff" stroke-width="2"><title>2x G1, 2× slower: 95.4</title></circle>
 <circle cx="252.66666666666666" cy="92.13243240676982" r="4.5" fill="#eb6834" stroke="#fff" stroke-width="2"><title>2x G1, 4× slower: 95.0</title></circle>
-<circle cx="441.3333333333333" cy="91.91181281408396" r="4.5" fill="#eb6834" stroke="#fff" stroke-width="2"><title>2x G1, 6× slower: 95.0</title></circle>
-<circle cx="630" cy="92.47931452361235" r="4.5" fill="#eb6834" stroke="#fff" stroke-width="2"><title>2x G1, 8× slower: 94.9</title></circle>
-<text x="642" y="96.47931452361235" font-size="12" fill="#1d2730">2x G1</text>
-<text x="347" y="382" text-anchor="middle" font-size="12" fill="#6a7682">G1 work time vs a person · v0.7.0 (532066a) · specs are assumptions</text>
+<circle cx="441.3333333333333" cy="91.86900026762947" r="4.5" fill="#eb6834" stroke="#fff" stroke-width="2"><title>2x G1, 6× slower: 95.0</title></circle>
+<circle cx="630" cy="92.43650197715775" r="4.5" fill="#eb6834" stroke="#fff" stroke-width="2"><title>2x G1, 8× slower: 94.9</title></circle>
+<text x="642" y="96.43650197715775" font-size="12" fill="#1d2730">2x G1</text>
+<text x="347" y="382" text-anchor="middle" font-size="12" fill="#6a7682">G1 work time vs a person · v0.8.0 (a0019ce) · specs are assumptions</text>
 </svg>
