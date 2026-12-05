@@ -152,7 +152,9 @@ class LiveController {
       this.vibrate();
       return;
     }
-    if (!liveWanted(ui) || !ui.selectedRobot) return;
+    // while the house fast-forwards (the resident is out), jobs play their recorded rollouts
+    const speed = store.fastForward()?.speed ?? ui.speed;
+    if (!liveWanted({ ...ui, speed }) || !ui.selectedRobot) return;
     const r = sim.robot(ui.selectedRobot);
     const att = r?.attempt;
     if (this.measuredOnly && this.measuredOnly.attempt !== att) {

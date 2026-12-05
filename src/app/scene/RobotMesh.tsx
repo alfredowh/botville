@@ -1,8 +1,7 @@
-import { Html } from "@react-three/drei";
 import { type ThreeEvent, useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group } from "three";
-import { LOW_BATTERY, type RobotState, robotPose } from "../../core/sim";
+import { type RobotState, robotPose } from "../../core/sim";
 import { CELL_M } from "../../core/slots";
 import { store } from "../store";
 import { G1Body } from "./G1Mesh";
@@ -55,13 +54,6 @@ export function RobotMesh({
     g.rotation.y += dh * 0.25;
   });
 
-  const c = r.spec.color;
-  const progress =
-    r.phase === "working" && r.workEnd >= 0
-      ? 1 - (r.workEnd - store.sim.tick) / Math.max(1, r.workTotal)
-      : null;
-  const statusY = 2.7;
-
   return (
     <group ref={root} onClick={onClick}>
       {selected && (
@@ -72,28 +64,6 @@ export function RobotMesh({
       )}
       <G1Body r={r} />
       {!r.attempt && <Held r={r} y={1.35} spread={0.4} />}
-      <Html
-        zIndexRange={[10, 0]}
-        center
-        position={[0, statusY, 0]}
-        className={`robot-tag${selected ? " sel" : ""}`}
-      >
-        <span className="dot" style={{ background: c }} />
-        {r.label}
-        {progress !== null && (
-          <span className="bar">
-            <span style={{ width: `${Math.round(Math.max(0, Math.min(1, progress)) * 100)}%` }} />
-          </span>
-        )}
-        {r.phase === "blocked" && <span className="warn">waiting</span>}
-        {r.flat && <span className="warn">battery empty</span>}
-        {!r.flat && r.charging && r.battery < 99.5 && (
-          <span className="muted">⚡{Math.floor(r.battery)}%</span>
-        )}
-        {!r.flat && !r.charging && r.battery < LOW_BATTERY && (
-          <span className="warn">{Math.floor(r.battery)}%</span>
-        )}
-      </Html>
     </group>
   );
 }

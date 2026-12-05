@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- **Live physics, smaller:** the live panel minimizes to one line (a pulsing dot, the job, who drives) and opens again with its arrow; on phones it starts minimized. The box that said "the house waits for it" is gone. Looking closely with no job running shows a one-line indicator; its ⓘ explains.
+- **Watch through its eyes:** the selected G1's tag above its head has an eye button (a red "Live" button while a job runs live): it switches to the Eyes camera with the live panel open. A house button at the top left goes back to the whole home. The robot tags show again (they had stopped rendering).
+- **The home fills the screen:** Home (and the house button, and opening the page) frames the whole home in the space between the panels; on a tall phone screen it looks along the home's long side from higher up, so the plan stands upright.
+- **Fast forward while Mika is out:** at work or shopping the house runs at ×10 until they come back (a message when it starts and ends, and a chip under their mood); live physics waits until then. Switch it off in Settings, Time.
+- **Mika's proportions:** shorter legs, a longer torso, longer arms and a slightly bigger head; asking for a drink, the elbow bends and the hand opens palm up with fingers and thumb.
+- **The G1 looks busy:** in jobs without a recorded rollout (assumed skills) it leans in and works with both hands instead of standing still.
+
 ## [0.9.0] - 2026-12-05
 
 Mika lives in the home: needs, a mood and a day of cooking, drinks, baths and sleep, on a 30-minute day; what they leave is the G1's queue, and the G1's measured jobs run live at 1x. Watering is measured, two-handed.

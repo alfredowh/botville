@@ -14,29 +14,30 @@ import { ItemMesh } from "./items";
 import { M } from "./ObjectMesh";
 import { Ball, HAIR, Limb, SeatedPerson, SHIRT, SHOES, SKIN, TROUSERS, type V3 } from "./Person";
 
-const HIP = 1.5;
-const SHOULDER: V3 = [0.19, 2.3, 0];
+// an adult about 1.6 m tall (scene units, one per 0.6 m): hips at 0.82 m, shoulders at 1.33 m
+const HIP = 1.36;
+const SHOULDER: V3 = [0.21, 2.22, 0];
 
 /** One leg hanging from the hip (pivot at the group origin). */
 function Leg() {
   return (
     <>
-      <Limb a={[0, 0, 0]} b={[0, -0.75, 0.02]} r={0.075} c={TROUSERS} />
-      <Limb a={[0, -0.75, 0.02]} b={[0, -1.42, 0]} r={0.06} c={TROUSERS} />
-      <Ball p={[0, -1.46, 0.06]} r={0.065} c={SHOES} s={[0.9, 0.6, 1.5]} />
+      <Limb a={[0, 0, 0]} b={[0, -0.64, 0.02]} r={0.08} c={TROUSERS} />
+      <Limb a={[0, -0.64, 0.02]} b={[0, -1.27, 0]} r={0.062} c={TROUSERS} />
+      <Ball p={[0, -1.31, 0.06]} r={0.065} c={SHOES} s={[0.9, 0.6, 1.5]} />
     </>
   );
 }
 
 /** One arm hanging from the shoulder (pivot at the group origin), or reaching forward. */
 function Arm({ forward = false }: { forward?: boolean }) {
-  const elbow: V3 = forward ? [0, -0.32, 0.18] : [0, -0.38, 0];
-  const hand: V3 = forward ? [0, -0.42, 0.52] : [0, -0.76, 0.03];
+  const elbow: V3 = forward ? [0, -0.44, 0.18] : [0, -0.5, 0];
+  const hand: V3 = forward ? [0, -0.62, 0.55] : [0, -0.93, 0.04];
   return (
     <>
-      <Limb a={[0, 0, 0]} b={elbow} r={0.055} c={SHIRT} />
-      <Limb a={elbow} b={hand} r={0.045} c={SKIN} />
-      <Ball p={hand} r={0.05} c={SKIN} />
+      <Limb a={[0, 0, 0]} b={elbow} r={0.058} c={SHIRT} />
+      <Limb a={elbow} b={hand} r={0.046} c={SKIN} />
+      <Ball p={hand} r={0.052} c={SKIN} s={[0.9, 1.1, 1]} />
     </>
   );
 }
@@ -62,11 +63,11 @@ function Standing({ walking, working, holding, book }: Props) {
       <group ref={legR} position={[0.09, HIP, 0]}>
         <Leg />
       </group>
-      <Ball p={[0, HIP + 0.04, 0]} r={0.15} c={TROUSERS} s={[1.25, 0.75, 0.95]} />
-      <Limb a={[0, HIP + 0.16, 0]} b={[0, 2.2, -0.01]} r={0.16} c={SHIRT} />
-      <Limb a={[0, 2.3, 0]} b={[0, 2.42, 0]} r={0.05} c={SKIN} />
-      <Ball p={[0, 2.58, 0.01]} r={0.135} c={SKIN} />
-      <Ball p={[0, 2.62, -0.02]} r={0.14} c={HAIR} s={[1, 0.85, 0.95]} />
+      <Ball p={[0, HIP + 0.04, 0]} r={0.17} c={TROUSERS} s={[1.2, 0.75, 0.95]} />
+      <Limb a={[0, HIP + 0.16, 0]} b={[0, 2.13, -0.01]} r={0.17} c={SHIRT} />
+      <Limb a={[0, 2.26, 0]} b={[0, 2.36, 0]} r={0.055} c={SKIN} />
+      <Ball p={[0, 2.52, 0.01]} r={0.155} c={SKIN} />
+      <Ball p={[0, 2.56, -0.02]} r={0.16} c={HAIR} s={[1, 0.85, 0.95]} />
       <group ref={armL} position={[-SHOULDER[0], SHOULDER[1], 0]}>
         <Arm forward={working || !!holding || book} />
       </group>
@@ -74,7 +75,7 @@ function Standing({ walking, working, holding, book }: Props) {
         <Arm forward={working || !!holding || book} />
       </group>
       {holding && (
-        <group position={[0, 1.88, 0.55]} scale={M}>
+        <group position={[0, 1.6, 0.56]} scale={M}>
           {holding === "groceries" ? (
             <ItemMesh kind="groceries" />
           ) : holding === "plate" ? (
@@ -91,7 +92,7 @@ function Standing({ walking, working, holding, book }: Props) {
         </group>
       )}
       {book && (
-        <mesh position={[0, 1.9, 0.5]} rotation={[-0.5, 0, 0]}>
+        <mesh position={[0, 1.66, 0.52]} rotation={[-0.5, 0, 0]}>
           <boxGeometry args={[0.28, 0.03, 0.2]} />
           <meshStandardMaterial color="#8a3b3b" />
         </mesh>
@@ -193,7 +194,7 @@ function useTag(root: React.RefObject<Group | null>) {
       d.style.display = "none";
       return;
     }
-    v.set(0, 3.15, 0);
+    v.set(0, 3.0, 0);
     g.localToWorld(v).project(camera);
     if (v.z > 1) {
       d.style.display = "none";

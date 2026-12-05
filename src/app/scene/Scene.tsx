@@ -7,6 +7,8 @@ import {
   type PerspectiveCamera as PCam,
   Vector3,
 } from "three";
+import { CATALOG } from "../../core/catalog";
+import { footprintSize } from "../../core/grid";
 import { robotPose } from "../../core/sim";
 import { CELL_M } from "../../core/slots";
 import type { Layout, WallEdge, WorldObject } from "../../core/types";
@@ -16,21 +18,121 @@ import { store, useStore } from "../store";
 import { ObjectMesh } from "./ObjectMesh";
 import { ResidentMesh } from "./ResidentMesh";
 import { RobotMesh } from "./RobotMesh";
+import { TagProjector } from "./tags";
 
 const WALL_H = 0.7;
 
-/** Fit the home into the space between the side panels, on load and on resize. */
-function CameraFit({ w, h }: { w: number; h: number }) {
-  const { camera, size } = useThree();
+/** The free part of the screen (px, canvas coordinates) between the panels: under the top
+ * widgets and above the bottom bar (or its corner button when it is tucked away). */
+function freeArea(width: number, height: number) {
+  const box = (sel: string) => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    const b = el.getBoundingClientRect();
+    return b.width > 0 && b.height > 0 ? b : null;
+  };
+  const brand = box(".hud-brand");
+  const home = box(".hud-home");
+  const phone = width <= 760;
+  // on wide screens the house may reach up beside the corner widgets; on phones they span the top
+  const top = phone
+    ? Math.max(brand?.bottom ?? 0, home?.bottom ?? 0) + 8
+    : (brand?.bottom ?? 60) + 4;
+  const bar = store.ui.barCollapsed ? box(".bar-open") : box(".hud-bottom");
+  const bottom = (bar ? bar.top : height - 140) - 8;
+  const side = phone ? 6 : 24;
+  return { left: side, right: width - side, top, bottom: Math.max(top + 120, bottom) };
+}
+
+/** The home view's direction on wide screens (from the home's centre to the camera). */
+const WIDE_VIEW = new Vector3(14, 18, 16);
+/** How steeply the home view looks down on tall screens (rad from the horizon). */
+const TALL_ELEVATION = 0.82;
+
+/** Frame the whole home (the floor and the walls' tops) to fill the free part of the screen, on
+ * load, on resize and whenever the home view is asked for (Home, the house button). */
+function CameraFit({ layout }: { layout: Layout }) {
+  const { camera, size, controls } = useThree() as unknown as {
+    camera: import("three").OrthographicCamera;
+    size: { width: number; height: number };
+    controls: { target: Vector3; update: () => void } | null;
+  };
+  const { ui } = useStore();
+  const w = layout.width;
+  const h = layout.height;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refit on a home-view request too
   useEffect(() => {
-    if (camera.type !== "OrthographicCamera") return;
-    // the HUD leaves the full width and the height between the top widgets and the bottom bar
-    const reservedH = size.width > 760 ? 230 : 300;
-    const avail = Math.max(240, size.width - 48);
-    const zoom = Math.min(avail / ((w + h) * 0.76), (size.height - reservedH) / ((w + h) * 0.6));
-    camera.zoom = Math.max(15, zoom);
-    camera.updateProjectionMatrix();
-  }, [camera, size.width, size.height, w, h]);
+    if (camera.type !== "OrthographicCamera" || store.ui.camera !== "overview") return;
+    const fit = () => {
+      if (!controls) return;
+      // the home view's angle: on a wide screen diagonally from above (the whole floor plan as a
+      // diamond); on a tall one (a phone) along the home's long side and steeper, so the plan
+      // stands upright and fills the screen
+      const dist = camera.position.distanceTo(controls.target);
+      const tall = size.height > size.width * 1.15;
+      const dir = tall
+        ? (w >= h ? new Vector3(1, 0, 0) : new Vector3(0, 0, 1))
+            .multiplyScalar(Math.cos(TALL_ELEVATION))
+            .add(new Vector3(0, Math.sin(TALL_ELEVATION), 0))
+        : WIDE_VIEW.clone().normalize();
+      const offset = dir.multiplyScalar(dist);
+      const centre = new Vector3(w / 2, 0, h / 2);
+      camera.position.copy(centre).add(offset);
+      camera.lookAt(centre);
+      camera.updateMatrixWorld();
+      const e = camera.matrixWorld.elements;
+      const right = new Vector3(e[0], e[1], e[2]);
+      const up = new Vector3(e[4], e[5], e[6]);
+      let x0 = Infinity;
+      let x1 = -Infinity;
+      let y0 = Infinity;
+      let y1 = -Infinity;
+      // the floor's and walls' corners, and the tops of tall furniture (a fridge)
+      const pts: [number, number, number][] = [];
+      for (const [x, z] of [
+        [0, 0],
+        [w, 0],
+        [0, h],
+        [w, h],
+      ] as const)
+        for (const y of [0, WALL_H]) pts.push([x, y, z]);
+      for (const o of layout.objects) {
+        const top = (CATALOG[o.type]?.h ?? 0) / CELL_M;
+        if (top <= WALL_H) continue;
+        const { w: ow, d: od } = footprintSize(o.type, o.rot);
+        for (const [x, z] of [
+          [o.x, o.y],
+          [o.x + ow, o.y],
+          [o.x, o.y + od],
+          [o.x + ow, o.y + od],
+        ])
+          pts.push([x ?? 0, top, z ?? 0]);
+      }
+      for (const [x, y, z] of pts) {
+        const p = new Vector3(x, y, z).sub(centre);
+        const a = p.dot(right);
+        const b = p.dot(up);
+        x0 = Math.min(x0, a);
+        x1 = Math.max(x1, a);
+        y0 = Math.min(y0, b);
+        y1 = Math.max(y1, b);
+      }
+      const f = freeArea(size.width, size.height);
+      const zoom = Math.min((f.right - f.left) / (x1 - x0), (f.bottom - f.top) / (y1 - y0));
+      camera.zoom = Math.max(15, Math.min(120, zoom));
+      camera.updateProjectionMatrix();
+      // shift so the home's middle sits in the middle of the free area
+      const sx = ((f.left + f.right) / 2 - size.width / 2) / camera.zoom - (x0 + x1) / 2;
+      const sy = (size.height / 2 - (f.top + f.bottom) / 2) / camera.zoom - (y0 + y1) / 2;
+      const shift = right.multiplyScalar(-sx).add(up.multiplyScalar(-sy));
+      controls.target.copy(centre).add(shift);
+      camera.position.copy(controls.target).add(offset);
+      controls.update();
+    };
+    // after the panels have laid out
+    const id = requestAnimationFrame(fit);
+    return () => cancelAnimationFrame(id);
+  }, [camera, controls, size.width, size.height, w, h, ui.homeFit, ui.camera, ui.barCollapsed]);
   return null;
 }
 
@@ -198,6 +300,7 @@ function Driver() {
     if (!new URLSearchParams(window.location.search).has("debug")) return;
     const w = window as unknown as Record<string, unknown>;
     w.__bv = store;
+    w.__bvLive = live;
     w.__bvCamera = camera;
     w.__bvProject = (x: number, y: number, z: number) => {
       const v = new Vector3(x, y, z).project(camera);
@@ -392,7 +495,8 @@ export function Scene() {
   return (
     <Canvas shadows dpr={[1, 2]} onPointerMissed={() => store.set({ menu: null })}>
       <Driver />
-      <CameraFit w={L.width} h={L.height} />
+      <TagProjector />
+      <CameraFit layout={L} />
       <OrthographicCamera
         makeDefault={ui.camera !== "ego" && ui.camera !== "side"}
         position={[L.width / 2 + 14, 18, L.height / 2 + 16]}

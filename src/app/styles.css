@@ -507,7 +507,18 @@ h4 {
 }
 
 /* in-scene labels */
+.robot-tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+
 .robot-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -524,6 +535,37 @@ h4 {
 
 .robot-tag.sel {
   background: var(--sel);
+}
+
+.robot-tag .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* on the selected robot's tag: look through its eyes (and watch a live job) */
+.tag-eyes {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 2px;
+  min-width: 26px;
+  min-height: 22px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: #1d2730;
+  color: #fff;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.tag-eyes.live {
+  background: #fff;
+  color: #b3261e;
+  box-shadow: 0 0 0 1px #e0453a inset;
 }
 
 /* the resident's name and what they are doing, above their head */
@@ -789,6 +831,11 @@ h4 {
 .need-chip.bad {
   background: rgba(226, 92, 75, 0.15);
   color: #b23a2b;
+}
+
+.need-chip.ff {
+  background: #1d2730;
+  color: #fff;
 }
 
 .hud-feed {
@@ -1678,8 +1725,73 @@ fieldset.modes {
   inset: auto 12px 0;
 }
 
-.live-speed {
-  bottom: 140px;
+/* live physics, minimized: one line with a status dot */
+.live-pill {
+  position: absolute;
+  top: 64px;
+  left: 12px;
+  max-width: min(420px, calc(100vw - 24px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 12px;
+  font-size: 13px;
+  z-index: 5;
+}
+
+.live-pill b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.live-pill-info {
+  flex: 1 1 100%;
+}
+
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+  background: #e0453a;
+  animation: live-pulse 1.2s ease-in-out infinite;
+}
+
+.live-dot.idle,
+.live-dot.rec {
+  background: #9aa3aa;
+  animation: none;
+}
+
+.live-dot.ok {
+  background: #1baf7a;
+  animation: none;
+}
+
+.live-dot.bad {
+  background: #d9822b;
+  animation: none;
+}
+
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.icon-btn {
+  border: 1px solid var(--line, #dde2e6);
+  background: var(--panel-solid, #fff);
+  border-radius: 8px;
+  min-width: 30px;
+  min-height: 28px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
 }
 
 .bad-text {
@@ -1903,6 +2015,20 @@ fieldset.modes {
   }
   .clock {
     font-size: 15px;
+  }
+  /* the house button takes the speaker's place (mute stays in the settings, and M) */
+  .hud-brand:has(.home-view) .mute {
+    display: none;
+  }
+  .live-pill {
+    top: 86px;
+    left: 8px;
+    right: 8px;
+    max-width: none;
+  }
+  .icon-btn {
+    min-width: 40px;
+    min-height: 40px;
   }
   .live-panel {
     top: 86px;

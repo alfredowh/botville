@@ -4,7 +4,7 @@ import { sfx } from "../sfx";
 import { store, useStore } from "../store";
 import { InfoButton } from "./BottomBar";
 import { hhmm, NEED_LABEL } from "./describe";
-import { IconList, IconSound, Logo } from "./icons";
+import { IconHouse, IconList, IconSound, Logo } from "./icons";
 
 /** Mute or unmute all sound (music and effects); the same switch as in Settings > Sound. */
 export function toggleMute(): void {
@@ -38,6 +38,7 @@ export function mood(score: number): { word: string; cls: string } {
 }
 
 function Brand() {
+  const { ui } = useStore();
   return (
     <div className="hud-brand panel">
       <Logo />
@@ -61,6 +62,17 @@ function Brand() {
         ⚙
       </button>
       <MuteButton />
+      {ui.mode === "live" && ui.camera !== "overview" && (
+        <button
+          type="button"
+          className="btn icon small home-view"
+          onClick={() => store.goHome()}
+          aria-label="Back to the whole home"
+          title="Back to the whole home"
+        >
+          <IconHouse />
+        </button>
+      )}
     </div>
   );
 }
@@ -69,6 +81,7 @@ function Brand() {
 function MoodWidget({ r }: { r: ResidentState }) {
   const m = moodWord(r.mood);
   const low = lowNeeds(r).slice(0, 3);
+  const ff = store.fastForward();
   return (
     <div className="hud-home panel">
       <div className="row">
@@ -94,8 +107,13 @@ function MoodWidget({ r }: { r: ResidentState }) {
           <IconList />
         </button>
       </div>
-      {low.length > 0 && (
+      {(low.length > 0 || ff) && (
         <div className="need-chips">
+          {ff && (
+            <span className="need-chip ff" title="Settings: fast forward while they are out">
+              ⏩ ×{ff.speed} · {ff.why}
+            </span>
+          )}
           {low.map((w) => (
             <span key={w} className="need-chip bad">
               {w}

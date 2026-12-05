@@ -1,5 +1,6 @@
 // Player settings, kept in the browser (localStorage). Sound: mute all, background music (which
-// track, its volume) and sound effects; vibration feedback while you drive the G1. Sound and
+// track, its volume) and sound effects; vibration feedback while you drive the G1; time: fast
+// forward while the resident is out. Sound and
 // vibration are on by default; the music starts with "Night Charge".
 import { useSyncExternalStore } from "react";
 
@@ -19,6 +20,8 @@ export interface Settings {
   track: TrackChoice;
   /** short sounds for moments: a job done, a low battery, a drink request (src/app/sfx.ts) */
   sounds: boolean;
+  /** run the house fast while the resident is out (at work, shopping), back to normal on return */
+  fastWhileAway: boolean;
 }
 
 const KEY = "botville.settings.v1";
@@ -29,6 +32,7 @@ export const DEFAULTS: Settings = {
   musicVolume: 0.35,
   track: "night-charge",
   sounds: true,
+  fastWhileAway: true,
 };
 
 function load(): Settings {
@@ -41,6 +45,8 @@ function load(): Settings {
       vibration: typeof s.vibration === "boolean" ? s.vibration : DEFAULTS.vibration,
       music: typeof s.music === "boolean" ? s.music : DEFAULTS.music,
       sounds: typeof s.sounds === "boolean" ? s.sounds : DEFAULTS.sounds,
+      fastWhileAway:
+        typeof s.fastWhileAway === "boolean" ? s.fastWhileAway : DEFAULTS.fastWhileAway,
       musicVolume:
         typeof s.musicVolume === "number"
           ? Math.max(0, Math.min(1, s.musicVolume))

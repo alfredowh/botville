@@ -133,7 +133,7 @@ function CameraSwitch() {
           key={m}
           type="button"
           className={ui.camera === m ? "on" : ""}
-          onClick={() => store.set({ camera: m })}
+          onClick={() => (m === "overview" ? store.goHome() : store.set({ camera: m }))}
           title={`${CAMERA_LABEL[m].title} (C)`}
         >
           {CAMERA_LABEL[m].text}
@@ -243,7 +243,9 @@ function TimeControls() {
           </button>
         ))}
       </div>
-      <div className="speed-note small muted">{ui.speed === 0 ? "paused" : `${ui.speed}×`}</div>
+      <div className="speed-note small muted">
+        {ui.speed === 0 ? "paused" : `${store.speedNow()}×${store.fastForward() ? " (out)" : ""}`}
+      </div>
       <div className="modes">
         <button
           type="button"

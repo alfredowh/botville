@@ -1,15 +1,16 @@
 // Settings, general: sound (mute all, background music and which track, its volume, sound
-// effects) and vibration while you drive the G1. Kept in the browser (src/app/settings.ts).
+// effects), vibration while you drive the G1, and time (fast forward while the resident is out). Kept in the browser (src/app/settings.ts).
 // Each setting shows only its name; the ⓘ beside it opens a small pop-up with what it does.
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { music, TRACKS } from "../music";
 import { ALL_TRACKS, canVibrate, settings, useSettings } from "../settings";
 import { sfx } from "../sfx";
 import { store } from "../store";
+import { AWAY_SPEED } from "../time";
 import { InfoButton } from "./BottomBar";
 import { IconSound } from "./icons";
 
-type InfoId = "sound" | "music" | "sounds" | "vibration";
+type InfoId = "sound" | "music" | "sounds" | "vibration" | "fast";
 
 /** A setting's name with its ⓘ; the pop-up opens under the row. */
 function Row({
@@ -175,6 +176,24 @@ export function SettingsPanel() {
               Feel the hand while you drive the G1: ticks that speed up near the grip, a buzz that
               grows with pressure on furniture, taps when the grasp catches or lets go.
               {vib ? "" : " This browser cannot vibrate (iPhone browsers do not allow it)."}
+            </>
+          }
+        />
+      </section>
+
+      <section className="settings-group" aria-label="Time">
+        <h4>Time</h4>
+        <Row
+          id="fast"
+          {...row}
+          checked={s.fastWhileAway}
+          onChange={(on) => settings.set({ fastWhileAway: on })}
+          title="Fast forward while Mika is out"
+          info={
+            <>
+              While the resident is at work or out shopping, the house runs at ×{AWAY_SPEED} (the
+              robots' jobs play their recorded rollouts) and goes back to your speed when they come
+              home. A chip under their mood shows it.
             </>
           }
         />

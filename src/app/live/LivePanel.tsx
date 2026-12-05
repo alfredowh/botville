@@ -12,6 +12,7 @@ import { type HandInput, hand } from "../teleop/hand";
 import { gamepad, KEYS_HINT, keyboard } from "../teleop/input";
 import { TouchControls } from "../teleop/TouchControls";
 import { type TouchInput, touch } from "../teleop/touch";
+import { InfoButton } from "../ui/BottomBar";
 import { LIVE_CAMERAS, live, useLive } from "./controller";
 
 const SOURCES = g1.skills as Record<string, { source?: string }>;
@@ -105,6 +106,7 @@ export function LivePanel() {
   const code = useRef<HTMLOListElement>(null);
   const preview = useRef<HTMLCanvasElement>(null);
   const [err, setErr] = useState("");
+  const [idleInfo, setIdleInfo] = useState(false);
   // phones: the program and the results start folded, so the strip leaves room for the scene
   const [wide] = useState(() => window.matchMedia("(min-width: 761px)").matches);
 
@@ -168,24 +170,26 @@ export function LivePanel() {
   };
 
   if (!v) {
-    // looking closely at a G1: say what will happen when it starts a measured skill
+    // looking closely at a G1: a small indicator; its ⓘ says what will happen
     if (!LIVE_CAMERAS.has(ui.camera) || !ui.selectedRobot) return null;
     const mo = lv.measuredOnly;
-    if (mo && store.sim.robot(ui.selectedRobot)?.attempt === mo.attempt)
-      return (
-        <div className="live-panel panel live-idle">
-          <b>Measured rollout: {SKILLS[mo.attempt.skill]?.label ?? mo.attempt.skill}</b>
-          <span className="small muted">{mo.why}</span>
-        </div>
-      );
+    const measured = mo && store.sim.robot(ui.selectedRobot)?.attempt === mo.attempt ? mo : null;
     return (
-      <div className="live-panel panel live-idle">
-        <b>Live physics</b>
-        <span className="small muted">
-          When this G1 starts a measured skill (picking or putting away dishes, the fridge, the
-          dishwasher rack, handing a drink over), it runs here in MuJoCo, and you can take over its
-          hand (T).
-        </span>
+      <div className="live-pill panel">
+        <span className={`live-dot ${measured ? "rec" : "idle"}`} />
+        <b>
+          {measured
+            ? `Recorded rollout: ${SKILLS[measured.attempt.skill]?.label ?? measured.attempt.skill}`
+            : "Live physics: waiting for a job"}
+        </b>
+        <InfoButton label="About live physics" onClick={() => setIdleInfo(!idleInfo)} />
+        {idleInfo && (
+          <span className="live-pill-info small muted">
+            {measured
+              ? measured.why
+              : "When this G1 starts a measured skill (dishes, the fridge, the dishwasher rack, handing a drink over, watering), it runs here in MuJoCo physics, and you can take over its hand (T)."}
+          </span>
+        )}
       </div>
     );
   }
@@ -221,16 +225,55 @@ export function LivePanel() {
     URL.revokeObjectURL(a.href);
   };
   const touchInput = driving && lv.input?.kind === "touch" ? (lv.input as TouchInput) : null;
+  const label = SKILLS[skill]?.label ?? skill;
+
+  if (!ui.liveOpen)
+    return (
+      <div className="live-pill panel">
+        <span
+          className={`live-dot ${v.verdict ? (v.verdict.outcome === "ok" ? "ok" : "bad") : ""}`}
+        />
+        <b>
+          {v.verdict
+            ? `${v.verdict.outcome === "ok" ? "Done" : "Not done"}: ${label}`
+            : `Live: ${label}`}
+        </b>
+        <span className={`live-driver ${driving ? "you" : ""}`}>
+          {driving ? "You drive" : "Program"}
+        </span>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Show the live physics panel"
+          title="Show the live physics panel"
+          onClick={() => store.set({ liveOpen: true })}
+        >
+          ▾
+        </button>
+      </div>
+    );
 
   return (
     <>
       <div className="live-panel panel">
         <div className="row">
-          <b>Live physics: {SKILLS[skill]?.label ?? skill}</b>
+          <span
+            className={`live-dot ${v.verdict ? (v.verdict.outcome === "ok" ? "ok" : "bad") : ""}`}
+          />
+          <b>Live physics: {label}</b>
           <span className="spacer" />
           <span className={`live-driver ${driving ? "you" : ""}`}>
             {driving ? "You drive" : "Program drives"}
           </span>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Minimize the live physics panel"
+            title="Minimize"
+            onClick={() => store.set({ liveOpen: false })}
+          >
+            ▴
+          </button>
         </div>
         {!v.meta && <div className="small muted">{v.loading}</div>}
         {v.verdict ? (
@@ -345,11 +388,6 @@ export function LivePanel() {
             arms={touchInput.arms}
             pour={v?.meta?.item === "wcan"}
           />
-        </div>
-      )}
-      {ui.speed > 1 && !v.verdict && (
-        <div className="toast live-speed">
-          Live physics runs in real time; the house waits for it.
         </div>
       )}
     </>
