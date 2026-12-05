@@ -42,12 +42,15 @@ WAIST_STIFFNESS = 120.0  # Nm/rad, spring of each waist joint toward the home po
 WAIST_DAMPING = 12.0
 # skills that run live in the house; takeTrash stays measured-only: its limit is the arm's payload,
 # and the live hand follows a weld target without motor torque limits
-LIVE = ("pickDishes", "putAwayDishes", "takeDrink", "serveDrink", "loadDishes", "unloadDishes")
+LIVE = ("pickDishes", "putAwayDishes", "takeDrink", "serveDrink", "loadDishes", "unloadDishes",
+        "fillWater", "waterPlant")
 FURNITURE_BODY = {"pickDishes": "table", "putAwayDishes": "cabinet", "takeDrink": "fridge",
-                  "serveDrink": "person", "loadDishes": "dishwasher", "unloadDishes": "dishwasher"}
+                  "serveDrink": "person", "loadDishes": "dishwasher", "unloadDishes": "dishwasher",
+                  "fillWater": "sink", "waterPlant": "plant"}
 LABEL = {"pickDishes": "Pick up a bowl", "putAwayDishes": "Put the bowl on the shelf",
          "takeDrink": "Take a can from the fridge", "serveDrink": "Hand the can to the resident",
-         "loadDishes": "Put the bowl into the rack", "unloadDishes": "Take a bowl out of the rack"}
+         "loadDishes": "Put the bowl into the rack", "unloadDishes": "Take a bowl out of the rack",
+         "fillWater": "Fill the watering can (both hands)", "waterPlant": "Water the plant"}
 
 
 def read_stl(path: Path) -> tuple[np.ndarray, np.ndarray]:
@@ -96,9 +99,12 @@ def pinch_quat(close_dir) -> list[float]:
 
 
 def build(skill: str, b: dict, pose: dict[str, float]) -> tuple[mujoco.MjSpec, list[str], M.Situation]:
-    """The G1 with the measured physics, baked to a fixed base, plus the bin's furniture and item."""
+    """The G1 with the measured physics, baked to a fixed base, plus the bin's furniture and item.
+    Two-handed skills: the left arm is simulated too (its closed hand rigid), welded to a second
+    mocap body "left_target"."""
     cfg = M.SKILLS[skill]
-    spec = g.base_spec()
+    two = cfg["make"](g.base_spec(), b).two_arm
+    spec = g.base_spec(two_arm=two)
     for geom in list(spec.geoms):
         # visual geoms are drawn by Botville's own glTF; the wordmark plate is not shipped at all
         if geom.group == 1 or "logo" in str(geom.meshname):
@@ -109,6 +115,8 @@ def build(skill: str, b: dict, pose: dict[str, float]) -> tuple[mujoco.MjSpec, l
     spec.body("pelvis").pos = [0, 0, g.STAND_Z]
     dynamic = [n for n in pose if n.startswith("right_") and any(
         k in n for k in ("shoulder", "elbow", "wrist", "hand"))]
+    if two:
+        dynamic += [n for n in pose if n.startswith("left_") and any(k in n for k in ("shoulder", "elbow", "wrist"))]
     # the waist gives way: springs toward the home pose, so reaching far or high leans the torso
     # (the measured programs use whole-body IK with a free waist; a rigid waist cannot reach into
     # the fridge at all)
@@ -131,26 +139,32 @@ def build(skill: str, b: dict, pose: dict[str, float]) -> tuple[mujoco.MjSpec, l
 
     sit = cfg["make"](spec, b)  # the measured situation's furniture, task and judge
     g.add_item(spec, cfg["item"], sit.item_start.tolist(), mass=b.get("massKg"))
-    g.add_grasp(spec)
+    g.add_grasp(spec, two_arm=two)
 
-    # wrist pose at the home arm pose: the mocap target starts there, welded with identity offset
+    # wrist poses at the home arm pose: the mocap targets start there, welded with identity offset
     m1 = spec.compile()
     d1 = mujoco.MjData(m1)
     for n in dynamic:
         d1.qpos[m1.jnt_qposadr[m1.joint(n).id]] = pose[n]
     mujoco.mj_kinematics(m1, d1)
-    w = m1.body("right_wrist_yaw_link").id
-    wpos, wquat = d1.xpos[w].copy(), d1.xquat[w].copy()
-    tgt = spec.worldbody.add_body(name="hand_target", mocap=True, pos=wpos.tolist(), quat=wquat.tolist())
-    tgt.add_site(name="hand_target_site", size=[0.01] * 3, rgba=[0.1, 0.7, 0.5, 0.4])
-    spec.add_equality(type=mujoco.mjtEq.mjEQ_WELD, name="teleop", name1="hand_target",
-                      name2="right_wrist_yaw_link", objtype=mujoco.mjtObj.mjOBJ_BODY,
-                      data=[0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1], solref=[0.02, 1.0])
+    mpos, mquat = [], []
+    for side, target in (("right", "hand_target"), ("left", "left_target")) if two else (("right", "hand_target"),):
+        w = m1.body(f"{side}_wrist_yaw_link").id
+        wpos, wquat = d1.xpos[w].copy(), d1.xquat[w].copy()
+        tgt = spec.worldbody.add_body(name=target, mocap=True, pos=wpos.tolist(), quat=wquat.tolist())
+        tgt.add_site(name=f"{target}_site", size=[0.01] * 3, rgba=[0.1, 0.7, 0.5, 0.4])
+        spec.add_equality(type=mujoco.mjtEq.mjEQ_WELD, name="teleop" if side == "right" else "teleop_left",
+                          name1=target, name2=f"{side}_wrist_yaw_link", objtype=mujoco.mjtObj.mjOBJ_BODY,
+                          data=[0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1], solref=[0.02, 1.0])
+        mpos += wpos.tolist()
+        mquat += wquat.tolist()
     m = spec.compile()
     d = mujoco.MjData(m)
     for n in dynamic:
         d.qpos[m.jnt_qposadr[m.joint(n).id]] = pose[n]
-    spec.add_key(name="home", qpos=d.qpos.tolist(), mpos=wpos.tolist(), mquat=wquat.tolist())
+    if "tap_lever_joint" in [m.joint(j).name for j in range(m.njnt)]:
+        d.qpos[m.jnt_qposadr[m.joint("tap_lever_joint").id]] = g.LEVER_REST
+    spec.add_key(name="home", qpos=d.qpos.tolist(), mpos=mpos, mquat=mquat)
     return spec, dynamic, sit
 
 
@@ -171,7 +185,7 @@ def hand_start(skill: str, sit: M.Situation) -> dict | None:
         item = pad + inward * g.BOWL_RIM_R - [0, 0, g.BOWL_RIM_DZ + P.RIM_PAD_DZ]
     else:
         R0 = g.pinch_rot([1.0, 0.0])
-        item = pad - [0, 0, g.grip_dz(kind)]
+        item = pad - g.grip_point(kind)
     return {"pad": pad.round(4).tolist(), "quat": [round(v, 6) for v in quat_of(R0)],
             "itemPos": item.round(4).tolist()}
 
@@ -181,21 +195,25 @@ def start_posture(skill: str, b: dict, joints: list[str]) -> dict[str, float]:
     that start holding the item the IK pose at the carry pose with the carrying grip; the angles of
     the joints the live scene simulates. Starting the live arm here keeps it on the measured IK
     branch (driving the weld target there from home can fold the arm into a joint-limit pose)."""
-    cfg = M.SKILLS[skill]
-    spec = g.base_spec()
-    sit = cfg["make"](spec, b)
-    bag_h = M.bag_height(b["binH"]) if "binH" in b else 0.4
-    g.add_item(spec, cfg["item"], sit.item_start.tolist(), mass=b.get("massKg"), bag_h=bag_h)
-    g.add_grasp(spec)
-    m = spec.compile()
-    planner = g.Planner(m, sit.furniture)
-    roll = g.Rollout(m, planner, cfg["item"], bag_h)
-    q = M.standing(planner)
-    if sit.start_in_hand:
-        R0 = P.Robot(planner, roll, q, np.random.default_rng(0)).rim_grip([0.3, -0.2, 0.9])[1] \
-            if cfg["item"] == "bowl" else g.pinch_rot([1.0, 0.0])
-        q, _ = planner.solve(np.array(sit.task["carry"]), R0, q, 400, rot_cost=1.0)
+    m, _, _, _, _, q, _ = M.setup(skill, b)
     return {n: round(float(q[m.jnt_qposadr[m.joint(n).id]]), 5) for n in joints}
+
+
+def water_meta(sit: M.Situation) -> dict | None:
+    """The water rules (g1lib.Water) and where the water runs, for the live physics."""
+    if not sit.water:
+        return None
+    w = sit.water
+    return {
+        "start_l": w["start_l"],
+        "outlet": None if w.get("outlet") is None else np.round(w["outlet"], 4).tolist(),
+        "pivot": None if w.get("pivot") is None else np.round(w["pivot"], 4).tolist(),
+        "pot": None if w.get("pot") is None else np.round(w["pot"], 4).tolist(),
+        "pot_r": g.POT_R, "soil_dz": g.SOIL_DZ, "lever_joint": "tap_lever_joint" if w.get("outlet") is not None else None,
+        "lever_open": g.LEVER_OPEN, "lever_full": g.LEVER_FULL, "flow_lps": g.FLOW_LPS,
+        "can_mass": g.WCAN_MASS, "cap_l": g.WCAN_CAP_L, "opening": g.WCAN_OPEN.tolist(), "opening_r": g.WCAN_OPEN_R,
+        "spout": g.WCAN_SPOUT.tolist(), "pour_full_deg": g.POUR_FULL_DEG, "pour_k": g.POUR_K, "pour_max": g.POUR_MAX,
+    }
 
 
 def scene_id(skill: str, b: dict) -> str:
@@ -221,9 +239,11 @@ def furniture_boxes(m: mujoco.MjModel, body: str) -> list[dict]:
 
 def main() -> None:
     m0 = mujoco.MjModel.from_xml_path(str(g.ROBOT_XML))
-    home = g.home_q(m0)
-    pose = {m0.joint(i).name: float(home[m0.jnt_qposadr[i]]) for i in range(m0.njnt)
-            if m0.jnt_type[i] == mujoco.mjtJoint.mjJNT_HINGE}
+
+    def pose_of(two_arm: bool) -> dict[str, float]:
+        home = g.home_q(m0, two_arm)
+        return {m0.joint(i).name: float(home[m0.jnt_qposadr[i]]) for i in range(m0.njnt)
+                if m0.jnt_type[i] == mujoco.mjtJoint.mjJNT_HINGE}
     measured = json.loads(M.OUT_SKILLS.read_text(encoding="utf-8"))["skills"]
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -237,6 +257,8 @@ def main() -> None:
         for mb in measured[skill]["bins"]:  # the bins Botville uses (best stand-off per height)
             b = {k: mb[k] for k in keys}
             sid = scene_id(skill, b)
+            two = cfg["make"](g.base_spec(), b).two_arm
+            pose = pose_of(two)
             spec, dynamic, sit = build(skill, b, pose)
             used = {geom.meshname for geom in spec.geoms if geom.type == mujoco.mjtGeom.mjGEOM_MESH}
             for mesh in list(spec.meshes):
@@ -257,8 +279,9 @@ def main() -> None:
             m = spec.compile()  # check the decimated hulls compile
             (OUT / f"{sid}.xml").write_text(spec.to_xml())
             kind = cfg["item"]
+            gp = g.grip_point(kind)
             feature = ({"kind": "rim", "r": g.BOWL_RIM_R, "dz": g.BOWL_RIM_DZ} if kind == "bowl"
-                       else {"kind": "point", "dz": g.grip_dz(kind)})
+                       else {"kind": "point", "dx": float(gp[0]), "dz": float(gp[2])})
             meta = {
                 "scene": sid,
                 "skill": skill,
@@ -282,6 +305,13 @@ def main() -> None:
                 "ready": sit.task.get("ready", sit.task["carry"]),
                 "feature": feature,
                 "furniture_body": FURNITURE_BODY[skill],
+                # task points the head camera sees, believed with its noise (measure.Situation.seen)
+                "seen": list(sit.seen),
+                "two_arm": two,
+                # the left hand pushes with its pad point (palm down, fingers forward), held closed
+                "left_pad_in_wrist": (g.MIRROR @ g.pad_geometry()["mid"]).tolist() if two else None,
+                "left_quat": quat_of(g.left_rot()) if two else None,
+                "water": water_meta(sit),
                 "boxes": furniture_boxes(m, FURNITURE_BODY[skill]),
                 "pad_in_wrist": g.pad_geometry()["mid"].tolist(),
                 # palm-down top pinch, closing forward (+x): the wrist orientation an operator holds

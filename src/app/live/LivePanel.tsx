@@ -9,7 +9,7 @@ import g1 from "../../data/g1/skills.json";
 import { store, useStore } from "../store";
 import type { Input, InputKind } from "../teleop/command";
 import { type HandInput, hand } from "../teleop/hand";
-import { gamepad, keyboard } from "../teleop/input";
+import { gamepad, KEYS_HINT, keyboard } from "../teleop/input";
 import { TouchControls } from "../teleop/TouchControls";
 import { type TouchInput, touch } from "../teleop/touch";
 import { LIVE_CAMERAS, live, useLive } from "./controller";
@@ -22,7 +22,7 @@ const INPUTS: { kind: InputKind; label: string }[] = [
   { kind: "touch", label: "Touch" },
 ];
 const HINT: Record<InputKind, string> = {
-  keyboard: "W/S A/D R/F move · hold Space to close · Shift fine",
+  keyboard: KEYS_HINT,
   gamepad: "left stick move · right stick up/down · right trigger close",
   hand: "pinch to close · move to steer · closer to the camera reaches forward · K re-centres",
   touch: "drag on the scene to move the hand · Reach slider for depth · Open / Grip / Close",
@@ -82,6 +82,7 @@ function drawPreview(c: HTMLCanvasElement, h: HandInput): void {
 async function makeInput(
   kind: InputKind,
   ready: [number, number, number] | undefined,
+  arms: 1 | 2,
 ): Promise<Input> {
   if (kind === "gamepad") return gamepad();
   if (kind === "hand") return hand(ready);
@@ -89,7 +90,7 @@ async function makeInput(
     const el = document.querySelector<HTMLElement>(".stage");
     if (!el) throw new Error("no scene to touch");
     el.querySelector("canvas")?.setAttribute("data-touch-drag", "");
-    return touch(el, { arms: 1, basis: () => live.basis() });
+    return touch(el, { arms, basis: () => live.basis() });
   }
   return keyboard();
 }
@@ -98,6 +99,7 @@ export function LivePanel() {
   const lv = useLive();
   const { ui } = useStore();
   const v = lv.view;
+  const arms: 1 | 2 = v?.meta?.two_arm ? 2 : 1;
   const status = useRef<HTMLDivElement>(null);
   const meter = useRef<HTMLDivElement>(null);
   const code = useRef<HTMLOListElement>(null);
@@ -115,8 +117,13 @@ export function LivePanel() {
       const st = live.view?.state;
       if (!st) return;
       if (status.current) status.current.textContent = live.view?.verdict ? "" : st.status;
-      if (meter.current)
-        meter.current.textContent = `hand ${Math.round(st.closure * 100)}% closed${st.grasped ? " · holding" : ""} · ${(st.featureDist * 100).toFixed(1)} cm from the grip · ${live.view?.stepsPerS ?? 0} steps/s · ${st.t.toFixed(1)} s`;
+      if (meter.current) {
+        const w = st.water;
+        const where = w
+          ? `${w.can.toFixed(2)} l in the can${w.flow > 0 ? (w.into ? " · filling" : " · tap runs into the sink") : ""}${w.poured || w.spilled ? ` · ${w.poured.toFixed(2)} l into the pot, ${w.spilled.toFixed(2)} l spilled` : ""}`
+          : `${(st.featureDist * 100).toFixed(1)} cm from the grip`;
+        meter.current.textContent = `hand ${Math.round(st.closure * 100)}% closed${st.grasped ? " · holding" : ""} · ${where} · ${live.view?.stepsPerS ?? 0} steps/s · ${st.t.toFixed(1)} s`;
+      }
       const line = st.line ?? -1;
       if (line !== lastLine && code.current) {
         lastLine = line;
@@ -130,6 +137,15 @@ export function LivePanel() {
     return () => cancelAnimationFrame(raf);
   }, []);
 
+  // touch drives one finger per hand in two-handed tasks: rebuild it when the task changes
+  useEffect(() => {
+    const inp = live.input;
+    if (inp?.kind !== "touch" || (inp as TouchInput).arms === arms) return;
+    void makeInput("touch", live.view?.meta?.ready, arms)
+      .then((i) => live.setInput(i))
+      .catch(() => live.setInput(keyboard()));
+  }, [arms]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.key === "k" || e.key === "K") && live.input?.kind === "hand")
@@ -142,7 +158,7 @@ export function LivePanel() {
   const chooseInput = async (k: InputKind) => {
     setErr("");
     try {
-      lv.setInput(await makeInput(k, v?.meta?.ready));
+      lv.setInput(await makeInput(k, v?.meta?.ready, arms));
     } catch (e) {
       setErr(
         `${k === "hand" ? "Hand tracking" : "Input"} failed to start: ${e instanceof Error ? e.message : String(e)}`,
@@ -250,7 +266,9 @@ export function LivePanel() {
             <div className="small muted">
               {driving
                 ? (lv.input?.status() ?? HINT[lv.inputKind])
-                : "Take over to drive the right hand; give back and the program carries on from where the hand is."}
+                : arms === 2
+                  ? "Take over to drive both hands (the left one pushes the tap lever); give back and the program carries on."
+                  : "Take over to drive the right hand; give back and the program carries on from where the hand is."}
             </div>
           </>
         )}
@@ -322,7 +340,11 @@ export function LivePanel() {
       </div>
       {touchInput && (
         <div className="live-touch">
-          <TouchControls input={touchInput} arms={1} />
+          <TouchControls
+            input={touchInput}
+            arms={touchInput.arms}
+            pour={v?.meta?.item === "wcan"}
+          />
         </div>
       )}
       {ui.speed > 1 && !v.verdict && (

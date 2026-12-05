@@ -14,7 +14,7 @@ Robot simulators are built for robot engineers: heavy installs, GPU, Linux, phys
 
 ## The idea
 
-A life-sim-style world where a humanoid robot is the residents' helper. Since v0.6 that robot is the Unitree G1 only, with seven household skills measured in physics; earlier versions compared mixed fleets of assumed robots.
+A life-sim-style world where a humanoid robot is the residents' helper. Since v0.6 that robot is the Unitree G1 only, with nine household skills measured in physics; earlier versions compared mixed fleets of assumed robots.
 
 | Life-sim mechanic                    | Botville                                                                                              |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
@@ -29,7 +29,7 @@ On top: **robot-friendly furniture** (lower shelves, drinks on the middle shelf,
 
 ## Design principle: assume the low level, make the assumptions visible
 
-The simulation does not model motor control. Seven G1 skills are programs measured in MuJoCo physics; the rest are assumed to work with an assumed duration and success rate, and the UI shows which is which. Every skill sits behind an interface so a physics-backed or real-robot implementation can replace an assumption one skill at a time (see [architecture](architecture.md)).
+The simulation does not model motor control. Nine G1 skills are programs measured in MuJoCo physics; the rest are assumed to work with an assumed duration and success rate, and the UI shows which is which. Every skill sits behind an interface so a physics-backed or real-robot implementation can replace an assumption one skill at a time (see [architecture](architecture.md)).
 
 ## Uses
 

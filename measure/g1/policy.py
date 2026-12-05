@@ -27,6 +27,11 @@ A program gets these names and nothing else (no imports; `math` is provided):
     close_hand(), open_hand(), hold(seconds=0.5)
     holding() -> bool;  pad() -> [x, y, z]
     offset(p, dx=0, dy=0, dz=0) -> [x, y, z]
+    left_move(xyz, via=1, slow=False), left_rest(), left_pad() -> [x, y, z]
+        two-handed skills: move the closed left hand's pad point (palm down, fingers forward); it
+        stays there while the right hand works, until left_rest() lowers the arm to its resting
+        posture (where it moves with the torso)
+    water() -> litres in the watering can;  spout() -> [x, y, z] of its spout tip
     result = ...    (optional) what the program thinks happened; the measurement judges by truth
 
 A move the arm cannot make raises Unreachable: the program stops there, the robot gives up and
@@ -118,9 +123,21 @@ class Robot:
     log: list = field(default_factory=list)
     worst: dict = field(default_factory=lambda: {"err": 0.0, "rot_err": 0.0})
     trace: list = field(default_factory=list)
+    left_R: np.ndarray = field(default_factory=L.left_rot)
 
     def __post_init__(self) -> None:
         self.pad_cmd = self.roll.d.site_xpos[self.roll.pad].copy()
+        self.left_cmd = self.roll.d.site_xpos[self.roll.m.site("left_pad").id].copy()
+        self.left_placed = False
+
+    def _other(self, left: bool):
+        """In two-handed skills a solve also holds the other hand where it was sent (the left hand
+        only while it is placed, not while it rests)."""
+        if not self.planner.two_arm:
+            return None
+        if left:
+            return ("right_pad", self.pad_cmd, self.R)
+        return ("left_pad", self.left_cmd, self.left_R) if self.left_placed else None
 
     # -- perception
     def look(self, wrist: bool = False) -> dict:
@@ -148,19 +165,26 @@ class Robot:
 
     def top_grip(self, item: dict) -> tuple[list, np.ndarray]:
         b = np.asarray(item["xyz"], float)
-        return [b[0], b[1], b[2] + L.grip_dz(item["kind"], self.roll.bag_h)], self.top_pinch()
+        return (b + L.grip_point(item["kind"], self.roll.bag_h)).tolist(), self.top_pinch()
 
     # -- motion
-    def move(self, xyz, R=None, via: int = 1, slow: bool = False, _tol: float | None = None) -> None:
+    def move(self, xyz, R=None, via: int = 1, slow: bool = False, _tol: float | None = None,
+             _left: bool = False) -> None:
         self.roll.line = _program_line() or self.roll.line
-        R = self.R if R is None else np.asarray(R, float)
-        start, goal = self.pad_cmd.copy(), np.asarray(xyz, float)
+        if _left:
+            R = self.left_R
+            start, goal = self.left_cmd.copy(), np.asarray(xyz, float)
+        else:
+            R = self.R if R is None else np.asarray(R, float)
+            start, goal = self.pad_cmd.copy(), np.asarray(xyz, float)
+        site = "left_pad" if _left else "right_pad"
+        other = self._other(_left)
         tol = self.tol if _tol is None else _tol
         for k in range(1, via + 1):
             p = start + (goal - start) * k / via
-            q, r = self.planner.solve(p, R, self.q, self.iters)
+            q, r = self.planner.solve(p, R, self.q, self.iters, site=site, other=other)
             if r["err"] > tol or r["com_margin"] <= 0 or r["rot_err"] > ROT_LIMIT_DEG:  # try harder once
-                q2, r2 = self.planner.solve(p, R, q, self.iters * 3)
+                q2, r2 = self.planner.solve(p, R, q, self.iters * 3, site=site, other=other)
                 if r2["err"] + r2["rot_err"] / 500 < r["err"] + r["rot_err"] / 500:
                     q, r = q2, r2
             self.trace.append((self.roll.line, np.round(p, 3).tolist(), round(r["err"], 3), round(r["rot_err"]),
@@ -172,9 +196,41 @@ class Robot:
                                 f"rot {r['rot_err']:.0f} deg, com margin {r['com_margin']:.3f}")
                 raise Unreachable(self.log[-1])
             t = L.segment_time(self.q, q, vmax=0.8 if slow else 1.5, tmin=0.6 if slow else 0.4)
-            self.roll.play(q, t, pad_goal=p)
+            self.roll.play(q, t, pad_goal=None if _left else p)
             self.q = q
-        self.pad_cmd, self.R = goal, R
+        if _left:
+            self.left_cmd, self.left_placed = goal, True
+        else:
+            self.pad_cmd, self.R = goal, R
+
+    def left_move(self, xyz, via: int = 1, slow: bool = False) -> None:
+        """Move the closed left hand's pad point (palm down) to xyz; the right hand stays put."""
+        self.move(xyz, via=via, slow=slow, _left=True)
+
+    def left_rest(self) -> None:
+        """Lower the left arm to its resting posture (joint space); the right hand stays put."""
+        self.roll.line = _program_line() or self.roll.line
+        self.left_placed = False
+        q0 = self.q.copy()
+        m = self.planner.m
+        for dof in self.planner.left_arm:
+            j = int(np.nonzero(m.jnt_dofadr == dof)[0][0])
+            q0[m.jnt_qposadr[j]] = self.planner.home[m.jnt_qposadr[j]]
+        q, r = self.planner.solve(self.pad_cmd, self.R, q0, self.iters)
+        self.roll.play(q, L.segment_time(self.q, q), pad_goal=self.pad_cmd)
+        self.q = q
+        self.left_cmd = self.roll.d.site_xpos[m.site("left_pad").id].copy()
+
+    def left_pad(self) -> list:
+        return self.roll.d.site_xpos[self.roll.m.site("left_pad").id].tolist()
+
+    def water(self) -> float:
+        """Litres in the watering can (the robot feels the can's weight in its wrist)."""
+        return float(self.roll.water.litres) if self.roll.water else 0.0
+
+    def spout(self) -> list:
+        d, i = self.roll.d, self.roll.item
+        return (d.xpos[i] + d.xmat[i].reshape(3, 3) @ L.WCAN_SPOUT).tolist()
 
     def carry_to(self, xyz, via: int = 1, slow: bool = False) -> None:
         """Move the held item's base centre to xyz: the pad keeps its offset from the item."""
@@ -214,8 +270,17 @@ class Robot:
             "top_grip": self.top_grip, "move": self.move, "carry_to": self.carry_to,
             "close_hand": self.close_hand, "open_hand": self.open_hand, "hold": self.hold,
             "holding": self.holding, "pad": self.pad,
+            "left_move": self.left_move, "left_rest": self.left_rest, "left_pad": self.left_pad, "water": self.water, "spout": self.spout,
             "offset": lambda p, dx=0.0, dy=0.0, dz=0.0: [p[0] + dx, p[1] + dy, p[2] + dz],
         }
+
+
+def perceive(task: dict, seen: tuple[str, ...], rng: np.random.Generator) -> dict:
+    """The task as the robot believes it: the points the head camera sees (a tap, a lever, a pot)
+    get the head camera's noise (SIGMA sideways, SIGMA_Z in height), drawn once per attempt."""
+    for k in seen:
+        task[k] = (np.asarray(task[k], float) + [*rng.normal(0, SIGMA, 2), rng.normal(0, SIGMA_Z)]).tolist()
+    return task
 
 
 def run_program(code: str, robot: Robot, task: dict, home: np.ndarray) -> dict:

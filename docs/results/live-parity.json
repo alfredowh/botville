@@ -1,12 +1,12 @@
 {
- "generated": "2026-12-05T01:22:33.342Z",
- "commit": "9cbc461 + uncommitted changes",
+ "generated": "2026-12-05T14:52:44.044Z",
+ "commit": "d57fa7f + uncommitted changes",
  "seedsPerScene": 8,
- "seconds": 671,
+ "seconds": 1073,
  "note": "Live: the skill programs in MuJoCo WebAssembly with the live simplifications (pelvis and legs rigid, waist on springs, the hand follows a weld target without motor torque limits), judged by the measurement's rule. Measured: 20 rollouts per bin with whole-body IK and motor limits (measure/g1). Simulation results, not a real robot.",
- "agreeingBins": 30,
- "liveInHouse": 35,
- "bins": 39,
+ "agreeingBins": 34,
+ "liveInHouse": 41,
+ "bins": 45,
  "rows": [
   {
    "skill": "pickDishes",
@@ -983,6 +983,154 @@
     "no grasp: the bowl was not picked up",
     "line 11: unreachable: pad from its target, wrist off"
    ]
+  },
+  {
+   "skill": "fillWater",
+   "scene": "fillWater_s080",
+   "bin": {
+    "sinkH": 0.8
+   },
+   "enabled": true,
+   "live": {
+    "ok": 7,
+    "miss": 1,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 9,
+    "miss": 11,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": [
+    "only 0.00 l in the can"
+   ]
+  },
+  {
+   "skill": "fillWater",
+   "scene": "fillWater_s090",
+   "bin": {
+    "sinkH": 0.9
+   },
+   "enabled": true,
+   "live": {
+    "ok": 5,
+    "miss": 3,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 10,
+    "miss": 6,
+    "collision": 3,
+    "unreachable": 1,
+    "n": 20
+   },
+   "why": [
+    "only 0.23 l in the can",
+    "only 0.00 l in the can",
+    "only 0.04 l in the can"
+   ]
+  },
+  {
+   "skill": "fillWater",
+   "scene": "fillWater_s100",
+   "bin": {
+    "sinkH": 1
+   },
+   "enabled": true,
+   "live": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 5,
+    "unreachable": 3,
+    "n": 8
+   },
+   "measured": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 20,
+    "n": 20
+   },
+   "why": [
+    "line 20: unreachable: pad from its target, wrist off",
+    "The hand pressed into the furniture",
+    "line 17: unreachable: left hand from its target, wrist off"
+   ]
+  },
+  {
+   "skill": "waterPlant",
+   "scene": "waterPlant_p030",
+   "bin": {
+    "potH": 0.3
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 9,
+    "miss": 6,
+    "collision": 0,
+    "unreachable": 5,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "waterPlant",
+   "scene": "waterPlant_p050",
+   "bin": {
+    "potH": 0.5
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "waterPlant",
+   "scene": "waterPlant_p070",
+   "bin": {
+    "potH": 0.7
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
   }
  ]
 }

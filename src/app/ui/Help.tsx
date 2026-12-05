@@ -14,9 +14,9 @@ export function Help() {
         <p>
           Design a home, put Unitree G1 humanoids into it, and supervise them at the level of{" "}
           <i>jobs</i>, not motor control. The G1 has real limits: reach, payload, speed, how much
-          slower than a person it works, and a battery it charges at its dock. Seven of its
-          household skills are measured in physics; robot-friendly furniture brings more chores
-          within its reach.
+          slower than a person it works, and a battery it charges at its dock. Nine of its household
+          skills are measured in physics; robot-friendly furniture brings more chores within its
+          reach.
         </p>
         <ol className="steps">
           <li>

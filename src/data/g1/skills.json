@@ -967,6 +967,127 @@
           "collisionWith": {}
         }
       ]
+    },
+    "fillWater": {
+      "item": "wcan",
+      "program": "fill_watering_can",
+      "source": "# fillWater: fill the watering can at the sink with both hands: the right hand holds the can under\n# the tap, the left hand pushes the tap's lever down until the can is full, then lets it spring back.\n# Re-entrant: run again from the top (after a person handed control back), it skips what is done.\ntap = task[\"tap\"]                                       # where the water comes out\nopening = task[\"opening\"]                               # the can's fill opening, can frame\nunder = offset(tap, dx=-opening[0], dz=-opening[2] - 0.09)  # can base: the opening 9 cm under the outlet,\n                                                        # the handle well clear of the tap's arm\nif water() < task[\"fill_l\"]:\n    carry_to(offset(under, dx=-0.12, dz=0.03), via=2)   # in front of the tap, clear of the counter's edge\n    carry_to(under, slow=True)                          # the opening under the outlet\n    rest = left_pad()\n    left_move([rest[0], task[\"lever\"][1], task[\"lever\"][2] + 0.08])  # left hand up, beside the counter\n    left_move(offset(task[\"lever\"], dz=0.04))           # above the lever\n    left_move(offset(task[\"lever\"], dz=-0.05), slow=True)   # push it down: the water runs\n    hold((task[\"fill_l\"] + 0.1 - water()) / task[\"flow_lps\"])  # until the can is full\nleft_move(offset(task[\"lever\"], dz=0.06))               # let go: the lever springs back, the water stops\nleft_move([pad()[0] - 0.25, task[\"lever\"][1], task[\"lever\"][2] + 0.08])  # back over the counter's edge\nleft_rest()                                             # and down to its side\ncarry_to(offset(under, dx=-0.12, dz=0.03))              # out from under the tap\nmove(task[\"carry\"], via=2)\nresult = water()\n",
+      "bins": [
+        {
+          "sinkH": 0.8,
+          "n": 20,
+          "ok": 9,
+          "miss": 11,
+          "collision": 0,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 24.07,
+            "p90": 24.89
+          },
+          "clips": {
+            "miss": "fillWater_s080_miss",
+            "ok": "fillWater_s080_ok"
+          },
+          "collisionWith": {},
+          "sagM": 0.035
+        },
+        {
+          "sinkH": 0.9,
+          "n": 20,
+          "ok": 10,
+          "miss": 6,
+          "collision": 3,
+          "unreachable": 1,
+          "seconds": {
+            "p50": 19.43,
+            "p90": 20.83
+          },
+          "clips": {
+            "ok": "fillWater_s090_ok",
+            "unreachable": "fillWater_s090_unreachable",
+            "miss": "fillWater_s090_miss",
+            "collision": "fillWater_s090_collision"
+          },
+          "collisionWith": {
+            "left_wrist_pitch_link/counter_front": 2,
+            "wcan/basin_side1": 1
+          },
+          "sagM": 0.018
+        },
+        {
+          "sinkH": 1.0,
+          "n": 20,
+          "ok": 0,
+          "miss": 0,
+          "collision": 0,
+          "unreachable": 20,
+          "seconds": null,
+          "clips": {
+            "unreachable": "fillWater_s100_unreachable"
+          },
+          "collisionWith": {}
+        }
+      ]
+    },
+    "waterPlant": {
+      "item": "wcan",
+      "program": "water_plant",
+      "source": "# waterPlant: water a potted plant: the can's spout over the soil, tip it forward until most of the\n# water has run out, then upright again.\n# Re-entrant: run again from the top (after a person handed control back), it pours what is left.\npot = task[\"pot\"]                                       # centre of the pot's rim\nif water() > task[\"keep_l\"]:\n    tip = spout()                                       # where the spout tip is now\n    # the hand where the upright spout tip is 20 cm above the rim, 9 cm past the pot's centre:\n    # tipping the can swings the tip back over the soil\n    over = offset(pad(), dx=pot[0] + 0.09 - tip[0], dy=pot[1] - tip[1], dz=pot[2] + 0.20 - tip[2])\n    move(offset(over, dx=-0.10), via=2)                 # just short of the pot\n    move(over)                                          # spout over the soil\n    move(over, top_pinch(tilt_deg=35), slow=True)       # tip it forward: the water starts to run\n    hold(2)\n    move(over, top_pinch(tilt_deg=55), slow=True)       # further, as the can empties\n    hold(task[\"pour_s\"])\n    move(over, top_pinch(), slow=True)                  # upright again\nmove(task[\"carry\"], via=2)\nresult = water()\n",
+      "bins": [
+        {
+          "potH": 0.3,
+          "n": 20,
+          "ok": 9,
+          "miss": 6,
+          "collision": 0,
+          "unreachable": 5,
+          "seconds": {
+            "p50": 19.24,
+            "p90": 20.8
+          },
+          "clips": {
+            "ok": "waterPlant_p030_ok",
+            "unreachable": "waterPlant_p030_unreachable",
+            "miss": "waterPlant_p030_miss"
+          },
+          "collisionWith": {},
+          "sagM": 0.012
+        },
+        {
+          "potH": 0.5,
+          "n": 20,
+          "ok": 20,
+          "miss": 0,
+          "collision": 0,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 13.5,
+            "p90": 14.04
+          },
+          "clips": {
+            "ok": "waterPlant_p050_ok"
+          },
+          "collisionWith": {},
+          "sagM": 0.011
+        },
+        {
+          "potH": 0.7,
+          "n": 20,
+          "ok": 20,
+          "miss": 0,
+          "collision": 0,
+          "unreachable": 0,
+          "seconds": {
+            "p50": 14.7,
+            "p90": 15.02
+          },
+          "clips": {
+            "ok": "waterPlant_p070_ok"
+          },
+          "collisionWith": {},
+          "sagM": 0.011
+        }
+      ]
     }
   }
 }

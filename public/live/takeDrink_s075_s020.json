@@ -50,9 +50,15 @@
  ],
  "feature": {
   "kind": "point",
+  "dx": 0.0,
   "dz": 0.102
  },
  "furniture_body": "fridge",
+ "seen": [],
+ "two_arm": false,
+ "left_pad_in_wrist": null,
+ "left_quat": null,
+ "water": null,
  "boxes": [
   {
    "pos": [

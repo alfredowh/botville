@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- **Every task possible from the start:** new homes (and Reset, and the homes in Build) start with robot-friendly furniture: drinks on the fridge's 0.75 m shelf, the cabinet's lower shelf, a lighter trash bag, so the G1 can open the fridge, take drinks, put dishes away and take the trash out. A saved copy of the old default home is switched once, with a message; any piece can be switched back in its ⓘ popup. The benchmark still compares both.
+- **The resident looks like a person:** a simplified figure with legs, arms, hands and hair sits on the sofa and reaches out with an open palm when asking for a drink.
+- **Real items, not boxes:** what a G1 carries between jobs is drawn as the item itself (the watering can, a stack of bowls with leftovers, the drinks can, a tied trash bag), at the sizes the physics uses; the bowl is a turned shape now.
+- **Watering, two-handed (measured):** filling the watering can is now a program run in physics with both arms: the right hand holds the can under the tap while the closed left hand pushes a spring-loaded tap lever down until the can is full, then lets it spring back. Watering the plant tips the can over the pot until most of the water has run out. Water is tracked as quantities (litres in the can, poured, spilled, assumed rates); the robot sees the tap, the lever and the pot with the head camera's noise. Measured, 20 rollouts per situation: filling succeeds 9/20 at a 0.8 m sink and 10/20 at 0.9 m (the house's sink; misses come from seeing the tap 1.5 cm off), not at 1.0 m (the left arm cannot get over the counter); watering succeeds 20/20 at pot rims of 0.5 and 0.7 m and 9/20 for a plant on the floor (0.3 m, the house's plants). In the house these replace the assumed watering rates.
+- **Both hands live:** in the filling the left arm runs in live physics too; take over and drive both hands (one finger per hand on touch, I/K J/L U/O for the left hand on the keyboard), tip the can with Pour (touch) or Q/E. You see the tap's stream and the pour; vibration ripples while water runs where it should and pulses while it spills.
+
 ## [0.8.1] - 2026-12-05
 
 Phone fixes.

@@ -8,10 +8,12 @@
 // closing past 0.6 x pad closure with the pad within 2.5 cm of the grasp feature, and off when
 // opening below 0.5; a collision is an arm link or the torso pressed more than 4 mm into the
 // furniture, the hand more than 1.5 cm, or the held item more than 4 mm; a move is unreachable
-// when the pad ends more than 1.5 cm (3 cm carrying) from its target or the wrist more than 30
-// degrees off; the end state is judged by the measurement's rule (src/core/teleop.ts judge).
+// when the pad ends more than 1.5 cm (3 cm carrying or for the left hand) from its target or the
+// wrist more than 30 degrees off, except a left hand stopped by what it presses on (a lever); the end state is judged by the measurement's rule (src/core/teleop.ts judge).
 // Differences, stated in the UI: the pelvis, legs and idle left arm are rigid, the waist is on
-// springs, and the hand follows a weld target (no whole-body IK, no motor torque limits).
+// springs, and the hand follows a weld target (no whole-body IK, no motor torque limits). In
+// two-handed skills the left arm is simulated too, its closed hand following a second weld target.
+// Watering skills track water as quantities (./water.ts, the measured rules).
 import type loadMujoco from "@mujoco/mujoco";
 import {
   type ApiFn,
@@ -24,6 +26,7 @@ import {
 import { Rng } from "../../core/rng";
 import { type ItemSample, type JudgeSpec, judge, type Verdict, Watch } from "../../core/teleop";
 import type { Command, Vec3 } from "../teleop/command";
+import { Water, type WaterMeta, type WaterState } from "./water";
 
 type MJ = Awaited<ReturnType<typeof loadMujoco>>;
 type Model = InstanceType<MJ["MjModel"]>;
@@ -49,7 +52,7 @@ export interface SceneMeta {
   label: string;
   program: string;
   timestep: number;
-  item: "bowl" | "can" | "bag";
+  item: "bowl" | "can" | "bag" | "wcan";
   item_pos: Vec3;
   task: Record<string, Value>;
   judge: JudgeSpec;
@@ -57,8 +60,16 @@ export interface SceneMeta {
   /** the measured rollout's starting posture of the simulated joints (radians) */
   start_q: Record<string, number>;
   ready: Vec3;
-  feature: { kind: "rim"; r: number; dz: number } | { kind: "point"; dz: number };
+  feature: { kind: "rim"; r: number; dz: number } | { kind: "point"; dx?: number; dz: number };
   furniture_body: string;
+  /** task points the head camera sees: believed with its noise, drawn when the program starts */
+  seen?: string[];
+  /** the left arm works too (its closed hand pushes) */
+  two_arm?: boolean;
+  left_pad_in_wrist?: Vec3 | null;
+  /** palm down, fingers forward: the left wrist's rotation */
+  left_quat?: Quat | null;
+  water?: WaterMeta | null;
   boxes: SceneBox[];
   pad_in_wrist: Vec3;
   pinch_quat: Quat;
@@ -98,6 +109,10 @@ export interface TrajectorySample {
   grasped: boolean;
   itemPos: Vec3;
   itemQuat: Quat;
+  /** two-handed skills: the left hand's target */
+  left?: Vec3;
+  /** watering skills: litres in the can, poured, spilled */
+  water?: [number, number, number];
 }
 
 export type Driver = "program" | "operator";
@@ -116,6 +131,12 @@ export interface LiveState {
   featureDist: number;
   /** robot pressing on the furniture at the last contact check (N) */
   pressN: number;
+  /** two-handed skills: the left hand's target and pad point */
+  left: { target: Vec3; pad: Vec3 } | null;
+  /** watering skills */
+  water: WaterState | null;
+  /** the tap lever's angle (rad; + raises its tip) */
+  lever: number | null;
   driver: Driver;
   /** the program line being executed (1-based), while the program drives */
   line: number | null;
@@ -133,6 +154,8 @@ export const PRESS_LIMIT_N = 30;
  * programs' joint-space moves (g1lib.segment_time) take about as long */
 const SPEED = { normal: 0.35, slow: 0.15, tmin: 0.4, tminSlow: 0.6, rot: 2.0 };
 const ROT_LIMIT_DEG = 30;
+/** the left hand's move tolerance (m): it presses on things (a lever's slope pushes it back) */
+const LEFT_TOL = 0.03;
 const SETTLE_S = 0.6;
 
 // ------------------------------------------------------------------ small 3D math
@@ -283,6 +306,13 @@ export class LiveSim {
   status = "";
   private padTarget: Vec3 = [0.3, -0.25, 0.95];
   private quatTarget: Quat;
+  private leftTarget: Vec3 = [0.1, 0.2, 0.6];
+  private leftQuat: Quat = [1, 0, 0, 0];
+  /** where the left hand rests (its pad at the start posture) */
+  private leftRest: Vec3 = [0.1, 0.2, 0.6];
+  private readonly water: Water | null;
+  /** the task as the program believes it (the seen points with head-camera noise) */
+  private task: Value = {};
   private closure = 0;
   private wantClosure = 0;
   /** "close" grasps when near the feature, "open" releases (g1lib.Rollout.play events) */
@@ -315,7 +345,14 @@ export class LiveSim {
     furniture: number;
     home: number;
     hand: Set<number>;
+    /** the left hand's bodies (two-handed skills) */
+    leftHand: Set<number>;
     robot: Set<number>;
+    mocapR: number;
+    mocapL: number;
+    leftWrist: number;
+    leftPad: number;
+    leverQ: number;
   };
   private readonly hand: HandJoint[] = [];
   private readonly joints: { name: string; qadr: number }[] = [];
@@ -345,18 +382,24 @@ export class LiveSim {
       return id;
     };
     const hand = new Set<number>();
+    const leftHand = new Set<number>();
     const robot = new Set<number>();
     for (let b = 1; b < m.nbody; b++) {
       const acc = m.body(b);
       const n = acc.name;
       acc.delete();
-      if (n === "item" || n === meta.furniture_body || n === "hand_target") continue;
+      if (["item", meta.furniture_body, "hand_target", "left_target", "tap_lever"].includes(n))
+        continue;
       robot.add(b);
       if (n.includes("hand") || n.includes("wrist")) hand.add(b);
+      if (n.startsWith("left_hand") || n.startsWith("left_wrist")) leftHand.add(b);
     }
     const qadr = m.jnt_qposadr as Arr;
     const dadr = m.jnt_dofadr as Arr;
     const itemJoint = idOf(m.jnt("item_free"));
+    const mocap = m.body_mocapid as Arr;
+    const lever = meta.water?.lever_joint ? idOf(m.jnt(meta.water.lever_joint)) : -1;
+    const two = meta.two_arm === true;
     this.ids = {
       wrist: idOf(m.body("right_wrist_yaw_link")),
       item: idOf(m.body("item")),
@@ -367,8 +410,15 @@ export class LiveSim {
       furniture: idOf(m.body(meta.furniture_body)),
       home: idOf(m.key("home")),
       hand,
+      leftHand,
       robot,
+      mocapR: mocap[idOf(m.body("hand_target"))] ?? 0,
+      mocapL: two ? (mocap[idOf(m.body("left_target"))] ?? 1) : -1,
+      leftWrist: two ? idOf(m.body("left_wrist_yaw_link")) : -1,
+      leftPad: two ? idOf(m.site("left_pad")) : -1,
+      leverQ: lever >= 0 ? (qadr[lever] ?? -1) : -1,
     };
+    this.water = meta.water ? new Water(meta.water) : null;
     const trn = m.actuator_trnid as Arr;
     for (let a = 0; a < m.nu; a++) {
       const j = trn[2 * a] ?? 0;
@@ -419,6 +469,15 @@ export class LiveSim {
     mj.mj_forward(m, d);
     this.padTarget = this.padWorld();
     this.quatTarget = q4(d.xquat as Arr, this.ids.wrist);
+    if (this.ids.leftPad >= 0) {
+      this.leftRest = v3(d.site_xpos as Arr, this.ids.leftPad);
+      this.leftTarget = [...this.leftRest];
+      this.leftQuat = q4(d.xquat as Arr, this.ids.leftWrist);
+    }
+    if (this.water) {
+      this.water.reset();
+      this.setCanMass();
+    }
     const hs = meta.hand_start;
     if (hs) {
       // the item in the closed pinch, where it sits relative to the pad in the measured start
@@ -463,6 +522,18 @@ export class LiveSim {
   private startProgram(): void {
     this.driver = "program";
     this.run = { line: 0, vars: {} };
+    // what the program believes: the points the head camera sees get its noise (policy.perceive)
+    const task = JSON.parse(JSON.stringify(this.meta.task)) as Record<string, Value>;
+    for (const k of this.meta.seen ?? []) {
+      const p = task[k] as Vec3;
+      const A = this.meta.api;
+      task[k] = [
+        p[0] + gauss(this.rng, A.sigma),
+        p[1] + gauss(this.rng, A.sigma),
+        p[2] + gauss(this.rng, A.sigma_z),
+      ];
+    }
+    this.task = task;
     this.program = execute(this.prog, this.api(), this.run);
     this.status = "the program drives";
   }
@@ -472,7 +543,7 @@ export class LiveSim {
   private api(): Record<string, Value> {
     const meta = this.meta;
     const A = meta.api;
-    const task = JSON.parse(JSON.stringify(meta.task)) as Value;
+    const task = this.task;
     const vec = (v: Value | undefined, what: string): Vec3 => {
       if (!Array.isArray(v) || v.length !== 3 || v.some((x) => typeof x !== "number"))
         throw new ProgramError(`${what} must be [x, y, z]`, this.run.line);
@@ -526,8 +597,9 @@ export class LiveSim {
     };
     const topGrip: ApiFn = ([it]) => {
       const b = vec((it as Record<string, Value>)?.xyz, "the item position");
-      const dz = meta.feature.dz;
-      return [[b[0], b[1], b[2] + dz], pinchRot([1, 0], 0) as unknown as Value];
+      const f = meta.feature;
+      const dx = f.kind === "point" ? (f.dx ?? 0) : 0;
+      return [[b[0] + dx, b[1], b[2] + f.dz], pinchRot([1, 0], 0) as unknown as Value];
     };
     const move: ApiFn = function* (a, kw) {
       const goal = vec(a[0], "move target");
@@ -560,6 +632,20 @@ export class LiveSim {
       yield* self.wait(s);
       return null;
     };
+    const leftMove: ApiFn = function* (a, kw) {
+      if (self.ids.leftPad < 0) throw new ProgramError("this skill is one-handed", self.run.line);
+      const goal = vec(a[0], "left_move target");
+      const via = Math.max(1, Math.round((kw.via ?? a[1] ?? 1) as number));
+      const slow = (kw.slow ?? a[2] ?? false) === true;
+      yield* self.moveTo(goal, null, via, slow, LEFT_TOL, "left");
+      return null;
+    };
+    const leftRest: ApiFn = function* () {
+      if (self.ids.leftPad < 0) throw new ProgramError("this skill is one-handed", self.run.line);
+      // the measured program lowers the arm in joint space; here the hand goes back to its rest
+      yield* self.moveTo(self.leftRest, null, 1, false, 0.03, "left");
+      return null;
+    };
     return {
       task,
       look,
@@ -573,6 +659,14 @@ export class LiveSim {
       hold,
       holding: () => self.grasped,
       pad: () => self.padWorld(),
+      left_move: leftMove,
+      left_rest: leftRest,
+      left_pad: () => (self.ids.leftPad >= 0 ? self.leftPadWorld() : null),
+      water: () => self.water?.state.can ?? 0,
+      spout: () => {
+        const R = m3(self.data.xmat as Arr, self.ids.item);
+        return self.water ? self.water.spoutTip(self.itemPos(), R) : self.itemPos();
+      },
       offset: ([p], kw) => {
         const q = vec(p, "offset point");
         return [
@@ -592,9 +686,11 @@ export class LiveSim {
     via: number,
     slow: boolean,
     tol: number,
+    arm: "right" | "left" = "right",
   ): Generator<void> {
-    const p0: Vec3 = [...this.padTarget];
-    const q0: Quat = [...this.quatTarget];
+    const left = arm === "left";
+    const p0: Vec3 = left ? [...this.leftTarget] : [...this.padTarget];
+    const q0: Quat = left ? [...this.leftQuat] : [...this.quatTarget];
     const q1 = quat ?? q0;
     const dt = this.meta.timestep;
     for (let k = 1; k <= via; k++) {
@@ -612,20 +708,31 @@ export class LiveSim {
       const n = Math.max(1, Math.round(T / dt));
       for (let i = 1; i <= n; i++) {
         const s = smooth(i / n);
-        this.padTarget = add(a, scale(sub(b, a), s));
-        this.quatTarget = slerp(qa, qb, s);
+        if (left) {
+          this.leftTarget = add(a, scale(sub(b, a), s));
+          this.leftQuat = slerp(qa, qb, s);
+        } else {
+          this.padTarget = add(a, scale(sub(b, a), s));
+          this.quatTarget = slerp(qa, qb, s);
+        }
         yield;
       }
+      const at = () => (left ? this.leftPadWorld() : this.padWorld());
       // let the arm arrive, then check it got there
       for (let i = 0; i < Math.round(0.25 / dt); i++) {
-        if (norm(sub(this.padWorld(), b)) < tol * 0.5) break;
+        if (norm(sub(at(), b)) < tol * 0.5) break;
         yield;
       }
-      const err = norm(sub(this.padWorld(), b));
-      const rot = quatAngleDeg(q4(this.data.xquat as Arr, this.ids.wrist), qb);
-      if (err > tol || rot > ROT_LIMIT_DEG)
+      const err = norm(sub(at(), b));
+      const rot = quatAngleDeg(
+        q4(this.data.xquat as Arr, left ? this.ids.leftWrist : this.ids.wrist),
+        qb,
+      );
+      // a left hand stopped by what it presses on (the lever at its stop, its slope) has arrived:
+      // the measurement checks the IK solution, which contact cannot make unreachable
+      if ((err > tol || rot > ROT_LIMIT_DEG) && !(left && this.leftPressing()))
         throw new Unreachable(
-          `line ${this.run.line}: unreachable: pad ${(err * 100).toFixed(1)} cm from its target, wrist ${rot.toFixed(0)} degrees off`,
+          `line ${this.run.line}: unreachable: ${left ? "left hand" : "pad"} ${(err * 100).toFixed(1)} cm from its target, wrist ${rot.toFixed(0)} degrees off`,
         );
     }
   }
@@ -714,6 +821,21 @@ export class LiveSim {
       else if (arm.vel) t[k] += arm.vel[k] * dt;
     }
     this.padTarget = [clamp(t[0], WORKSPACE.x), clamp(t[1], WORKSPACE.y), clamp(t[2], WORKSPACE.z)];
+    const la = cmd.left;
+    if (la && this.ids.leftPad >= 0) {
+      const l = this.leftTarget;
+      for (let k = 0 as 0 | 1 | 2; k < 3; k = (k + 1) as 0 | 1 | 2) {
+        if (la.target) l[k] += Math.max(-0.6 * dt, Math.min(0.6 * dt, la.target[k] - l[k]));
+        else if (la.vel) l[k] += la.vel[k] * dt;
+      }
+      // the left hand's workspace: the right one's, mirrored
+      this.leftTarget = [
+        clamp(l[0], WORKSPACE.x),
+        clamp(l[1], [-WORKSPACE.y[1], -WORKSPACE.y[0]]),
+        clamp(l[2], WORKSPACE.z),
+      ];
+    }
+    if (cmd.tilt) this.tiltHand(cmd.tilt * dt);
     const pinch = Math.max(0, Math.min(1, arm.pinch));
     const latch = this.pinchLatch;
     if (latch) {
@@ -723,6 +845,21 @@ export class LiveSim {
     this.wantClosure = this.pinchLatch ? this.pinchLatch.closure : pinch;
     // closure moves toward the wanted pinch over about half a second
     this.closure += Math.max(-2 * dt, Math.min(2 * dt, this.wantClosure - this.closure));
+  }
+
+  /** Tip the right hand forward by `rad` (pouring): about the horizontal axis across its closing
+   * direction (the pinch tilt of the measured top_pinch), keeping the pad in place. */
+  private tiltHand(rad: number): void {
+    const R = quatMat(this.quatTarget);
+    const n = mul(R, this.meta.pad_normal);
+    const inward: Vec3 = [n[0], n[1], 0];
+    if (norm(inward) < 1e-6) return;
+    const axis = cross([0, 0, 1], unit(inward));
+    const Rn = matMul(axisRot(axis, (rad * 180) / Math.PI), R);
+    // the closing axis may point at most 75 degrees below (or above) level
+    const down = Math.asin(Math.max(-1, Math.min(1, -mul(Rn, this.meta.pad_normal)[2])));
+    if (Math.abs(down) > (75 * Math.PI) / 180) return;
+    this.quatTarget = matQuat(Rn);
   }
 
   /** The program ended (or stopped at an unreachable move): settle, then judge. */
@@ -746,13 +883,24 @@ export class LiveSim {
     if (!outcome) {
       const ok = judge(this.meta.judge, s, this.z0);
       outcome = ok ? "ok" : "miss";
+      const w = s.water;
       why = ok
         ? "done"
-        : this.meta.judge.kind === "lifted"
-          ? s.grasped
-            ? `the ${this.meta.item} is held but not where it should be`
-            : `no grasp: the ${this.meta.item} was not picked up`
-          : `the ${this.meta.item} is not resting where it belongs`;
+        : this.meta.judge.kind === "filled"
+          ? !s.grasped
+            ? "the watering can was let go"
+            : w?.tapOn
+              ? "the tap is still running"
+              : `only ${(w?.can ?? 0).toFixed(2)} l in the can`
+          : this.meta.judge.kind === "watered"
+            ? !s.grasped
+              ? "the watering can was let go"
+              : `${(w?.poured ?? 0).toFixed(2)} l into the pot, ${(w?.spilled ?? 0).toFixed(2)} l spilled`
+            : this.meta.judge.kind === "lifted"
+              ? s.grasped
+                ? `the ${this.meta.item} is held but not where it should be`
+                : `no grasp: the ${this.meta.item} was not picked up`
+              : `the ${this.meta.item} is not resting where it belongs`;
     }
     this.verdict = { outcome, t, why };
     this.settleUntil = null;
@@ -779,19 +927,50 @@ export class LiveSim {
     if (this.stepCount % 10 === 0) {
       this.graspRule(operator);
       if (!this.collided) this.checkCollision(operator);
+      if (this.water) {
+        const before = this.water.state.can;
+        this.water.update(
+          this.itemPos(),
+          m3(d.xmat as Arr, this.ids.item),
+          this.lever(),
+          10 * meta.timestep,
+        );
+        if (this.water.state.can !== before) this.setCanMass();
+      }
     }
   }
 
-  /** wrist = pad target - R * pad_in_wrist */
+  /** the can's mass with its water; inertia scaled with it (g1lib.Water._mass) */
+  private setCanMass(): void {
+    if (!this.water) return;
+    const m = this.model;
+    const mass = m.body_mass as Arr;
+    const inertia = m.body_inertia as Arr;
+    const i = this.ids.item;
+    const old = mass[i] ?? 1;
+    const now = this.water.mass();
+    mass[i] = now;
+    for (let k = 0; k < 3; k++) inertia[3 * i + k] = ((inertia[3 * i + k] ?? 0) * now) / old;
+  }
+
+  private lever(): number | null {
+    return this.ids.leverQ >= 0 ? ((this.data.qpos as Arr)[this.ids.leverQ] ?? 0) : null;
+  }
+
+  /** wrist = pad target - R * pad_in_wrist, for each simulated arm's weld target */
   private placeMocap(): void {
-    const R = quatMat(this.quatTarget);
-    const p = mul(R, this.meta.pad_in_wrist);
     const mp = this.data.mocap_pos as Arr;
     const mq = this.data.mocap_quat as Arr;
-    for (let r = 0; r < 3; r++) mp[r] = (this.padTarget[r] ?? 0) - (p[r] ?? 0);
-    this.quatTarget.forEach((v, k) => {
-      mq[k] = v;
-    });
+    const put = (id: number, pad: Vec3, quat: Quat, inWrist: Vec3) => {
+      const p = mul(quatMat(quat), inWrist);
+      for (let r = 0; r < 3; r++) mp[3 * id + r] = (pad[r] ?? 0) - (p[r] ?? 0);
+      quat.forEach((v, k) => {
+        mq[4 * id + k] = v;
+      });
+    };
+    put(this.ids.mocapR, this.padTarget, this.quatTarget, this.meta.pad_in_wrist);
+    if (this.ids.mocapL >= 0 && this.meta.left_pad_in_wrist)
+      put(this.ids.mocapL, this.leftTarget, this.leftQuat, this.meta.left_pad_in_wrist);
   }
 
   private graspRule(operator: boolean): void {
@@ -828,6 +1007,25 @@ export class LiveSim {
 
   /** The measured collision rule (g1lib furniture_contact and held_item_contact); an operator also
    * may not press harder than PRESS_LIMIT_N. */
+  /** The left hand touches something that is not the robot (the tap lever, the counter). */
+  private leftPressing(): boolean {
+    const { model: m, data: d } = this;
+    const gb = m.geom_bodyid as Arr;
+    const contacts = d.contact;
+    for (let c = 0; c < contacts.size(); c++) {
+      const k = contacts.get(c);
+      if (!k) continue;
+      const b1 = gb[k.geom1] ?? -1;
+      const b2 = gb[k.geom2] ?? -1;
+      if (
+        (this.ids.leftHand.has(b1) && !this.ids.robot.has(b2)) ||
+        (this.ids.leftHand.has(b2) && !this.ids.robot.has(b1))
+      )
+        return true;
+    }
+    return false;
+  }
+
   private checkCollision(operator: boolean): void {
     const { mj, model: m, data: d, meta } = this;
     if (d.ncon === 0) {
@@ -882,6 +1080,10 @@ export class LiveSim {
     return v3(this.data.site_xpos as Arr, this.ids.pad);
   }
 
+  leftPadWorld(): Vec3 {
+    return v3(this.data.site_xpos as Arr, this.ids.leftPad);
+  }
+
   itemPos(): Vec3 {
     return v3(this.data.xpos as Arr, this.ids.item);
   }
@@ -893,6 +1095,14 @@ export class LiveSim {
       pos: this.itemPos(),
       tiltDeg: (Math.acos(Math.max(-1, Math.min(1, R[2][2]))) * 180) / Math.PI,
       grasped: this.grasped,
+      water: this.water
+        ? {
+            can: this.water.state.can,
+            poured: this.water.state.poured,
+            spilled: this.water.state.spilled,
+            tapOn: this.water.state.flow > 0,
+          }
+        : undefined,
     };
   }
 
@@ -903,7 +1113,7 @@ export class LiveSim {
     const loc = mulT(m3(d.xmat as Arr, i), sub(this.padWorld(), v3(d.xpos as Arr, i)));
     const f = this.meta.feature;
     if (f.kind === "rim") return Math.hypot(Math.hypot(loc[0], loc[1]) - f.r, loc[2] - f.dz);
-    return Math.hypot(loc[0], loc[1], loc[2] - f.dz);
+    return Math.hypot(loc[0] - (f.dx ?? 0), loc[1], loc[2] - f.dz);
   }
 
   private record(): void {
@@ -917,6 +1127,14 @@ export class LiveSim {
       grasped: this.grasped,
       itemPos: this.itemPos().map(r) as Vec3,
       itemQuat: q4(d.xquat as Arr, this.ids.item).map(r) as Quat,
+      ...(this.ids.leftPad >= 0 ? { left: this.leftTarget.map(r) as Vec3 } : {}),
+      ...(this.water
+        ? {
+            water: [this.water.state.can, this.water.state.poured, this.water.state.spilled].map(
+              r,
+            ) as [number, number, number],
+          }
+        : {}),
     });
   }
 
@@ -935,6 +1153,10 @@ export class LiveSim {
       grasped: this.grasped,
       featureDist: this.featureDistance(),
       pressN: this.pressN,
+      left:
+        this.ids.leftPad >= 0 ? { target: [...this.leftTarget], pad: this.leftPadWorld() } : null,
+      water: this.water ? { ...this.water.state } : null,
+      lever: this.lever(),
       driver: this.driver,
       line: this.driver === "program" && this.program ? this.run.line : null,
       status: this.status,

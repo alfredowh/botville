@@ -43,6 +43,19 @@ describe("adaptive vibration", () => {
     expect(hard[0]?.[0] ?? 0).toBeGreaterThan(soft[0]?.[0] ?? 0);
   });
 
+  it("ripples softly while water runs where it should and pulses firmer while it spills", () => {
+    const h = new Haptics();
+    const running = run(h, 0, 1, { grasped: true, water: { running: true, spilling: false } });
+    const g = new Haptics();
+    const spilling = run(g, 0, 1, { grasped: true, water: { running: false, spilling: true } });
+    expect(running.length).toBeGreaterThan(3);
+    expect(spilling.length).toBeGreaterThan(3);
+    expect(spilling[0]?.[0] ?? 0).toBeGreaterThan(running[0]?.[0] ?? 0);
+    expect(
+      run(new Haptics(), 0, 1, { grasped: true, water: { running: false, spilling: false } }),
+    ).toEqual([]);
+  });
+
   it("taps twice when the grasp catches and once when the item is let go", () => {
     const h = new Haptics();
     run(h, 0, 0.5, {});

@@ -214,5 +214,33 @@
    "rackH": 0.55,
    "scene": "unloadDishes_r055"
   }
+ ],
+ "fillWater": [
+  {
+   "sinkH": 0.8,
+   "scene": "fillWater_s080"
+  },
+  {
+   "sinkH": 0.9,
+   "scene": "fillWater_s090"
+  },
+  {
+   "sinkH": 1.0,
+   "scene": "fillWater_s100"
+  }
+ ],
+ "waterPlant": [
+  {
+   "potH": 0.3,
+   "scene": "waterPlant_p030"
+  },
+  {
+   "potH": 0.5,
+   "scene": "waterPlant_p050"
+  },
+  {
+   "potH": 0.7,
+   "scene": "waterPlant_p070"
+  }
  ]
 }

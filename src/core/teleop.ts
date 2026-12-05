@@ -1,7 +1,8 @@
 // Judging live-physics attempts. Pure (no DOM, no physics): fed item and hand samples by the live
 // physics (src/app/live/physics.ts).
 //
-// - `judge` is the measurement's own end-state rule (measure/g1/measure.py lifted / resting_on),
+// - `judge` is the measurement's own end-state rule (measure/g1/measure.py lifted / resting_on /
+//   filled / watered),
 //   exported with every live scene, so a live attempt is judged as a measured rollout is.
 // - `Watch` decides when an attempt a person drives is over, and why: the judge holds for a
 //   second (done), or the item was let go in the air, tipped over, the arm hit the furniture, or
@@ -28,7 +29,29 @@ export type JudgeSpec =
       /** sideways centre of the region (m; 0 when absent) */
       yCenter?: number;
       maxTiltDeg: number;
+    }
+  | {
+      /** the watering can holds at least minL litres, held upright, the tap off again */
+      kind: "filled";
+      minL: number;
+      maxTiltDeg: number;
+    }
+  | {
+      /** at least minL litres went into the pot, at most maxSpillL elsewhere, can held upright */
+      kind: "watered";
+      minL: number;
+      maxSpillL: number;
+      maxTiltDeg: number;
     };
+
+/** Water quantities of a watering attempt (litres). */
+export interface WaterSample {
+  can: number;
+  poured: number;
+  spilled: number;
+  /** the tap is running */
+  tapOn: boolean;
+}
 
 /** One observation of the item. Robot frame, metres. */
 export interface ItemSample {
@@ -37,12 +60,28 @@ export interface ItemSample {
   tiltDeg: number;
   /** the grasp-assist weld is on (the same rule as the measured programs) */
   grasped: boolean;
+  /** watering skills */
+  water?: WaterSample;
 }
 
-/** The measurement's verdict on an end state (measure.lifted / resting_on); `z0` is the item's
- * start height. */
+/** The measurement's verdict on an end state (measure.lifted / resting_on / filled / watered);
+ * `z0` is the item's start height. */
 export function judge(spec: JudgeSpec, s: ItemSample, z0: number): boolean {
   const [x, y, z] = s.pos;
+  if (spec.kind === "filled") {
+    const w = s.water;
+    return !!w && s.grasped && w.can >= spec.minL && !w.tapOn && s.tiltDeg < spec.maxTiltDeg;
+  }
+  if (spec.kind === "watered") {
+    const w = s.water;
+    return (
+      !!w &&
+      s.grasped &&
+      w.poured >= spec.minL &&
+      w.spilled <= spec.maxSpillL &&
+      s.tiltDeg < spec.maxTiltDeg
+    );
+  }
   if (spec.kind === "lifted") {
     const moved = spec.outBeforeX != null ? x < spec.outBeforeX : z - z0 >= spec.dz;
     return s.grasped && moved && s.tiltDeg < spec.maxTiltDeg;
@@ -98,6 +137,8 @@ export class Watch {
       return this.verdict;
     };
     if (s.collided) return end("collision", s.collidedWhy ?? "The hand or arm hit the furniture");
+    const sp = this.spec;
+    if (sp.kind === "filled" || sp.kind === "watered") return this.water(sp, s, t, end);
     const surface = this.spec.kind === "resting_on" ? this.spec.z : this.z0;
     const above = s.pos[2] - surface;
     if (s.tiltDeg > 45 && !s.grasped) return end("miss", `The ${this.item} tipped over`);
@@ -126,6 +167,47 @@ export class Watch {
           : s.grasped
             ? `set the ${this.item} down on the marked spot, then open the hand`
             : `the ${this.item} is not where it belongs`;
+    }
+    if (t >= this.timeoutS) return end("miss", `Not done within ${this.timeoutS} s`);
+    return null;
+  }
+
+  /** Watering: the can must stay in the hand; done once the judge holds for a second. */
+  private water(
+    sp: Extract<JudgeSpec, { kind: "filled" | "watered" }>,
+    s: ItemSample,
+    t: number,
+    end: (o: Outcome, why: string) => Verdict,
+  ): Verdict | null {
+    const w = s.water ?? { can: 0, poured: 0, spilled: 0, tapOn: false };
+    if (!s.grasped) return end("miss", "The watering can was let go");
+    if (sp.kind === "watered" && w.spilled > sp.maxSpillL)
+      return end("miss", `${w.spilled.toFixed(2)} l spilled next to the pot`);
+    if (judge(sp, s, this.z0)) {
+      this.okSince ??= s.t;
+      if (s.t - this.okSince >= this.holdS)
+        return end(
+          "ok",
+          sp.kind === "filled"
+            ? `The can holds ${w.can.toFixed(2)} l`
+            : `${w.poured.toFixed(2)} l went into the pot`,
+        );
+      this.status = "holding it there…";
+    } else {
+      this.okSince = null;
+      const l = (v: number) => `${v.toFixed(2)} l`;
+      this.status =
+        sp.kind === "filled"
+          ? w.can < sp.minL
+            ? w.tapOn
+              ? `water running: ${l(w.can)} in the can, ${sp.minL} l wanted`
+              : `push the tap lever with the left hand (${l(w.can)} in the can)`
+            : w.tapOn
+              ? "full: let go of the lever"
+              : "hold the can upright"
+          : w.poured < sp.minL
+            ? `tip the can over the pot: ${l(w.poured)} of ${sp.minL} l in`
+            : "enough: tip the can upright again";
     }
     if (t >= this.timeoutS) return end("miss", `Not done within ${this.timeoutS} s`);
     return null;

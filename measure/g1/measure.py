@@ -11,10 +11,11 @@ perception noise), base and legs kinematic, waist, arms and hands PD-tracked wit
 compensation of the robot's own weight and torques capped at the motors' limits, and a weld
 grasp assist when the closing pad is within 2.5 cm of the item's grasp feature. Outcomes:
 ok, miss (no grasp, item not lifted or not resting where it should, load too heavy to lift
-clear), collision (an arm link or the torso pressed more than 4 mm into the furniture, the held
-item did, or the hand did by more than 1.5 cm), unreachable (IK cannot bring the pad within
-1.5 cm of a believed target, 3 cm when carrying, holds the hand more than 30 degrees off the
-palm-down pinch, or the centre of mass leaves the feet).
+clear, too little water in the can or the pot), collision (an arm link or the torso pressed
+more than 4 mm into the furniture, the held item did, or the hand did by more than 1.5 cm),
+unreachable (IK cannot bring the pad within 1.5 cm of a believed target, 3 cm when carrying,
+holds the hand more than 30 degrees off the palm-down pinch, or the centre of mass leaves the
+feet).
 """
 
 from __future__ import annotations
@@ -52,6 +53,9 @@ class Situation:
     task: dict
     judge: Callable[[L.Rollout, dict], str]  # -> ok | miss (collision and unreachable come first)
     start_in_hand: bool = False
+    two_arm: bool = False  # the left arm works too
+    seen: tuple[str, ...] = ()  # task points the head camera sees (believed with perception noise)
+    water: dict | None = None  # Water model: {"start_l", "outlet", "pot"}
 
 
 def _carry(z: float, front: float | None = None) -> list:
@@ -79,6 +83,27 @@ def resting_on(z: float, x_range: tuple[float, float], y_half: float, max_tilt: 
         return "ok" if ok else "miss"
     judge.spec = {"kind": "resting_on", "z": z, "xRange": list(x_range), "yHalf": y_half,  # for live physics
                   "yCenter": y_center, "maxTiltDeg": max_tilt}
+    return judge
+
+
+def filled(min_l: float, max_tilt: float = 25.0):
+    """The can holds at least min_l litres, is held upright, and the tap is off again."""
+    def judge(roll: L.Rollout, s: dict) -> str:
+        w = roll.water
+        ok = roll.grasped and w.litres >= min_l and w.tap_flow(roll.d) == 0 and roll.item_tilt_deg() < max_tilt
+        return "ok" if ok else "miss"
+    judge.spec = {"kind": "filled", "minL": min_l, "maxTiltDeg": max_tilt}  # for live physics
+    return judge
+
+
+def watered(min_l: float, max_spill_l: float, max_tilt: float = 25.0):
+    """At least min_l litres went into the pot, at most max_spill_l elsewhere, and the can is held
+    upright again."""
+    def judge(roll: L.Rollout, s: dict) -> str:
+        w = roll.water
+        ok = (roll.grasped and w.poured >= min_l and w.spilled <= max_spill_l and roll.item_tilt_deg() < max_tilt)
+        return "ok" if ok else "miss"
+    judge.spec = {"kind": "watered", "minL": min_l, "maxSpillL": max_spill_l, "maxTiltDeg": max_tilt}
     return judge
 
 
@@ -140,6 +165,28 @@ def unload_dishes(spec: mujoco.MjSpec, b: dict) -> Situation:
     return Situation(furn, start, task, lifted(0.12))
 
 
+def fill_water(spec: mujoco.MjSpec, b: dict) -> Situation:
+    """Fill the watering can at the sink with both hands: the right hand holds the empty can under
+    the tap, the left hand pushes the push lever down; full, it lets the lever spring back."""
+    so, h = 0.15, b["sinkH"]
+    furn, tap = L.add_sink(spec, so, h)
+    task = {"tap": tap["outlet"].round(4).tolist(), "lever": tap["lever_tip"].round(4).tolist(),
+            "opening": L.WCAN_OPEN.tolist(), "fill_l": 1.0, "flow_lps": L.FLOW_LPS,
+            # carried close to the body, the can above the counter
+            "carry": [0.10, -0.24, h + 0.25]}
+    return Situation(furn, np.array([0.0, -0.45, 0.0]), task, filled(0.8), start_in_hand=True,
+                     two_arm=True, seen=("tap", "lever"), water={"start_l": 0.0, "outlet": tap["outlet"], "pivot": tap["pivot"]})
+
+
+def water_plant(spec: mujoco.MjSpec, b: dict) -> Situation:
+    """Water a potted plant from the filled can (1 l): spout over the soil, tip it, upright again."""
+    so, h = 0.15, b["potH"]
+    furn, pot = L.add_plant(spec, so, h)
+    task = {"pot": pot.round(4).tolist(), "pour_s": 3.0, "keep_l": 0.3, "carry": _carry(0.95)}
+    return Situation(furn, np.array([0.0, -0.45, 0.0]), task, watered(0.5, 0.15), start_in_hand=True,
+                     seen=("pot",), water={"start_l": 1.0, "pot": pot})
+
+
 def bag_height(bin_h: float) -> float:
     """A full bag fills the bin to 10 cm below its rim."""
     return bin_h - 0.10
@@ -176,6 +223,10 @@ SKILLS: dict[str, dict] = {
                    "bins": [{"rackH": h} for h in (0.25, 0.4, 0.55)]},
     "unloadDishes": {"program": "unload_bowl_from_rack", "item": "bowl", "make": unload_dishes,
                      "bins": [{"rackH": h} for h in (0.25, 0.4, 0.55)]},
+    "fillWater": {"program": "fill_watering_can", "item": "wcan", "make": fill_water,
+                  "bins": [{"sinkH": h} for h in (0.8, 0.9, 1.0)]},
+    "waterPlant": {"program": "water_plant", "item": "wcan", "make": water_plant,
+                   "bins": [{"potH": h} for h in (0.3, 0.5, 0.7)]},
     "takeTrash": {"program": "lift_trash_bag", "item": "bag", "make": take_trash,
                   "bins": [{"massKg": m, "binH": h} for h in (0.45, 0.7) for m in (1.0, 2.0, 3.0, 4.0, 5.0, 6.0)]},
 }
@@ -208,32 +259,51 @@ def clip_of(m: mujoco.MjModel, roll: L.Rollout, meta: dict) -> dict:
         w, x, y, z = it[3:7]
         v = L.P_MJ_TO_THREE @ np.array([x, y, z])  # the rotation axis maps like a vector
         item_q.append([round(float(a), 3) for a in (*v, w)])
-    return {**meta, "fps": round(FPS / step, 3), "joints": names,
-            "frames": [[round(float(q[a]), 3) for a in adr] for q in frames],
-            "root": root, "item": item, "itemQ": item_q, "seconds": round(roll.t, 2)}
+    out = {**meta, "fps": round(FPS / step, 3), "joints": names,
+           "frames": [[round(float(q[a]), 3) for a in adr] for q in frames],
+           "root": root, "item": item, "itemQ": item_q, "seconds": round(roll.t, 2)}
+    if roll.water:  # litres in the can, tap flow and pour rate per frame, and where the water runs
+        out["water"] = roll.water_track[::step][: len(frames)]
+        w = roll.water
+        three = lambda v: None if v is None else [round(x, 3) for x in L.to_three(v)]  # noqa: E731
+        # three.js frame: the tap outlet, the lever pivot, the pot's rim centre; the spout tip in
+        # the can's frame; the pot's radius and soil depth
+        out["waterAt"] = {"outlet": three(w.outlet), "pivot": three(w.pivot), "pot": three(w.pot),
+                          "spout": three(L.WCAN_SPOUT), "potR": L.POT_R, "soilDz": L.SOIL_DZ}
+    return out
+
+
+def setup(skill_id: str, b: dict):
+    """The bin's scene, planner and rollout, the standing pose and the pose an attempt starts from
+    (for skills that start holding the item: the carry pose with the item in the pinch)."""
+    cfg = SKILLS[skill_id]
+    probe = cfg["make"](L.base_spec(), b)  # is it two-handed?
+    spec = L.base_spec(two_arm=probe.two_arm)
+    # build the furniture first so the situation knows its geometry, then add the item
+    sit = cfg["make"](spec, b)
+    bag_h = bag_height(b["binH"]) if "binH" in b else 0.4
+    L.add_item(spec, cfg["item"], sit.item_start.tolist(), mass=b.get("massKg"), bag_h=bag_h)
+    L.add_grasp(spec, two_arm=sit.two_arm)
+    m = spec.compile()
+    planner = L.Planner(m, sit.furniture, two_arm=sit.two_arm)
+    water = (L.Water(m, sit.water["start_l"], sit.water.get("outlet"), sit.water.get("pot"), sit.water.get("pivot"))
+             if sit.water else None)
+    roll = L.Rollout(m, planner, cfg["item"], bag_h, water=water)
+    q_stand = standing(planner)
+    q_start, R0 = q_stand, None
+    if sit.start_in_hand:  # carry pose with the item already held in the palm-down pinch
+        R0 = P.Robot(planner, roll, q_stand, np.random.default_rng(0)).rim_grip([0.3, -0.2, 0.9])[1] \
+            if cfg["item"] == "bowl" else L.pinch_rot([1.0, 0.0])
+        q_start, _ = planner.solve(np.array(sit.task["carry"]), R0, q_stand, 400, rot_cost=1.0)
+    return m, sit, planner, roll, q_stand, q_start, R0
 
 
 def run_bin(args: tuple) -> dict:
     skill_id, b, n_seeds, seed0 = args
     cfg = SKILLS[skill_id]
-    spec = L.base_spec()
-    mass = b.get("massKg")
-    # build the furniture first so the situation knows its geometry, then add the item
-    sit = cfg["make"](spec, b)
-    bag_h = bag_height(b["binH"]) if "binH" in b else 0.4
-    L.add_item(spec, cfg["item"], sit.item_start.tolist(), mass=mass, bag_h=bag_h)
-    L.add_grasp(spec)
-    m = spec.compile()
-    planner = L.Planner(m, sit.furniture)
-    roll = L.Rollout(m, planner, cfg["item"], bag_h)
+    m, sit, planner, roll, q_stand, q_start, R0 = setup(skill_id, b)
     code = P.load_program(cfg["program"])
-    q_stand = standing(planner)
-
-    q_start = q_stand
-    if sit.start_in_hand:  # carry pose with the item already held in the palm-down pinch
-        R0 = P.Robot(planner, roll, q_stand, np.random.default_rng(0)).rim_grip([0.3, -0.2, 0.9])[1] \
-            if cfg["item"] == "bowl" else L.pinch_rot([1.0, 0.0])
-        q_start, _ = planner.solve(np.array(sit.task["carry"]), R0, q_stand, 400, rot_cost=1.0)
+    bag_h = roll.bag_h
     rows, clips = [], {}
     for s in range(n_seeds):
         rng = np.random.default_rng(seed0 + s)
@@ -246,13 +316,13 @@ def run_bin(args: tuple) -> dict:
                 inward /= np.linalg.norm(inward)
                 start = pad + inward * L.BOWL_RIM_R - [0, 0, L.BOWL_RIM_DZ + P.RIM_PAD_DZ]
             else:
-                start = pad - [0, 0, L.grip_dz(cfg["item"], bag_h)]
+                start = pad - L.grip_point(cfg["item"], bag_h)
             roll.place_in_hand(start)
         z0 = roll.item_pos()[2]
         robot = P.Robot(planner, roll, q_start.copy(), rng)
         if sit.start_in_hand:
             robot.R = R0
-        task = json.loads(json.dumps(sit.task))
+        task = P.perceive(json.loads(json.dumps(sit.task)), sit.seen, rng)
         out = P.run_program(code, robot, task, q_stand)
         roll.play(roll.d.qpos[: roll.item_q].copy(), 0.6)  # settle
         if out["status"] == "unreachable":
@@ -270,6 +340,8 @@ def run_bin(args: tuple) -> dict:
                      "rotErrDeg": round(out["worst"]["rot_err"], 1),
                      "sagM": round(roll.max_track_err, 4),
                      "itemEnd": [round(float(v), 3) for v in roll.item_pos()] + [round(roll.item_tilt_deg(), 1)],
+                     "water": ({"can": round(roll.water.litres, 3), "poured": round(roll.water.poured, 3),
+                                "spilled": round(roll.water.spilled, 3)} if roll.water else None),
                      "log": out["log"][-1] if out["log"] else None, "trace": out["trace"]})
         if outcome not in clips:
             key = "_".join(f"{k[0]}{int(round(v * 100)):03d}" for k, v in b.items())

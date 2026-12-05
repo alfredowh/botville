@@ -91,6 +91,47 @@ describe("watching an operator", () => {
   });
 });
 
+const FILLED: JudgeSpec = { kind: "filled", minL: 0.8, maxTiltDeg: 25 };
+const WATERED: JudgeSpec = { kind: "watered", minL: 0.5, maxSpillL: 0.15, maxTiltDeg: 25 };
+const wet = (can: number, poured: number, spilled: number, tapOn = false, grasped = true) => ({
+  ...at(0.3, 0.95, grasped),
+  water: { can, poured, spilled, tapOn },
+});
+
+describe("watering: the measurement's rules", () => {
+  it("filled: enough water, held upright, and the tap off again", () => {
+    expect(judge(FILLED, wet(1.1, 0, 0), 0)).toBe(true);
+    expect(judge(FILLED, wet(0.6, 0, 0), 0)).toBe(false);
+    expect(judge(FILLED, wet(1.1, 0, 0, true), 0)).toBe(false);
+    expect(judge(FILLED, wet(1.1, 0, 0, false, false), 0)).toBe(false);
+    expect(judge(FILLED, { ...wet(1.1, 0, 0), tiltDeg: 40 }, 0)).toBe(false);
+  });
+
+  it("watered: enough into the pot, little spilled, the can upright in the hand", () => {
+    expect(judge(WATERED, wet(0.35, 0.6, 0.05), 0)).toBe(true);
+    expect(judge(WATERED, wet(0.6, 0.4, 0), 0)).toBe(false);
+    expect(judge(WATERED, wet(0.2, 0.6, 0.2), 0)).toBe(false);
+  });
+
+  it("an operator filling: the status follows the water, done when full and the tap is off", () => {
+    const w = new Watch(FILLED, "watering can", 0.9, true);
+    expect(feed(w, 0, 1, wet(0, 0, 0))).toBeNull();
+    expect(w.status).toMatch(/push the tap lever/);
+    expect(feed(w, 1, 1, wet(0.4, 0, 0, true))).toBeNull();
+    expect(w.status).toMatch(/water running/);
+    expect(feed(w, 2, 1, wet(1.0, 0, 0, true))).toBeNull();
+    expect(w.status).toMatch(/let go of the lever/);
+    expect(feed(w, 3, 1.5, wet(1.0, 0, 0))?.outcome).toBe("ok");
+  });
+
+  it("letting go of the can, or spilling too much, ends the attempt as a miss", () => {
+    const w = new Watch(FILLED, "watering can", 0.9, true);
+    expect(feed(w, 0, 0.5, wet(0.2, 0, 0, false, false))?.why).toMatch(/let go/);
+    const p = new Watch(WATERED, "watering can", 0.9, true);
+    expect(feed(p, 0, 0.5, wet(0.6, 0.1, 0.2))?.why).toMatch(/spilled/);
+  });
+});
+
 describe("statistics", () => {
   it("Wilson interval and outcome counts", () => {
     const [lo, hi] = wilson(7, 20);

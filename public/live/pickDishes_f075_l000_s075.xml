@@ -147,6 +147,7 @@
                           <inertial pos="0.0885506 0.00212216 -0.000374562" quat="0.487149 0.493844 0.513241 0.505358" mass="0.457415" diaginertia="0.00105989 0.000895419 0.000323842"/>
                           <geom type="mesh" rgba="0 0 0 0" mesh="left_wrist_yaw_link"/>
                           <geom pos="0.0415 0.003 0" quat="1 0 0 0" type="mesh" rgba="0 0 0 0" mesh="left_hand_palm_link"/>
+                          <site name="left_pad" pos="0.114392 -0.077408 1.84821e-06" size="0.006" rgba="0 0 1 0"/>
                           <body name="left_hand_thumb_0_link" pos="0.067 0.003 0" gravcomp="1">
                             <inertial pos="-0.000884246 -0.00863407 0.000944293" quat="0.462991 0.643965 -0.460173 0.398986" mass="0.0862366" diaginertia="1.6546e-05 1.60058e-05 1.43741e-05"/>
                             <geom type="mesh" rgba="0 0 0 0" mesh="left_hand_thumb_0_link"/>

@@ -268,6 +268,10 @@ export function binOf(o?: HasState): { binH: number; trashKg: number } {
  * measured handover (measure/g1 serveDrink) sets the can into it. Assumed for a seated adult. */
 export const PALM_H = 0.7;
 
+/** Rim height of a plant's pot on the floor (m): the plant as drawn, a 0.3 m pot. The measured
+ * watering (measure/g1 waterPlant) also covers pots on stands. */
+export const POT_H = 0.3;
+
 /** The dishwasher rack bowls go into: the upper rack, pulled out (m above the floor). */
 export const RACK_H = 0.55;
 

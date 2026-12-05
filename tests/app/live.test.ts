@@ -58,12 +58,14 @@ describe("live scenes", () => {
     }
     expect(Object.keys(index).sort()).toEqual(
       [
+        "fillWater",
         "loadDishes",
         "pickDishes",
         "putAwayDishes",
         "serveDrink",
         "takeDrink",
         "unloadDishes",
+        "waterPlant",
       ].sort(),
     );
   });
@@ -157,5 +159,64 @@ describe("taking over keeps the grip", () => {
     sim.advance({ right: { pinch: 0.9 } }, 0.5); // Grip: the input changed, the hand follows it
     sim.advance({ right: { pinch: 0 } }, 1); // Open: lets go
     expect(sim.state().grasped).toBe(false);
+  }, 120_000);
+});
+
+describe("watering, two-handed", () => {
+  it("fills the can: the right hand holds it under the tap, the left pushes the lever", () => {
+    const sim = load(scene("fillWater", { sinkH: 0.9 }));
+    expect(sim.meta.two_arm).toBe(true);
+    let flowed = false;
+    let left = 0;
+    let v = null;
+    for (let i = 0; i < 60 * 20 && !v; i++) {
+      v = sim.advance(IDLE, 0.05);
+      const st = sim.state();
+      if (st.water?.into) flowed = true;
+      if (st.left) left = Math.max(left, st.left.target[0]);
+    }
+    expect(v?.outcome, v?.why).toBe("ok");
+    expect(flowed).toBe(true);
+    expect(left).toBeGreaterThan(0.2); // the left hand went forward to the lever
+    const w = sim.state().water;
+    expect(w?.can).toBeGreaterThan(0.8);
+    expect(w?.flow).toBe(0); // the lever sprang back: the tap is off
+  }, 180_000);
+
+  it("waters the plant: tips the can over the pot, upright again", () => {
+    const sim = load(scene("waterPlant", { potH: 0.3 }));
+    const { v } = runOut(sim, 40);
+    expect(v?.outcome, v?.why).toBe("ok");
+    const w = sim.state().water;
+    expect(w?.poured).toBeGreaterThan(0.5);
+    expect(w?.spilled).toBeLessThanOrEqual(0.15);
+  }, 120_000);
+
+  it("an operator's left hand pushes the lever down and the tap runs", () => {
+    const sim = load(scene("fillWater", { sinkH: 0.9 }));
+    sim.takeOver();
+    const lever = sim.meta.task.lever as Vec3;
+    const rest = sim.state().left?.target as Vec3;
+    const hold = (left: Vec3, s: number) => {
+      for (let i = 0; i < s * 20; i++)
+        sim.advance({ right: { pinch: 1 }, left: { target: left, pinch: 1 } }, 0.05);
+    };
+    hold([rest[0], lever[1], lever[2] + 0.1], 2); // up beside the counter
+    hold([lever[0], lever[1], lever[2] + 0.04], 1.5); // over the lever
+    expect(sim.state().water?.flow).toBe(0);
+    hold([lever[0], lever[1], lever[2] - 0.05], 1.5); // push it down
+    expect(sim.state().verdict, sim.state().verdict?.why).toBeNull();
+    expect(sim.state().lever ?? 1).toBeLessThan(0);
+    expect(sim.state().water?.flow).toBeGreaterThan(0);
+  }, 120_000);
+
+  it("tilting the held can pours: away from the pot it spills", () => {
+    const sim = load(scene("waterPlant", { potH: 0.3 }));
+    sim.takeOver();
+    for (let i = 0; i < 40; i++) sim.advance({ right: { pinch: 1 }, tilt: 0.8 }, 0.05);
+    const w = sim.state().water;
+    expect(w?.can).toBeLessThan(1);
+    expect(w?.spilled).toBeGreaterThan(0);
+    expect(w?.poured).toBe(0);
   }, 120_000);
 });

@@ -179,6 +179,13 @@ class LiveController {
       featureDist: st.featureDist,
       pressN: st.pressN,
       captureM: v.meta.grasp_capture_m,
+      water: st.water
+        ? {
+            running: st.water.into || (st.water.pour > 0 && st.water.inPot),
+            spilling:
+              (st.water.flow > 0 && !st.water.into) || (st.water.pour > 0 && !st.water.inPot),
+          }
+        : undefined,
       verdict: v.verdict,
     });
     if (p) navigator.vibrate(p);

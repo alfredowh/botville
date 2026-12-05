@@ -6,6 +6,8 @@
 //   fast buzz once it is within the grasp rule's capture radius ("close now").
 // - Pressing on furniture: a buzz whose strength (the share of each 100 ms that vibrates; phones
 //   cannot set amplitude from a browser) follows the contact force.
+// - Water (watering tasks): a soft fast ripple while it runs where it should (into the can, into
+//   the pot), firmer pulses while it spills.
 // - Grasp caught: a crisp double tap. Let go: one short tap.
 // - The attempt ends: three rising taps when done, one long buzz when not.
 import type { Verdict } from "../../core/teleop";
@@ -21,6 +23,8 @@ export interface HapticInput {
   /** grasp capture radius of the scene (m) */
   captureM: number;
   verdict: Verdict | null;
+  /** watering tasks: water runs into the can or the pot / is being spilled */
+  water?: { running: boolean; spilling: boolean };
 }
 
 export const PATTERN = {
@@ -34,6 +38,8 @@ export const PATTERN = {
 export const PRESS = { from: 4, full: 30 };
 /** distance from which the approach ticks start (m) */
 export const NEAR_M = 0.1;
+/** water pulses: [on ms, period s] while it runs where it should / while it spills */
+export const WATER = { running: [8, 0.18], spilling: [30, 0.15] } as const;
 
 export class Haptics {
   private grasped: boolean | null = null;
@@ -59,6 +65,12 @@ export class Haptics {
       const u = Math.min(1, (s.pressN - PRESS.from) / (PRESS.full - PRESS.from));
       this.nextTick = s.now + 0.1;
       return [Math.round(15 + 70 * u)];
+    }
+    const w = s.water;
+    if (w?.spilling || w?.running) {
+      const [on, period] = w.spilling ? WATER.spilling : WATER.running;
+      this.nextTick = s.now + period;
+      return [on];
     }
     if (!s.grasped && s.featureDist < NEAR_M) {
       if (s.featureDist < s.captureM) {

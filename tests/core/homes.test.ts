@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { runDay } from "../../src/core/benchmark";
 import { distanceField } from "../../src/core/pathfinding";
-import { DEFAULT_FLEET, PRESETS, starterApartment, validateLayout } from "../../src/core/scenario";
+import {
+  DEFAULT_FLEET,
+  PRESETS,
+  robotFriendly,
+  starterApartment,
+  validateLayout,
+} from "../../src/core/scenario";
 import { Simulation } from "../../src/core/sim";
 
 describe.each(PRESETS)("preset home $id", ({ make }) => {
@@ -39,9 +45,15 @@ describe.each(PRESETS)("preset home $id", ({ make }) => {
 
   it("a full day with the default fleet keeps the home tidier than no robots", () => {
     const none = runDay(layout, [], 1);
+    // as furnished for people some jobs are out of the G1's measured reach (drinks at 1.2 m, a
+    // 6 kg bag) and watering a plant on the floor succeeds 9/20, so the margin is smaller
     const fleet = runDay(layout, DEFAULT_FLEET, 1);
-    expect(fleet.avgComfort).toBeGreaterThan(none.avgComfort + 10);
+    expect(fleet.avgComfort).toBeGreaterThan(none.avgComfort + 5);
     expect(fleet.ranFlat).toBe(0);
+    // with robot-friendly furniture (how the app starts) it can do every job
+    const friendly = runDay(robotFriendly(layout), DEFAULT_FLEET, 1);
+    expect(friendly.avgComfort).toBeGreaterThan(none.avgComfort + 20);
+    expect(friendly.ranFlat).toBe(0);
   });
 
   it("the measured G1 does not loop on jobs it cannot reach", () => {

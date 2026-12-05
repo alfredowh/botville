@@ -1,5 +1,5 @@
 import g1 from "../data/g1/skills.json";
-import { binOf, CATALOG, PALM_H, RACK_H, reachHeight } from "./catalog";
+import { binOf, CATALOG, PALM_H, POT_H, RACK_H, reachHeight } from "./catalog";
 import { footprintSize } from "./grid";
 import type { Rng } from "./rng";
 import type { RobotState, Simulation } from "./sim";
@@ -25,6 +25,8 @@ export const SITUATION_TOL = {
   rackH: 0.11,
   binH: 0.11,
   massKg: 0.5,
+  sinkH: 0.06,
+  potH: 0.11,
 } as const;
 export type SituationKey = keyof typeof SITUATION_TOL;
 export type SkillContext = Partial<Record<SituationKey, number>>;
@@ -209,6 +211,10 @@ export function situationFor(id: string, objectType: string, o?: WorldObject): S
       const b = binOf(o);
       return { binH: b.binH, massKg: b.trashKg };
     }
+    case "fillWater":
+      return { sinkH: CATALOG.sink?.h ?? 0.9 };
+    case "waterPlant":
+      return { potH: POT_H };
     default:
       return {};
   }
@@ -250,6 +256,8 @@ const STANDOFF: Record<string, number> = {
   loadDishes: 0.2,
   unloadDishes: 0.2,
   takeTrash: 0.15,
+  fillWater: 0.15,
+  waterPlant: 0.15,
 };
 
 /** Why a measured skill cannot work at this piece of furniture (or this type, as furnished). */
@@ -287,6 +295,10 @@ export function situationWords(id: string, ctx: SkillContext): string {
       return `Dishwasher rack at ${ctx.rackH} m`;
     case "takeTrash":
       return `A ${ctx.massKg} kg bag in a ${ctx.binH} m bin`;
+    case "fillWater":
+      return `Sink at ${ctx.sinkH} m`;
+    case "waterPlant":
+      return `Pot rim at ${ctx.potH} m`;
     default:
       return "Here";
   }
@@ -300,13 +312,17 @@ const WHERE: Record<string, string> = {
   loadDishes: "rack",
   unloadDishes: "rack",
   takeTrash: "bin",
+  fillWater: "sink",
+  waterPlant: "plant",
 };
+
+const HELD: Record<string, string> = { bowl: "bowl", can: "can", bag: "bag", wcan: "watering can" };
 
 /** What usually collides in this situation, in words. */
 function collisionWords(b: Bin | undefined, where: string): string {
   const top = Object.entries(b?.collisionWith ?? {}).sort((x, y) => y[1] - x[1])[0]?.[0] ?? "";
-  const held = top.split("/")[0] ?? "";
-  if (["bowl", "can", "bag"].includes(held)) return `the ${held} hit the ${where}`;
+  const held = HELD[top.split("/")[0] ?? ""];
+  if (held) return `the ${held} hit the ${where}`;
   if (top.includes("wrist")) return `the wrist pressed into the ${where}`;
   if (top.includes("torso")) return `the body bumped the ${where}`;
   if (top.includes("shoulder") || top.includes("elbow")) return `the arm hit the ${where}`;
@@ -321,6 +337,8 @@ const MISS: Record<string, string> = {
   loadDishes: "the bowl did not land in the rack",
   unloadDishes: "missed the bowl rim",
   takeTrash: "the bag was too heavy to lift clear",
+  fillWater: "the water missed the can's opening, or the lever was not pushed down",
+  waterPlant: "too little water landed in the pot",
 };
 
 /** Plain-language reason for a failed measured attempt. */

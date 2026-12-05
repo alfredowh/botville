@@ -3,35 +3,32 @@ import { type ThreeEvent, useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group } from "three";
 import { LOW_BATTERY, type RobotState, robotPose } from "../../core/sim";
-import type { ItemKind } from "../../core/types";
+import { CELL_M } from "../../core/slots";
 import { store } from "../store";
 import { G1Body } from "./G1Mesh";
+import { HELD_MODEL, ItemMesh } from "./items";
 
-const ITEM_COLOR: Record<ItemKind, string> = {
-  dishDirty: "#e9e4d8",
-  dishClean: "#ffffff",
-  drink: "#ff7a59",
-  water: "#4fa3ff",
-  trash: "#2b2b2b",
-};
-
-/** Items the robot carries between skills, as boxes in front of it. */
+/** What a G1 carries between jobs, in front of it at hand height: dishes stacked, other items
+ * side by side, drawn as the real items (./items.tsx). */
 function Held({ r, y, spread }: { r: RobotState; y: number; spread: number }) {
+  const dishes = r.holding.filter((it) => it.kind === "dishDirty" || it.kind === "dishClean");
+  const other = r.holding.filter((it) => it.kind !== "dishDirty" && it.kind !== "dishClean");
+  const groups = [...(dishes.length ? [dishes] : []), ...other.map((it) => [it])];
   return (
     <>
-      {r.holding.map((it, i) => {
-        const size = it.kind === "trash" ? 0.3 : 0.18;
-        return (
-          <mesh
-            key={`${it.kind}${i}`}
-            position={[(i - (r.holding.length - 1) / 2) * spread, y, 0.42]}
-            castShadow
-          >
-            <boxGeometry args={[size, size, size]} />
-            <meshStandardMaterial color={ITEM_COLOR[it.kind]} />
-          </mesh>
-        );
-      })}
+      {groups.map((g, i) => (
+        <group
+          key={`${g[0]?.kind}${i}`}
+          position={[(i - (groups.length - 1) / 2) * spread, y, 0.42]}
+          scale={1 / CELL_M}
+        >
+          {g.map((it, k) => (
+            <group key={k} position={[0, k * 0.022, 0]}>
+              <ItemMesh kind={HELD_MODEL[it.kind]} dirty={it.kind === "dishDirty"} />
+            </group>
+          ))}
+        </group>
+      ))}
     </>
   );
 }

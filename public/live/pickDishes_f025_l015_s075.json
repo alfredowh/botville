@@ -59,6 +59,11 @@
   "dz": 0.05
  },
  "furniture_body": "table",
+ "seen": [],
+ "two_arm": false,
+ "left_pad_in_wrist": null,
+ "left_quat": null,
+ "water": null,
  "boxes": [
   {
    "pos": [

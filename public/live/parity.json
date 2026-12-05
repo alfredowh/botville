@@ -1,5 +1,5 @@
 {
- "commit": "9cbc461 + uncommitted changes",
+ "commit": "d57fa7f + uncommitted changes",
  "seedsPerScene": 8,
  "scenes": {
   "pickDishes_f025_l000_s075": {
@@ -195,6 +195,36 @@
   "unloadDishes_r055": {
    "enabled": true,
    "liveOk": 6,
+   "liveN": 8
+  },
+  "fillWater_s080": {
+   "enabled": true,
+   "liveOk": 7,
+   "liveN": 8
+  },
+  "fillWater_s090": {
+   "enabled": true,
+   "liveOk": 5,
+   "liveN": 8
+  },
+  "fillWater_s100": {
+   "enabled": true,
+   "liveOk": 0,
+   "liveN": 8
+  },
+  "waterPlant_p030": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "waterPlant_p050": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "waterPlant_p070": {
+   "enabled": true,
+   "liveOk": 8,
    "liveN": 8
   }
  }

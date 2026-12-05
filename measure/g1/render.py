@@ -5,10 +5,12 @@ the measurement built for that skill and situation (measure.py), with Botville's
 caption naming the skill, the situation and the outcome.
 
     cd measure/g1 && MUJOCO_GL=egl uv run python render.py
+    MUJOCO_GL=egl uv run python render.py --skills fillWater waterPlant   # only these stills
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 
 import imageio
@@ -34,6 +36,8 @@ SHOTS = {
     "loadDishes": ({"rackH": 0.55}, [0.32, -0.05, 0.6], 1.9, -26, 125, "Load a bowl into the dishwasher rack"),
     "unloadDishes": ({"rackH": 0.55}, [0.32, -0.05, 0.6], 1.9, -26, 125, "Unload a bowl from the rack"),
     "takeTrash": ({"massKg": 3.0, "binH": 0.45}, [0.30, 0.0, 0.7], 2.2, -14, 125, "Lift a 3 kg bag out of a 0.45 m bin"),
+    "fillWater": ({"sinkH": 0.9}, [0.30, 0.08, 1.0], 1.9, -18, 140, "Fill the watering can, two-handed (0.9 m sink)"),
+    "waterPlant": ({"potH": 0.3}, [0.35, -0.1, 0.55], 1.8, -16, 125, "Water a plant in a 0.3 m pot"),
 }
 LIMITS = {  # the measured limits, shown after the successes
     "takeDrink": ({"shelfH": 1.2}, [0.30, -0.05, 1.1], 2.1, -10, 125, "Fridge shelf at 1.2 m: out of reach"),
@@ -117,11 +121,16 @@ def find_bin(bins: list[dict], want: dict) -> dict | None:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--skills", nargs="*", help="render only these skills' stills (no video, no sheet)")
+    args = ap.parse_args()
     sk = json.loads(SKILLS.read_text(encoding="utf-8"))["skills"]
     IMG.mkdir(parents=True, exist_ok=True)
     video, stills = [], []
     plan = [(sid, *SHOTS[sid], ("ok",)) for sid in SHOTS] + \
            [(sid, *LIMITS[sid], ("unreachable", "collision", "miss")) for sid in LIMITS]
+    if args.skills:
+        plan = [p for p in plan if p[0] in args.skills]
     for sid, want, look, dist, elev, azim, title, outcomes in plan:
         b = find_bin(sk[sid]["bins"], want)
         cid = next((b["clips"][o] for o in outcomes if b and o in b["clips"]), None)
@@ -137,6 +146,8 @@ def main() -> None:
         step = max(1, round(clip["fps"] / 20))
         video += [f[::2, ::2] for f in frames[::step]] + [frames[-1][::2, ::2]] * 12
         print(sid, key, cid, len(frames), "frames")
+    if args.skills:
+        return
     imageio.mimwrite(IMG / "g1-skills.mp4", video, fps=20, codec="libx264", quality=6,
                      macro_block_size=8, ffmpeg_params=["-pix_fmt", "yuv420p", "-movflags", "+faststart"])
     print("video", (IMG / "g1-skills.mp4").stat().st_size / 1e6, "MB")

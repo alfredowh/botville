@@ -17,7 +17,7 @@ Until v0.4 Botville had an archetype humanoid, and until v0.5 a Rover (one-arm m
 
 ## The measured G1 (v0.5)
 
-The G1 is a real robot model (Unitree G1, 29 joints and Dex3 hands, from `unitree_rl_gym`), not an archetype. Seven of its skills are **measured**; the rest are assumed.
+The G1 is a real robot model (Unitree G1, 29 joints and Dex3 hands, from `unitree_rl_gym`), not an archetype. Nine of its skills are **measured**; the rest are assumed.
 
 - **Measured, as programs:** each skill is a short Python program (code as policy) on a small robot API with the ANTS palm-down top pinch, run in MuJoCo with 20 seeded rollouts per situation (`measure/g1/README.md`): pick a bowl from the table, put it on a shelf, take a can from the fridge, set it down by the sofa, load and unload the dishwasher rack, lift a trash bag out of a bin. Botville looks up the situation in the home (where the dish is, the shelf, rack or bin height, the bag's weight). The outcome (ok, missed, hit the furniture, out of reach) and the motion time come from those rollouts; an attempt that moves several dishes takes the measured time once per dish.
 - **Measured spec:** reach is the highest shelf with any success (1.1 m), payload the heaviest bag lifted clear in at least half the rollouts (3 kg); the arm's motor torque limits decide the payload.
@@ -34,9 +34,19 @@ Botville's furniture is sized for a person: the cabinet is used up to 1.6 m, the
 
 The resident on the sofa holds out an open palm (9 x 8 cm) at 0.7 m (`PALM_H`, assumed for a seated adult reaching out); the G1 sets the can upright into it and lets go. The person is a static figure in the measurement: they do not grip, move or react, so the handover is measured as "the can stands on the palm within 2.5 cm of its centre". Measured palm heights 0.6, 0.7, 0.85 m.
 
+## Watering, two-handed (v0.8 work)
+
+Water is tracked as quantities, not simulated as fluid (`measure/g1/g1lib.py` `Water`, the same rules in the browser's live physics). All rates and sizes are assumed:
+
+- **Watering can:** 1.5 l, 0.3 kg empty, a handle bar across the top (the grasp feature), a fill opening (2.5 cm radius) in front of it and a spout. Its mass is its own plus the water's (1 kg per litre), so a full can loads the arm.
+- **Sink:** a 0.6 x 0.6 m counter at 0.8, 0.9 or 1.0 m (the house's sink is 0.9 m), a gooseneck tap whose outlet hangs 0.26 m over the basin, and a spring-loaded push lever on the counter left of the basin (about 6 N at its tip when fully down). Water runs at up to 0.15 l/s while the lever is pushed down. It goes into the can when the can's opening is under the outlet (within 2.5 cm of the stream's line) and the can is within 30 degrees of upright; otherwise it goes into the sink.
+- **Filling** is two-handed: the right hand holds the can under the tap, the closed left hand pushes the lever. It counts when the can holds at least 0.8 l, is held upright, and the tap is off again.
+- **Pouring:** the can pours from its spout once tipped toward it past a start angle that grows as it empties (0 degrees full, 70 degrees empty), at 0.015 l/s per degree beyond that (at most 0.3 l/s). Water that falls from the spout tip into the pot (within the pot's 11 cm radius less 1.5 cm, above the soil) counts as poured; anywhere else it is spilled. The leaves are soft (the can may reach in under them). Watering counts when at least 0.5 l went into the pot, at most 0.15 l was spilled, and the can is held upright again. Pot rims at 0.3 m (the house's plant) and 0.5 and 0.7 m (on a stand).
+- **Seeing:** the robot sees the tap's outlet, the lever and the pot with the head camera's noise (1.5 cm sideways, 0.5 cm in height), drawn for every attempt, and it feels how much water the can holds.
+
 ## Live physics (v0.8 work)
 
-Live attempts in the house run the measured situation in MuJoCo WebAssembly with two simplifications: the pelvis, legs and idle left arm are rigid (the waist on springs), and the hand follows a weld target (no whole-body IK, no motor torque limits). Perception noise, the grasp rule, the reach check and the end-state rule are the measured ones. Where this changes the outcome (the measured IK leans or bends the knees), the measured rollout plays instead ([parity](results/live-parity.md)); at the fridge's 1.05 m shelf live physics is more forgiving than the measurement.
+Live attempts in the house run the measured situation in MuJoCo WebAssembly with two simplifications: the pelvis, legs and idle left arm are rigid (the waist on springs), and the hand follows a weld target (no whole-body IK, no motor torque limits). In the two-handed filling, the left arm is simulated too, its closed hand following a second weld target; the left hand "rests" by going back to where it started. Perception noise, the grasp rule, the reach check and the end-state rule are the measured ones, with one difference: the live check looks at where the hand ends up (the measurement checks the IK solution, which contact cannot make unreachable), so a left-hand move that ends pressing on something (the lever at its stop) counts as arrived, and the left hand gets 3 cm instead of 1.5 cm. Where this changes the outcome (the measured IK leans or bends the knees), the measured rollout plays instead ([parity](results/live-parity.md)); at the fridge's 1.05 m shelf live physics is more forgiving than the measurement.
 
 ## Policies (not physical facts, design choices)
 
@@ -45,4 +55,4 @@ Live attempts in the house run the measured situation in MuJoCo WebAssembly with
 
 ## What is not modelled
 
-Floors, laundry, cooking, tidying clutter, stairs, doors that need opening, people moving around, and the physics of every skill except the G1's seven measured ones.
+Floors, laundry, cooking, tidying clutter, stairs, doors that need opening, people moving around, and the physics of every skill except the G1's nine measured ones (and water is quantities, not fluid).

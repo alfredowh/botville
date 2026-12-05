@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { CATALOG, type ObjectType } from "../../core/catalog";
 import { ROBOT_SPECS } from "../../core/robots";
-import { PRESETS, starterApartment, upgradeHome, validateLayout } from "../../core/scenario";
+import {
+  defaultHome,
+  PRESETS,
+  robotFriendly,
+  upgradeHome,
+  validateLayout,
+} from "../../core/scenario";
 import type { Layout, Rot } from "../../core/types";
 import { shareLink } from "../share";
 import { store, useStore } from "../store";
@@ -166,7 +172,7 @@ export function BuildPanel() {
           className="btn"
           onClick={() => {
             if (window.confirm("Reset to the starter apartment? Your changes will be lost."))
-              store.reset(starterApartment());
+              store.reset(defaultHome());
           }}
         >
           Reset
@@ -210,7 +216,8 @@ export function BuildPanel() {
       {tab === "homes" && (
         <div className="homes">
           {PRESETS.map((p) => {
-            const l = p.make();
+            // loaded robot-friendly, so the G1 can do every task (switch pieces back in ⓘ)
+            const l = robotFriendly(p.make());
             return (
               <div key={p.id} className="card spec">
                 <div className="row">
@@ -225,7 +232,7 @@ export function BuildPanel() {
                     className="btn small"
                     onClick={() => {
                       store.reset(
-                        p.make(),
+                        l,
                         sim.robots.map((r) => r.spec.id),
                       );
                       store.set({ mode: "build" });

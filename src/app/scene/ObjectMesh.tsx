@@ -6,6 +6,7 @@ import { footprintSize } from "../../core/grid";
 import { REQUEST_DEADLINE } from "../../core/needs";
 import { CELL_M, SLOT_INSET_M, slotCounts } from "../../core/slots";
 import type { WorldObject } from "../../core/types";
+import { SeatedPerson } from "./Person";
 
 /** Vertical scale (scene units per metre). One grid cell (0.6 m) is one unit, so true scale is
  * 1 / 0.6: furniture and the measured G1 are drawn at their real proportions. */
@@ -221,19 +222,8 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
             s={[0.22, 0.5, D * 0.9]}
             c={lerpColor(c, "#000000", 0.15)}
           />
-          {/* a resident sitting on the sofa */}
-          <Cyl p={[0, 0.9, -0.05]} r={0.17} h={0.6} c="#d9825b" />
-          <mesh position={[0, 1.38, -0.05]} castShadow>
-            <sphereGeometry args={[0.15, 16, 12]} />
-            <meshStandardMaterial color="#e8b48f" />
-          </mesh>
-          {req && (
-            // reaching out for the drink: forearm and open palm at the measured handover height
-            <>
-              <B p={[0.12, PALM_H * M - 0.06, 0.2]} s={[0.12, 0.1, 0.5]} c="#d9825b" />
-              <B p={[0.12, PALM_H * M - 0.03, 0.5]} s={[0.15, 0.04, 0.15]} c="#e8b48f" />
-            </>
-          )}
+          {/* the resident, sitting on the sofa; reaching out with an open palm for a drink */}
+          <SeatedPerson palmY={req ? PALM_H * M : null} seatFront={0.05 + D * 0.4} />
           {req && (
             <Html zIndexRange={[10, 0]} center position={[0, 2.2, 0]} className="bubble">
               Drink, please! <b>{Math.min(left, REQUEST_DEADLINE / 60)} min</b>

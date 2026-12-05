@@ -202,6 +202,13 @@ export function robotFriendly(l: Layout): Layout {
   return out;
 }
 
+/** The home the app starts with (and Reset returns to): the starter apartment with
+ * robot-friendly furniture, so the G1 can do every task in it (the benchmark still compares it
+ * with the apartment as furnished for people). */
+export function defaultHome(): Layout {
+  return robotFriendly(starterApartment());
+}
+
 /** Furniture of older versions that is no longer part of Botville (laundry left in v0.6). */
 export const RETIRED_OBJECTS = new Set(["basket", "washer"]);
 

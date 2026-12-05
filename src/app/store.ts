@@ -1,6 +1,12 @@
 import { useSyncExternalStore } from "react";
 import { STEP } from "../core/pathfinding";
-import { DEFAULT_FLEET, starterApartment, upgradeHome, validateLayout } from "../core/scenario";
+import {
+  DEFAULT_FLEET,
+  defaultHome,
+  robotFriendly,
+  upgradeHome,
+  validateLayout,
+} from "../core/scenario";
 import { Simulation } from "../core/sim";
 import type { Cell, Layout, Rot, WallEdge } from "../core/types";
 
@@ -54,7 +60,13 @@ export const SPEEDS = [0, 1, 3, 10, 30, 100];
 interface Save {
   layout: Layout;
   fleet: string[];
+  /** 2 since the default home is robot-friendly (v0.9): older saves of the untouched default
+   * are switched once */
+  defaults?: number;
 }
+
+/** The old default home's name: saved before v0.9, it was furnished for people. */
+const OLD_DEFAULT = "Starter apartment";
 
 function loadSave(): (Save & { notice: string | null }) | null {
   try {
@@ -64,7 +76,14 @@ function loadSave(): (Save & { notice: string | null }) | null {
     if (!Array.isArray(s.fleet)) return null;
     const up = upgradeHome(s.layout, s.fleet);
     if (validateLayout(up.layout)) return null;
-    return { layout: up.layout as Layout, fleet: up.fleet, notice: up.notice };
+    let layout = up.layout as Layout;
+    let notice = up.notice;
+    if ((s.defaults ?? 1) < 2 && layout.name === OLD_DEFAULT) {
+      layout = robotFriendly(layout);
+      notice =
+        "The G1 can now do every task here: the fridge, cabinet and trash bin use their robot-friendly variants (lower shelves, a lighter bag). Switch any back in its ⓘ popup.";
+    }
+    return { layout, fleet: up.fleet, notice };
   } catch {
     return null;
   }
@@ -117,7 +136,7 @@ class Store {
 
   constructor() {
     const save = loadSave();
-    this.sim = this.makeSim(save?.layout ?? starterApartment(), save?.fleet ?? DEFAULT_FLEET);
+    this.sim = this.makeSim(save?.layout ?? defaultHome(), save?.fleet ?? DEFAULT_FLEET);
     this.ui.selectedRobot = this.sim.robots[0]?.id ?? null;
     if (save?.notice) this.toast(save.notice);
   }
@@ -184,6 +203,7 @@ class Store {
       const save: Save = {
         layout: this.sim.exportLayout(),
         fleet: this.sim.robots.map((r) => r.spec.id),
+        defaults: 2,
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(save));
     } catch {
@@ -191,7 +211,7 @@ class Store {
     }
   }
 
-  reset(layout: Layout = starterApartment(), fleet: string[] = DEFAULT_FLEET): void {
+  reset(layout: Layout = defaultHome(), fleet: string[] = DEFAULT_FLEET): void {
     this.sim = this.makeSim(layout, fleet);
     this.acc = 0;
     this.savedRevision = -1;
