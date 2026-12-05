@@ -1,0 +1,201 @@
+{
+ "commit": "9cbc461 + uncommitted changes",
+ "seedsPerScene": 8,
+ "scenes": {
+  "pickDishes_f025_l000_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f025_l015_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f025_l030_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f035_l000_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f035_l015_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f035_l030_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f045_l000_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f045_l015_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f045_l030_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f055_l000_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f055_l015_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f055_l030_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f065_l000_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f065_l015_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f065_l030_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f075_l000_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f075_l015_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "pickDishes_f075_l030_s075": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "putAwayDishes_s090_s028": {
+   "enabled": false,
+   "liveOk": 0,
+   "liveN": 8
+  },
+  "putAwayDishes_s110_s020": {
+   "enabled": false,
+   "liveOk": 0,
+   "liveN": 8
+  },
+  "putAwayDishes_s130_s020": {
+   "enabled": true,
+   "liveOk": 0,
+   "liveN": 8
+  },
+  "putAwayDishes_s150_s020": {
+   "enabled": true,
+   "liveOk": 0,
+   "liveN": 8
+  },
+  "putAwayDishes_s160_s020": {
+   "enabled": true,
+   "liveOk": 0,
+   "liveN": 8
+  },
+  "putAwayDishes_s180_s020": {
+   "enabled": true,
+   "liveOk": 0,
+   "liveN": 8
+  },
+  "takeDrink_s045_s028": {
+   "enabled": true,
+   "liveOk": 0,
+   "liveN": 8
+  },
+  "takeDrink_s075_s020": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "takeDrink_s105_s020": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "takeDrink_s120_s028": {
+   "enabled": true,
+   "liveOk": 0,
+   "liveN": 8
+  },
+  "takeDrink_s135_s020": {
+   "enabled": true,
+   "liveOk": 0,
+   "liveN": 8
+  },
+  "takeDrink_s150_s020": {
+   "enabled": true,
+   "liveOk": 0,
+   "liveN": 8
+  },
+  "serveDrink_h060": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "serveDrink_h070": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "serveDrink_h085": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "loadDishes_r025": {
+   "enabled": false,
+   "liveOk": 0,
+   "liveN": 8
+  },
+  "loadDishes_r040": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "loadDishes_r055": {
+   "enabled": true,
+   "liveOk": 8,
+   "liveN": 8
+  },
+  "unloadDishes_r025": {
+   "enabled": false,
+   "liveOk": 0,
+   "liveN": 8
+  },
+  "unloadDishes_r040": {
+   "enabled": true,
+   "liveOk": 6,
+   "liveN": 8
+  },
+  "unloadDishes_r055": {
+   "enabled": true,
+   "liveOk": 6,
+   "liveN": 8
+  }
+ }
+}

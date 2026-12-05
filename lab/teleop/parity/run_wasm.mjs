@@ -2,13 +2,13 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import loadMujoco from "@mujoco/mujoco";
-const here = import.meta.dirname, scene = join(here, "..", "..", "..", "public", "teleop", "scene");
+const here = import.meta.dirname, scene = join(here, "..", "..", "..", "public", "live");
 const S = JSON.parse(readFileSync(join(here, "script.json"), "utf-8"));
-const meta = JSON.parse(readFileSync(join(scene, "table_bowl.json"), "utf-8"));
+const meta = JSON.parse(readFileSync(join(scene, "pickDishes_f045_l015_s075.json"), "utf-8"));
 const mj = await loadMujoco();
 const vfs = new mj.MjVFS();
 for (const f of readdirSync(join(scene, "meshes"))) vfs.addBuffer(`meshes/${f}`, new Uint8Array(readFileSync(join(scene, "meshes", f))));
-const m = mj.MjModel.from_xml_string(readFileSync(join(scene, "table_bowl.xml"), "utf-8"), vfs);
+const m = mj.MjModel.from_xml_string(readFileSync(join(scene, "pickDishes_f045_l015_s075.xml"), "utf-8"), vfs);
 const d = new mj.MjData(m);
 const id = (a) => { const i = a.id; a.delete(); return i; };
 mj.mj_resetDataKeyframe(m, d, id(m.key("home")));

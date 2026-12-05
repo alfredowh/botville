@@ -1,85 +1,108 @@
 import { describe, expect, it } from "vitest";
-import { Monitor, PICK_BOWL, type Sample, stats, wilson } from "../../src/core/teleop";
+import {
+  type ItemSample,
+  type JudgeSpec,
+  judge,
+  stats,
+  Watch,
+  wilson,
+} from "../../src/core/teleop";
 
-const base: Sample = {
-  t: 0,
-  itemX: 0.45,
-  itemZ: 0.75,
-  itemUp: 1,
-  grasped: false,
-  closure: 0,
-  featureDist: 0.2,
-  furnitureHit: false,
+const LIFT: JudgeSpec = { kind: "lifted", dz: 0.05, maxTiltDeg: 25, outBeforeX: null };
+const OUT: JudgeSpec = { kind: "lifted", dz: 0.05, maxTiltDeg: 25, outBeforeX: 0.2 };
+const SHELF: JudgeSpec = {
+  kind: "resting_on",
+  z: 0.9,
+  xRange: [0.22, 0.58],
+  yHalf: 0.27,
+  maxTiltDeg: 15,
 };
 
-/** Feed samples every 20 ms from `from` seconds with the given overrides; returns the verdict. */
-function run(m: Monitor, from: number, seconds: number, s: Partial<Sample>) {
+const at = (x: number, z: number, grasped: boolean, tiltDeg = 0): ItemSample => ({
+  t: 0,
+  pos: [x, -0.15, z],
+  tiltDeg,
+  grasped,
+});
+
+describe("the measurement's end-state rules", () => {
+  it("lifted: held, upright and 5 cm above where it started", () => {
+    expect(judge(LIFT, at(0.45, 0.81, true), 0.75)).toBe(true);
+    expect(judge(LIFT, at(0.45, 0.78, true), 0.75)).toBe(false);
+    expect(judge(LIFT, at(0.45, 0.81, false), 0.75)).toBe(false);
+    expect(judge(LIFT, at(0.45, 0.81, true, 40), 0.75)).toBe(false);
+  });
+
+  it("lifted out of a fridge: the item must come out past its face", () => {
+    expect(judge(OUT, at(0.15, 1.06, true), 1.05)).toBe(true);
+    expect(judge(OUT, at(0.3, 1.2, true), 1.05)).toBe(false);
+  });
+
+  it("resting on: on the surface, in the region, upright and let go", () => {
+    expect(judge(SHELF, at(0.34, 0.905, false), 0.9)).toBe(true);
+    expect(judge(SHELF, at(0.34, 0.905, true), 0.9)).toBe(false);
+    expect(judge(SHELF, at(0.1, 0.905, false), 0.9)).toBe(false);
+    expect(judge(SHELF, at(0.34, 0.95, false), 0.9)).toBe(false);
+  });
+});
+
+/** Feed samples every 20 ms for `seconds` from `from`; returns the verdict. */
+function feed(w: Watch, from: number, seconds: number, s: ItemSample, collided = false) {
   let v = null;
-  for (let t = from; t < from + seconds && !v; t += 0.02) v = m.update({ ...base, ...s, t });
+  for (let t = from; t < from + seconds && !v; t += 0.02) v = w.update({ ...s, t, collided });
   return v;
 }
 
-describe("teleop success monitor", () => {
-  it("is done when the bowl is grasped, lifted 5 cm and held for a second", () => {
-    const m = new Monitor(PICK_BOWL);
-    expect(run(m, 0, 2, { featureDist: 0.01 })).toBeNull();
-    expect(run(m, 2, 0.5, { featureDist: 0.01, closure: 1, grasped: true })).toBeNull();
-    expect(run(m, 2.5, 0.9, { closure: 1, grasped: true, itemZ: 0.81 })).toBeNull();
-    const v = run(m, 3.4, 0.5, { closure: 1, grasped: true, itemZ: 0.81 });
-    expect(v?.outcome).toBe("done");
-    expect(v?.misses).toBe(0);
+describe("watching an operator", () => {
+  it("is done once the rule has held for a second", () => {
+    const w = new Watch(LIFT, "bowl", 0.75, false);
+    expect(feed(w, 0, 2, at(0.45, 0.75, false))).toBeNull();
+    expect(w.status).toMatch(/grasp the bowl/);
+    expect(feed(w, 2, 0.9, at(0.45, 0.81, true))).toBeNull();
+    const v = feed(w, 2.9, 0.5, at(0.45, 0.81, true));
+    expect(v?.outcome).toBe("ok");
+    expect(v?.t).toBeGreaterThan(2.9);
   });
 
-  it("counts a close away from the rim as a miss, once per close", () => {
-    const m = new Monitor(PICK_BOWL);
-    run(m, 0, 0.5, { closure: 1, featureDist: 0.06 });
-    run(m, 0.5, 0.5, { closure: 0 });
-    run(m, 1, 0.5, { closure: 1, featureDist: 0.06 });
-    expect(m.misses).toBe(2);
-    expect(m.verdict).toBeNull();
+  it("a bowl let go above the surface is a miss with that cause", () => {
+    const w = new Watch(SHELF, "bowl", 0.9, true);
+    feed(w, 0, 0.5, at(0.3, 1.0, true));
+    const v = feed(w, 0.5, 0.1, at(0.3, 1.0, false));
+    expect(v?.outcome).toBe("miss");
+    expect(v?.why).toMatch(/let go in the air/);
   });
 
-  it("calls a drop, a tip-over, a collision and a timeout", () => {
-    const drop = new Monitor(PICK_BOWL);
-    run(drop, 0, 0.5, { grasped: true, closure: 1, itemZ: 0.8 });
-    expect(run(drop, 0.5, 0.5, { itemZ: 0.8 })?.outcome).toBe("dropped");
-    expect(run(new Monitor(PICK_BOWL), 0, 1, { itemUp: 0.3 })?.outcome).toBe("knocked_over");
-    expect(run(new Monitor(PICK_BOWL), 0, 1, { furnitureHit: true })?.outcome).toBe("collision");
-    expect(run(new Monitor(PICK_BOWL), 0, 100, {})?.outcome).toBe("timed_out");
+  it("setting it down and letting go on the shelf is not a drop", () => {
+    const w = new Watch(SHELF, "bowl", 0.9, true);
+    feed(w, 0, 0.5, at(0.34, 0.905, true));
+    const v = feed(w, 0.5, 2, at(0.34, 0.905, false));
+    expect(v?.outcome).toBe("ok");
   });
 
-  it("a task that needs the item out of the furniture is done only once it is out", () => {
-    const m = new Monitor({
-      ...PICK_BOWL,
-      id: "fridge_can",
-      item: "can",
-      surfaceZ: 1.05,
-      liftM: 0.01,
-      outBeforeX: 0.2,
-    });
-    const held = { grasped: true, closure: 1, itemZ: 1.07 };
-    expect(run(m, 0, 2, { ...held, itemX: 0.3 })).toBeNull();
-    expect(m.status).toMatch(/bring it out/);
-    const v = run(m, 2, 1.5, { ...held, itemX: 0.15 });
-    expect(v?.outcome).toBe("done");
-    expect(v?.why).toMatch(/Taken out/);
+  it("a collision ends it at once; a tipped item is a miss; time runs out", () => {
+    expect(
+      feed(new Watch(LIFT, "bowl", 0.75, false), 0, 1, at(0.45, 0.75, false), true)?.outcome,
+    ).toBe("collision");
+    expect(feed(new Watch(LIFT, "can", 0.75, false), 0, 1, at(0.45, 0.75, false, 80))?.why).toMatch(
+      /tipped/,
+    );
+    const w = new Watch(LIFT, "bowl", 0.75, false, 1, 3);
+    expect(feed(w, 0, 4, at(0.45, 0.75, false))?.why).toMatch(/within 3 s/);
   });
+});
 
-  it("gives one verdict per attempt", () => {
-    const m = new Monitor(PICK_BOWL);
-    expect(run(m, 0, 1, { furnitureHit: true })).not.toBeNull();
-    expect(run(m, 1, 1, { furnitureHit: true })).toBeNull();
-  });
-
-  it("summarises a session with a Wilson interval", () => {
+describe("statistics", () => {
+  it("Wilson interval and outcome counts", () => {
     const [lo, hi] = wilson(7, 20);
     expect(lo).toBeCloseTo(0.181, 2);
     expect(hi).toBeCloseTo(0.567, 2);
-    const s = stats("table_bowl", [
-      { outcome: "done", t: 10, why: "", misses: 1 },
-      { outcome: "dropped", t: 20, why: "", misses: 0 },
+    const s = stats([
+      { outcome: "ok", t: 3, why: "" },
+      { outcome: "miss", t: 5, why: "" },
+      { outcome: "ok", t: 4, why: "" },
     ]);
-    expect(s).toMatchObject({ attempts: 2, done: 1, rate: 0.5, meanDoneS: 10, misses: 1 });
-    expect(s.outcomes.dropped).toBe(1);
+    expect(s.ok).toBe(2);
+    expect(s.rate).toBeCloseTo(2 / 3);
+    expect(s.outcomes.miss).toBe(1);
   });
 });

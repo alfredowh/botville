@@ -268,7 +268,7 @@ const SKILL_LIST: Skill[] = [
   },
   {
     id: "serveDrink",
-    label: "Serve a drink",
+    label: "Hand over a drink",
     objectType: "sofa",
     duration: 5,
     manip: true,

@@ -2,13 +2,14 @@
 
 Seven household skills of the G1 are **programs** (code as policy): short plain-Python files in [`programs/`](programs/) that call a small robot API. `measure.py` runs every program over a grid of situations in MuJoCo physics and writes what Botville needs:
 
-| Output                                                                              | Made by         | What                                                                                                                   |
-| ----------------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `src/data/g1/skills.json`                                                           | `measure.py`    | outcome counts and motion times per skill and situation ("bin"), each program's source, the measured reach and payload |
-| `public/g1/clips/*.json`                                                            | `measure.py`    | one recorded rollout per bin and outcome: joint angles, pelvis pose, the item's pose                                   |
-| `public/g1/g1.gltf.json`, `joints.json`, `clips/walk.json`                          | `export_glb.py` | the robot model for three.js, the joint order and standing pose, a walking cycle                                       |
-| `public/g1/LICENSE-unitree.txt`, `NOTICE.md`                                        | `export_glb.py` | the model's BSD-3 licence and source                                                                                   |
-| `docs/images/g1-*-ok.png`, `g1-*-limit.png`, `g1-skills.mp4`, `g1-skills-sheet.png` | `render.py`     | MuJoCo renders of measured clips, captioned                                                                            |
+| Output                                                                              | Made by          | What                                                                                                                                                                |
+| ----------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/data/g1/skills.json`                                                           | `measure.py`     | outcome counts and motion times per skill and situation ("bin"), each program's source, the measured reach and payload                                              |
+| `public/g1/clips/*.json`                                                            | `measure.py`     | one recorded rollout per bin and outcome: joint angles, pelvis pose, the item's pose                                                                                |
+| `public/g1/g1.gltf.json`, `joints.json`, `clips/walk.json`                          | `export_glb.py`  | the robot model for three.js, the joint order and standing pose, a walking cycle                                                                                    |
+| `public/g1/LICENSE-unitree.txt`, `NOTICE.md`                                        | `export_glb.py`  | the model's BSD-3 licence and source                                                                                                                                |
+| `public/live/*.xml`, `*.json`, `index.json`, `meshes/`                              | `export_live.py` | one live-physics scene per measured bin of the six live skills: the measured situation (same builders), the start posture, the program's `task`, the end-state rule |
+| `docs/images/g1-*-ok.png`, `g1-*-limit.png`, `g1-skills.mp4`, `g1-skills-sheet.png` | `render.py`      | MuJoCo renders of measured clips, captioned                                                                                                                         |
 
 ## Run
 
@@ -21,7 +22,9 @@ uv run python measure.py                    # 20 seeds per bin, all skills; abou
 uv run python measure.py --seeds 4 --dry --skills takeDrink   # quick check, writes nothing
 MUJOCO_GL=egl uv run python export_glb.py   # about 1 minute; --with-logo keeps the torso wordmark
 MUJOCO_GL=egl uv run python render.py       # needs the clips from measure.py
+uv run python export_live.py                # about 5 minutes; after measure.py (reads the bins)
 cd ../.. && npx biome format --write src/data/g1/skills.json public/g1/joints.json
+npm run bench:live                          # live vs measured per bin; writes the gate public/live/parity.json
 ```
 
 Behind a proxy that `uv` cannot resolve: `HTTPS_PROXY= https_proxy= uv sync`.
@@ -122,13 +125,13 @@ From `src/data/g1/skills.json` (20 rollouts per bin). Forward = pelvis to the it
 | 1.35 m       | 0.20 m    | 0/20 ok, 20 unreach.                  | –             |
 | 1.5 m        | 0.20 m    | 0/20 ok, 20 unreach.                  | –             |
 
-**serveDrink** (`serve_can.py`), set a held can down on a side table:
+**serveDrink** (`hand_can_to_person.py`), hand a held can to a resident seated on the sofa: set it upright into their open palm (9 x 8 cm) and let go. The resident is a static figure (they do not grip); it counts when the can stands on the palm within 2.5 cm of its centre. Pressing into the person is a collision.
 
-| Surface | Result   | Seconds (p50) |
-| ------- | -------- | ------------- |
-| 0.45 m  | 20/20 ok | 5.45          |
-| 0.6 m   | 20/20 ok | 4.41          |
-| 0.75 m  | 20/20 ok | 3.4           |
+| Palm   | Result   | Seconds (p50) |
+| ------ | -------- | ------------- |
+| 0.6 m  | 20/20 ok | 4.21          |
+| 0.7 m  | 20/20 ok | 4.58          |
+| 0.85 m | 20/20 ok | 5.22          |
 
 **loadDishes** (`load_bowl_into_rack.py`), set a held bowl into a pulled-out dishwasher rack (10 cm walls):
 

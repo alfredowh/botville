@@ -1,5 +1,5 @@
 import g1 from "../data/g1/skills.json";
-import { binOf, CATALOG, RACK_H, reachHeight, SERVE_H } from "./catalog";
+import { binOf, CATALOG, PALM_H, RACK_H, reachHeight } from "./catalog";
 import { footprintSize } from "./grid";
 import type { Rng } from "./rng";
 import type { RobotState, Simulation } from "./sim";
@@ -20,6 +20,7 @@ export const SITUATION_TOL = {
   forwardM: 0.06,
   lateralM: 0.09,
   surfaceH: 0.11,
+  handH: 0.08,
   shelfH: 0.11,
   rackH: 0.11,
   binH: 0.11,
@@ -200,7 +201,7 @@ export function situationFor(id: string, objectType: string, o?: WorldObject): S
     case "putAwayDishes":
       return { shelfH: reachHeight(objectType, o) ?? CATALOG[objectType]?.h ?? 1 };
     case "serveDrink":
-      return { surfaceH: SERVE_H };
+      return { handH: PALM_H };
     case "loadDishes":
     case "unloadDishes":
       return { rackH: RACK_H };
@@ -280,7 +281,7 @@ export function situationWords(id: string, ctx: SkillContext): string {
     case "putAwayDishes":
       return `Shelf at ${ctx.shelfH} m`;
     case "serveDrink":
-      return `Setting a drink down at ${ctx.surfaceH} m`;
+      return `Handing a drink into a palm at ${ctx.handH} m`;
     case "loadDishes":
     case "unloadDishes":
       return `Dishwasher rack at ${ctx.rackH} m`;
@@ -295,7 +296,7 @@ const WHERE: Record<string, string> = {
   pickDishes: "table",
   putAwayDishes: "shelf",
   takeDrink: "fridge",
-  serveDrink: "table",
+  serveDrink: "resident",
   loadDishes: "rack",
   unloadDishes: "rack",
   takeTrash: "bin",
@@ -316,7 +317,7 @@ const MISS: Record<string, string> = {
   pickDishes: "missed the bowl rim",
   putAwayDishes: "the bowl did not land on the shelf",
   takeDrink: "missed the can",
-  serveDrink: "the can did not stand on the table",
+  serveDrink: "the can did not stay standing in the resident's palm",
   loadDishes: "the bowl did not land in the rack",
   unloadDishes: "missed the bowl rim",
   takeTrash: "the bag was too heavy to lift clear",

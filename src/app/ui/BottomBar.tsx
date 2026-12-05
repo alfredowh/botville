@@ -110,10 +110,19 @@ function Queue({ r }: { r: RobotState }) {
 const CAMERA_LABEL: Record<CameraMode, { text: string; title: string }> = {
   overview: { text: "Home", title: "See the whole home" },
   follow: { text: "Follow", title: "Keep the selected robot centred" },
-  ego: { text: "Eyes", title: "See through the robot's head camera" },
+  side: {
+    text: "Side",
+    title:
+      "Close beside the robot at its hands: its measured skills run in live physics, and you can take over",
+  },
+  ego: {
+    text: "Eyes",
+    title:
+      "See through the robot's head camera: its measured skills run in live physics, and you can take over",
+  },
 };
 
-/** Overview, follow the robot, or see through its eyes (C cycles). */
+/** Overview, follow the robot, beside it, or through its eyes (C cycles). */
 function CameraSwitch() {
   const { ui } = useStore();
   return (
@@ -144,16 +153,6 @@ function RobotDetail({ r }: { r: RobotState }) {
           onClick={() => store.set({ info: { kind: "robot", id: r.id } })}
         />
         <span className="spacer" />
-        {r.spec.measured && (
-          <button
-            type="button"
-            className="btn small"
-            onClick={() => store.openTeleop()}
-            title="Drive this G1 yourself in live physics: keyboard, gamepad or your hand (webcam)"
-          >
-            Teleop
-          </button>
-        )}
         <CameraSwitch />
         <label className="switch small" title="Pick household jobs automatically when idle">
           <input

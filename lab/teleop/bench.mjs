@@ -5,8 +5,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import loadMujoco from "@mujoco/mujoco";
 
-const dir = join(import.meta.dirname, "..", "..", "public", "teleop", "scene");
-const meta = JSON.parse(readFileSync(join(dir, "table_bowl.json"), "utf-8"));
+const dir = join(import.meta.dirname, "..", "..", "public", "live");
+const meta = JSON.parse(readFileSync(join(dir, "pickDishes_f045_l015_s075.json"), "utf-8"));
 const t0 = performance.now();
 const mj = await loadMujoco();
 const tLoad = performance.now();
@@ -14,7 +14,7 @@ const tLoad = performance.now();
 const vfs = new mj.MjVFS();
 for (const f of readdirSync(join(dir, "meshes")))
   vfs.addBuffer(`meshes/${f}`, new Uint8Array(readFileSync(join(dir, "meshes", f))));
-const model = mj.MjModel.from_xml_string(readFileSync(join(dir, "table_bowl.xml"), "utf-8"), vfs);
+const model = mj.MjModel.from_xml_string(readFileSync(join(dir, "pickDishes_f045_l015_s075.xml"), "utf-8"), vfs);
 const data = new mj.MjData(model);
 const tCompile = performance.now();
 mj.mj_resetDataKeyframe(model, data, model.key("home").id);
@@ -37,7 +37,7 @@ console.log(
     {
       mujoco_wasm: "4.1.0 single-threaded",
       node: process.version,
-      scene: "table_bowl.xml",
+      scene: "pickDishes_f045_l015_s075.xml",
       nq: model.nq,
       ngeom: model.ngeom,
       timestep: model.opt.timestep,

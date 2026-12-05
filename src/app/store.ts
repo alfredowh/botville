@@ -6,10 +6,11 @@ import type { Cell, Layout, Rot, WallEdge } from "../core/types";
 
 export type Mode = "live" | "build";
 
-/** overview: the whole home; follow: the camera keeps the selected robot centred; ego: the view
- * from the selected robot's head. */
-export type CameraMode = "overview" | "follow" | "ego";
-export const CAMERA_MODES: CameraMode[] = ["overview", "follow", "ego"];
+/** overview: the whole home; follow: the camera keeps the selected robot centred; side: close
+ * beside the selected robot, at the height of its hands; ego: the view from its head. Side and
+ * ego look closely enough for live physics (src/app/live). */
+export type CameraMode = "overview" | "follow" | "side" | "ego";
+export const CAMERA_MODES: CameraMode[] = ["overview", "follow", "side", "ego"];
 
 export type MenuTarget =
   | { kind: "object"; id: string; sx: number; sy: number }
@@ -33,8 +34,6 @@ export interface UiState {
   buildSelected: string | null;
   hover: Cell | null;
   help: boolean;
-  /** the teleop overlay is open (live physics; the house is paused meanwhile) */
-  teleop: boolean;
   info: InfoTarget | null;
   /** build mode: the wall tool is on, and the edge under the pointer */
   wallTool: boolean;
@@ -94,7 +93,6 @@ class Store {
     buildSelected: null,
     hover: null,
     help: !helpSeen(),
-    teleop: false,
     info: null,
     wallTool: false,
     wallHover: null,
@@ -107,6 +105,8 @@ class Store {
   private last = 0;
   private lastNotify = 0;
   private savedRevision = -1;
+  /** highest speed the house may run at: real time while an attempt runs in live physics */
+  speedCap = Number.POSITIVE_INFINITY;
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
@@ -156,7 +156,7 @@ class Store {
     const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
     this.last = now;
     if (this.ui.speed > 0 && this.ui.mode === "live") {
-      this.acc += dt * this.ui.speed;
+      this.acc += dt * Math.min(this.ui.speed, this.speedCap);
       let n = 0;
       while (this.acc >= STEP && n < 4000) {
         this.sim.step();
@@ -213,20 +213,6 @@ class Store {
     const i = rs.findIndex((r) => r.id === this.ui.selectedRobot);
     const next = rs[(i + dir + rs.length) % rs.length];
     this.set({ selectedRobot: next?.id ?? null, menu: null });
-  }
-
-  private speedBeforeTeleop = 3;
-
-  /** Open teleop: the house pauses while you drive the G1 in live physics. */
-  openTeleop(): void {
-    if (this.ui.teleop) return;
-    this.speedBeforeTeleop = this.ui.speed;
-    this.set({ teleop: true, speed: 0, menu: null, info: null });
-  }
-
-  closeTeleop(): void {
-    if (!this.ui.teleop) return;
-    this.set({ teleop: false, speed: this.speedBeforeTeleop });
   }
 
   dismissHelp(): void {

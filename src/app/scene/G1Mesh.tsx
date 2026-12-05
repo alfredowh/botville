@@ -5,6 +5,7 @@ import { type Group, type Object3D, Quaternion, Vector3 } from "three";
 import { binStandoff, MODELS, measuredId } from "../../core/measured";
 import type { RobotState } from "../../core/sim";
 import { CELL_M } from "../../core/slots";
+import { live } from "../live/controller";
 import { store } from "../store";
 
 /** The measured G1, drawn from the exported model (public/g1). Joint angles come from the
@@ -99,8 +100,22 @@ function G1Model({ r }: { r: RobotState }) {
     let base: number[] | undefined;
     let itemAt: number[] | null | undefined = null;
     let itemQ: number[] | undefined;
-    const working = r.phase === "working" && att && clip;
-    if (working) {
+    // an attempt in live physics: the simulated joints from the physics, the rest at the pose the
+    // physics holds them in (pelvis fixed at the manipulation stance)
+    const lv = live.view?.robotId === r.id ? live.view : null;
+    const lst = lv?.state;
+    const working = r.phase === "working" && att && (clip || (att.live && lst));
+    if (lv && lst && lv.meta && att?.live) {
+      const m = lv.meta;
+      names = [...Object.keys(m.pose)];
+      q = names.map((n) => lst.joints[n] ?? m.pose[n] ?? 0);
+      base = [0, 0, m.stand_z, 0, 0, 0, 1];
+      // MuJoCo (x forward, y left, z up) to three.js (the model faces +z, its left is +x)
+      const [x, y, z] = lst.itemPos;
+      itemAt = [y, z, x];
+      const [qw, qx, qy, qz] = lst.itemQuat;
+      itemQ = [qy, qz, qx, qw];
+    } else if (working && clip) {
       const u = Math.max(0, Math.min(1, (t - att.start) / att.ticks));
       const f = Math.min(clip.frames.length - 1, Math.floor(u * (clip.frames.length - 1)));
       names = clip.joints;
@@ -143,7 +158,10 @@ function G1Model({ r }: { r: RobotState }) {
     <group ref={root}>
       <primitive object={scene} />
       <group ref={item} visible={false}>
-        <ItemMesh kind={clip?.itemKind ?? "bowl"} bagH={(clip?.bin?.binH ?? 0.5) - 0.1} />
+        <ItemMesh
+          kind={(att?.live ? live.view?.meta?.item : undefined) ?? clip?.itemKind ?? "bowl"}
+          bagH={(clip?.bin?.binH ?? 0.5) - 0.1}
+        />
       </group>
     </group>
   );

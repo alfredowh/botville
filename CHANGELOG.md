@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+- **Live physics in the house, no separate teleop mode:** switch to the Side camera (new, beside the G1 at its hands) or Eyes while a G1 starts a measured skill, and that attempt runs in MuJoCo (WebAssembly) on the furniture it stands at: the measured situation's own scene, the measured start posture, judged by the measurement's rule. The skill's program drives the hand, and the panel shows its source with the line being executed. The result goes back into the house (done, or a retry with the cause). The house runs at real time meanwhile.
+- **Take over and give back (T):** take the G1's right hand at any moment (keyboard, gamepad, webcam hand or touch), give it back and the program carries on from where the hand is: the programs are now re-entrant (they skip what is already done). The re-measurement reproduces every bin exactly.
+- **Touch control:** drag on the scene to move the hand the way it looks on screen, a Reach slider for depth, Open / Grip / Close buttons.
+- **Hand the drink to the resident:** serving a drink is now a handover into the open palm of the resident on the sofa (who reaches out while waiting), measured 20/20 at palm heights 0.6, 0.7 and 0.85 m (was: set down on a side table).
+- **Honest about live vs measured:** the live robot holds its body still, so reaches the measured whole-body IK makes by leaning or bending the knees fail live; `npm run bench:live` compares every situation and those play the measured rollout, with the reason in the panel ([parity](docs/results/live-parity.md)).
+
 ## [0.7.0] - 2026-12-04
 
 - **Cameras:** Home (overview), Follow (keeps the selected G1 centred) and Eyes (the view from the G1's head, looking at its hands), in the bottom bar or with C.

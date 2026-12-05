@@ -157,3 +157,61 @@ describe("G1 in the home", () => {
     expect(slotCounts(table)[0]).toBe(1);
   });
 });
+
+describe("live attempts", () => {
+  /** step a robust G1 day until a measured attempt starts */
+  function untilAttempt(sim: Simulation) {
+    for (let i = 0; i < 200000; i++) {
+      sim.step();
+      const r = sim.robots.find((x) => x.attempt && x.phase === "working");
+      if (r) return r;
+    }
+    throw new Error("no measured attempt started");
+  }
+
+  it("holds a measured attempt until live physics reports, then applies that outcome", () => {
+    const sim = new Simulation(robotFriendly(starterApartment()), {
+      seed: 3,
+      fleet: ["g1"],
+      autonomy: true,
+    });
+    const r = untilAttempt(sim);
+    const att = sim.goLive(r.id);
+    expect(att?.live).toBeTruthy();
+    expect(att?.clip).toBeUndefined();
+    expect(sim.goLive(r.id)).toBeNull(); // only once
+    const before = r.stats.retries;
+    for (let i = 0; i < 2000; i++) sim.step();
+    expect(r.attempt).toBe(att); // still waiting for the physics, however long it takes
+    sim.finishLive(r.id, "miss", true);
+    sim.step();
+    expect(r.attempt).toBeNull();
+    expect(r.stats.retries).toBe(before + 1);
+    expect(sim.metrics.teleopAttempts).toBe(1);
+    expect(sim.metrics.teleopOk).toBe(0);
+  });
+
+  it("keeps the seeded day: going live does not consume random numbers", () => {
+    const a = new Simulation(robotFriendly(starterApartment()), {
+      seed: 5,
+      fleet: ["g1"],
+      autonomy: true,
+    });
+    const b = new Simulation(robotFriendly(starterApartment()), {
+      seed: 5,
+      fleet: ["g1"],
+      autonomy: true,
+    });
+    const ra = untilAttempt(a);
+    untilAttempt(b);
+    const att = a.goLive(ra.id);
+    a.finishLive(ra.id, att?.outcome ?? "ok", false);
+    // same outcome as drawn, reported at once: the two days stay identical
+    for (let i = 0; i < 20000; i++) {
+      a.step();
+      b.step();
+    }
+    expect(a.comfort().score).toBeCloseTo(b.comfort().score, 9);
+    expect(a.metrics.tasksDone).toBe(b.metrics.tasksDone);
+  });
+});

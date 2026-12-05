@@ -3,7 +3,7 @@
   "robot": "g1",
   "generatedBy": {
     "script": "measure/g1/measure.py",
-    "date": "2026-11-30",
+    "date": "2026-12-05",
     "antsCommit": "89411d7",
     "unitreeRlGymCommit": "276801e",
     "seedsPerBin": 20,
@@ -23,7 +23,7 @@
     "pickDishes": {
       "item": "bowl",
       "program": "pick_bowl",
-      "source": "# pickDishes: pick a bowl from a table with the palm-down top pinch across its rim (ANTS grip D).\nbowl = look()\npad, R = rim_grip(bowl[\"xyz\"])\nmove(task[\"ready\"], R)                  # turn the hand palm down, raised in front of the body\nmove(offset(pad, dz=0.08), R)           # above the rim\nbowl = look(wrist=True)                 # closer look with the wrist camera\npad, R = rim_grip(bowl[\"xyz\"])\nmove(offset(pad, dz=0.08), R)           # correct the aim\nmove(pad, slow=True)                    # straight down onto the rim\nhold(0.3)                               # let the arm settle\nclose_hand()\nmove(offset(pad, dz=0.10))              # lift\nmove(task[\"carry\"], via=2)              # back over the table edge to the carry pose\nresult = holding()\n",
+      "source": "# pickDishes: pick a bowl from a table with the palm-down top pinch across its rim (ANTS grip D).\n# Re-entrant: run again from the top (after a person handed control back), it skips what is done.\nif not holding():\n    bowl = look()\n    grip, R = rim_grip(bowl[\"xyz\"])\n    move(task[\"ready\"], R)                  # turn the hand palm down, raised in front of the body\n    move(offset(grip, dz=0.08), R)          # above the rim\n    bowl = look(wrist=True)                 # closer look with the wrist camera\n    grip, R = rim_grip(bowl[\"xyz\"])\n    move(offset(grip, dz=0.08), R)          # correct the aim\n    move(grip, slow=True)                   # straight down onto the rim\n    hold(0.3)                               # let the arm settle\n    close_hand()\n    move(offset(grip, dz=0.10))             # lift\nelse:\n    move(offset(pad(), dz=0.05))            # already held: lift it clear of the table\nmove(task[\"carry\"], via=2)                  # back over the table edge to the carry pose\nresult = holding()\n",
       "bins": [
         {
           "forwardM": 0.25,
@@ -377,7 +377,7 @@
     "putAwayDishes": {
       "item": "bowl",
       "program": "put_bowl_on_shelf",
-      "source": "# putAwayDishes: put a held bowl onto a cabinet shelf, palm down above the rim.\nspot = task[\"spot\"]                                   # where the bowl's base should end up\ncarry_to(offset(spot, dx=-0.12, dz=0.05))             # in front of the shelf, the bowl just over the board edge\ncarry_to(offset(spot, dz=0.05), via=2)                # slide in above the board\ncarry_to(offset(spot, dz=0.012), slow=True)           # set it down\nopen_hand()\nmove(offset(pad(), dz=0.04))                          # lift the open hand off the rim\nmove(offset(pad(), dx=-0.20), via=2)                  # pull back out of the cabinet\nresult = not holding()\n",
+      "source": "# putAwayDishes: put a held bowl onto a cabinet shelf, palm down above the rim.\n# Re-entrant: run again from the top (after a person handed control back), it skips what is done.\nspot = task[\"spot\"]                                       # where the bowl's base should end up\nif holding():\n    carry_to(offset(spot, dx=-0.12, dz=0.05))             # in front of the shelf, the bowl just over the board edge\n    carry_to(offset(spot, dz=0.05), via=2)                # slide in above the board\n    carry_to(offset(spot, dz=0.012), slow=True)           # set it down\n    open_hand()\nmove(offset(pad(), dz=0.04))                              # lift the open hand off the rim\nmove(offset(pad(), dx=-0.20), via=2)                      # pull back out of the cabinet\nresult = not holding()\n",
       "bins": [
         {
           "shelfH": 0.9,
@@ -476,7 +476,7 @@
     "takeDrink": {
       "item": "can",
       "program": "take_can_from_fridge",
-      "source": "# takeDrink: take a can from a fridge shelf with the palm-down top pinch.\ncan = look()\npad, R = top_grip(can)\nmove([task[\"front_x\"], pad[1], pad[2] + 0.035], R, via=3)  # palm down at the fridge face, just above the can\nmove(offset(pad, dz=0.035), via=2)                    # in over the can\ncan = look(wrist=True)                                # closer look with the wrist camera\npad, R = top_grip(can)\nmove(offset(pad, dz=0.035))                           # correct the aim\nmove(pad, slow=True)                                  # down around its top\nhold(0.3)                                             # let the arm settle\nclose_hand()\nmove(offset(pad, dz=0.04))                            # lift it off the shelf\nmove([task[\"front_x\"], pad[1], pad[2] + 0.04], via=3) # pull it out of the fridge\nmove(task[\"carry\"], via=2)\nresult = holding()\n",
+      "source": "# takeDrink: take a can from a fridge shelf with the palm-down top pinch.\n# Re-entrant: run again from the top (after a person handed control back), it skips what is done.\nif not holding():\n    can = look()\n    grip, R = top_grip(can)\n    move([task[\"front_x\"], grip[1], grip[2] + 0.035], R, via=3)  # palm down at the fridge face, just above the can\n    move(offset(grip, dz=0.035), via=2)                 # in over the can\n    can = look(wrist=True)                              # closer look with the wrist camera\n    grip, R = top_grip(can)\n    move(offset(grip, dz=0.035))                        # correct the aim\n    move(grip, slow=True)                               # down around its top\n    hold(0.3)                                           # let the arm settle\n    close_hand()\n    move(offset(grip, dz=0.04))                         # lift it off the shelf\n    move([task[\"front_x\"], grip[1], grip[2] + 0.04], via=3)  # pull it out of the fridge\nelse:\n    move([task[\"front_x\"], pad()[1], pad()[2]], via=3)  # already held: pull it straight out\nmove(task[\"carry\"], via=2)\nresult = holding()\n",
       "bins": [
         {
           "shelfH": 0.45,
@@ -588,66 +588,66 @@
     },
     "serveDrink": {
       "item": "can",
-      "program": "serve_can",
-      "source": "# serveDrink: set a held can down on the side table by the sofa.\nspot = task[\"spot\"]\ncarry_to(offset(spot, dz=0.10))                       # above the spot\ncarry_to(offset(spot, dz=0.004), slow=True)           # set it down\nopen_hand()\nmove(offset(pad(), dz=0.08))                          # open hand straight up\nmove(task[\"carry\"])\nresult = not holding()\n",
+      "program": "hand_can_to_person",
+      "source": "# serveDrink: hand a held can to the resident on the sofa: upright into their open palm, then let go.\n# Re-entrant: run again from the top (after a person handed control back), it skips what is done.\npalm = task[\"palm\"]                                   # top centre of the resident's open palm\nif holding():\n    carry_to(offset(palm, dz=0.08))                   # above the palm\n    carry_to(offset(palm, dz=0.004), slow=True)       # down into it\n    hold(0.4)                                         # let it settle in the palm\n    open_hand()\nmove(offset(pad(), dz=0.08))                          # open hand straight up\nmove(task[\"carry\"])\nresult = not holding()\n",
       "bins": [
         {
-          "surfaceH": 0.45,
+          "handH": 0.6,
           "n": 20,
           "ok": 20,
           "miss": 0,
           "collision": 0,
           "unreachable": 0,
           "seconds": {
-            "p50": 5.45,
-            "p90": 5.45
+            "p50": 4.21,
+            "p90": 4.21
           },
           "clips": {
-            "ok": "serveDrink_s045_ok"
+            "ok": "serveDrink_h060_ok"
           },
           "collisionWith": {},
           "sagM": 0.003
         },
         {
-          "surfaceH": 0.6,
+          "handH": 0.7,
           "n": 20,
           "ok": 20,
           "miss": 0,
           "collision": 0,
           "unreachable": 0,
           "seconds": {
-            "p50": 4.41,
-            "p90": 4.41
+            "p50": 4.58,
+            "p90": 4.58
           },
           "clips": {
-            "ok": "serveDrink_s060_ok"
+            "ok": "serveDrink_h070_ok"
           },
           "collisionWith": {},
-          "sagM": 0.003
+          "sagM": 0.002
         },
         {
-          "surfaceH": 0.75,
+          "handH": 0.85,
           "n": 20,
           "ok": 20,
           "miss": 0,
           "collision": 0,
           "unreachable": 0,
           "seconds": {
-            "p50": 3.4,
-            "p90": 3.4
+            "p50": 5.22,
+            "p90": 5.22
           },
           "clips": {
-            "ok": "serveDrink_s075_ok"
+            "ok": "serveDrink_h085_ok"
           },
           "collisionWith": {},
-          "sagM": 0.004
+          "sagM": 0.002
         }
       ]
     },
     "loadDishes": {
       "item": "bowl",
       "program": "load_bowl_into_rack",
-      "source": "# loadDishes: put a held bowl into the pulled-out dishwasher rack.\nspot = task[\"spot\"]\ncarry_to(offset(spot, dz=task[\"wall_top\"] - spot[2] + 0.04), via=2)  # above the rack, clear of its walls\ncarry_to(offset(spot, dz=0.012), via=2, slow=True)              # down into the rack\nopen_hand()\nmove(offset(pad(), dz=0.15), via=2)                            # open hand straight up\nmove(task[\"carry\"], via=2)\nresult = not holding()\n",
+      "source": "# loadDishes: put a held bowl into the pulled-out dishwasher rack.\n# Re-entrant: run again from the top (after a person handed control back), it skips what is done.\nspot = task[\"spot\"]\nif holding():\n    carry_to(offset(spot, dz=task[\"wall_top\"] - spot[2] + 0.04), via=2)  # above the rack, clear of its walls\n    carry_to(offset(spot, dz=0.012), via=2, slow=True)              # down into the rack\n    open_hand()\nmove(offset(pad(), dz=0.15), via=2)                                # open hand straight up\nmove(task[\"carry\"], via=2)\nresult = not holding()\n",
       "bins": [
         {
           "rackH": 0.25,
@@ -705,7 +705,7 @@
     "unloadDishes": {
       "item": "bowl",
       "program": "unload_bowl_from_rack",
-      "source": "# unloadDishes: take a bowl out of the pulled-out dishwasher rack.\nbowl = look()\npad, R = rim_grip(bowl[\"xyz\"])\nmove(task[\"ready\"], R)                                 # palm down, above the rack\nmove(offset(pad, dz=0.08), via=2)                      # above the rim\nbowl = look(wrist=True)                                # closer look with the wrist camera\npad, R = rim_grip(bowl[\"xyz\"])\nmove(offset(pad, dz=0.08), R)                          # correct the aim\nmove(pad, slow=True)                                   # down onto the rim\nhold(0.3)                                              # let the arm settle\nclose_hand()\nmove([pad[0], pad[1], task[\"wall_top\"] + 0.07], via=2) # lift clear of the rack walls\nmove(task[\"carry\"], via=2)\nresult = holding()\n",
+      "source": "# unloadDishes: take a bowl out of the pulled-out dishwasher rack.\n# Re-entrant: run again from the top (after a person handed control back), it skips what is done.\nif not holding():\n    bowl = look()\n    grip, R = rim_grip(bowl[\"xyz\"])\n    move(task[\"ready\"], R)                                  # palm down, above the rack\n    move(offset(grip, dz=0.08), via=2)                      # above the rim\n    bowl = look(wrist=True)                                 # closer look with the wrist camera\n    grip, R = rim_grip(bowl[\"xyz\"])\n    move(offset(grip, dz=0.08), R)                          # correct the aim\n    move(grip, slow=True)                                   # down onto the rim\n    hold(0.3)                                               # let the arm settle\n    close_hand()\n    move([grip[0], grip[1], task[\"wall_top\"] + 0.07], via=2)  # lift clear of the rack walls\nelse:\n    move([pad()[0], pad()[1], task[\"wall_top\"] + 0.07], via=2)  # already held: lift it clear\nmove(task[\"carry\"], via=2)\nresult = holding()\n",
       "bins": [
         {
           "rackH": 0.25,

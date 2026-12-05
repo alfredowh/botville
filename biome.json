@@ -10,6 +10,7 @@
       "!**/public/g1/clips",
       "!**/public/g1/g1.gltf.json",
       "!**/public/teleop/mediapipe",
+      "!**/public/live",
       "!**/docs/results/*.json"
     ]
   },

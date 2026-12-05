@@ -1395,3 +1395,220 @@ fieldset.modes {
     width: calc(100vw - 24px);
   }
 }
+
+/* touch teleop: hand columns pinned to the bottom corners, within thumb reach */
+.touch-controls {
+  position: absolute;
+  inset: auto 12px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-arm {
+  pointer-events: auto;
+  touch-action: none;
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+}
+
+.touch-arm.right {
+  margin-left: auto;
+}
+
+.touch-arm-title {
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.touch-arm-body {
+  display: flex;
+  gap: 8px;
+}
+
+.touch-closures {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.touch-btn {
+  min-width: 76px;
+  min-height: 44px;
+  justify-content: center;
+  font-size: 14px;
+  touch-action: none;
+}
+
+.touch-pour {
+  border-style: dashed;
+}
+
+.touch-reach {
+  position: relative;
+  width: 48px;
+  min-height: 168px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #e3f7f1 0%, #eef1f3 50%, #e3f7f1 100%);
+  border: 1px solid var(--border);
+  touch-action: none;
+  cursor: ns-resize;
+}
+
+.touch-reach-end {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.touch-reach-knob {
+  position: absolute;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--panel-solid);
+  border: 2px solid var(--accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+
+/* live physics panel: the skill running in MuJoCo beside the house view */
+.live-panel {
+  position: absolute;
+  top: 64px;
+  left: 12px;
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100vh - 200px);
+  overflow: hidden auto;
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  z-index: 5;
+}
+
+.live-panel .row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.live-panel .modes button {
+  padding-inline: 8px;
+}
+
+.live-table {
+  width: 100%;
+}
+
+.live-idle {
+  gap: 2px;
+}
+
+.live-driver {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef1f3;
+  color: var(--muted);
+}
+
+.live-driver.you {
+  background: #ffe9c7;
+  color: #8a5300;
+  font-weight: 600;
+}
+
+.live-status {
+  font-weight: 600;
+  min-height: 1.2em;
+}
+
+.live-verdict {
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.live-verdict.ok {
+  background: #dcf5ea;
+  color: #136b4a;
+}
+
+.live-verdict.bad {
+  background: #fde4e1;
+  color: #9b2c1f;
+}
+
+.live-code {
+  margin: 0;
+  padding: 6px 6px 6px 34px;
+  font:
+    11px / 1.45 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  background: #f6f7f5;
+  border-radius: 8px;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre;
+}
+
+.live-code li {
+  color: #4a5058;
+  padding-left: 4px;
+}
+
+.live-code li::marker {
+  color: #a3a9b0;
+}
+
+.live-code li.on {
+  background: #d9f3e8;
+  color: #0d4f36;
+  border-radius: 4px;
+}
+
+.live-code.idle li {
+  opacity: 0.55;
+}
+
+.live-table th,
+.live-table td {
+  font-size: 12px;
+}
+
+.live-preview {
+  width: 240px;
+  border-radius: 8px;
+}
+
+.live-touch {
+  position: fixed;
+  inset: auto 0 120px 0;
+  height: 0;
+  z-index: 6;
+}
+
+.live-touch .touch-controls {
+  inset: auto 12px 0;
+}
+
+.live-speed {
+  bottom: 140px;
+}
+
+.bad-text {
+  color: #9b2c1f;
+}

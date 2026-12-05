@@ -18,15 +18,16 @@ Each version is a complete release (see [releases](releases.md)): one headline c
 | **v0.5**  | Measured G1, robot-friendly home | "The assumed humanoid is gone: seven G1 skills are programs measured in physics, and your furniture decides what it can do" | none (measure/g1, uv)                  | L    |
 | **v0.6**  | G1 only                          | "One robot, measured: the furniture, not the fleet, decides what gets done"                                                 | none (removes Rover, Sweeper, planner) | M    |
 | **v0.7**  | Drive it yourself                | "Teleop the G1 in live browser physics, and see your success rate next to the measured program's"                           | @mujoco/mujoco, MediaPipe (approved)   | L    |
-| **v0.8**  | A living home                    | "Robots that work around people: avoid, yield, respect quiet hours"                                                         | none                                   | M    |
-| **v0.9**  | Open robot & skill library       | "Add your own robot from a spec sheet; every number shows its source"                                                       | none                                   | M    |
-| **v0.10** | Language supervision             | "Tell the house what you want; the plan is checked before robots move"                                                      | LLM API + key handling (ask)           | M    |
-| **v0.11** | Scan your room                   | "From a phone scan to a robot-ready home"                                                                                   | twinkit / scan format (ask)            | L    |
-| **v0.12** | Skills from one demo             | "Teach a new household skill from one video" (ANTS)                                                                         | ANTS pipeline (ask)                    | L    |
+| **v0.8**  | Hands on, in the house           | "Watch the G1 do the chore in live physics, take its hand at any moment, give it back"                                      | none (live scenes from measure/g1)     | L    |
+| **v0.9**  | A living home                    | "Robots that work around people: avoid, yield, respect quiet hours"                                                         | none                                   | M    |
+| **v0.10** | Open robot & skill library       | "Add your own robot from a spec sheet; every number shows its source"                                                       | none                                   | M    |
+| **v0.11** | Language supervision             | "Tell the house what you want; the plan is checked before robots move"                                                      | LLM API + key handling (ask)           | M    |
+| **v0.12** | Scan your room                   | "From a phone scan to a robot-ready home"                                                                                   | twinkit / scan format (ask)            | L    |
+| **v0.13** | Skills from one demo             | "Teach a new household skill from one video" (ANTS)                                                                         | ANTS pipeline (ask)                    | L    |
 | **v1.0**  | Accounts & community             | "Share homes, compete on fleet challenges"                                                                                  | backend hosting, auth, privacy (ask)   | L    |
 | **v1.x**  | Factory district                 | "Same engine, factory floor: throughput instead of comfort"                                                                 | none                                   | L    |
 
-v0.6 (requested 2026-12-04) narrows Botville to the measured G1: the assumed Rover and Sweeper, floors and laundry, prices and the fleet planner are gone; later versions moved up by one. v0.7 (requested 2026-12-04) adds cameras and teleop in live physics; later versions moved up by one again.
+v0.6 (requested 2026-12-04) narrows Botville to the measured G1: the assumed Rover and Sweeper, floors and laundry, prices and the fleet planner are gone; later versions moved up by one. v0.7 (requested 2026-12-04) adds cameras and teleop in live physics; later versions moved up by one again. v0.8 (requested 2026-12-05) moves teleop into the house: live physics runs the chore you are looking at, with take-over; later versions moved up by one again.
 
 Order logic: v0.2 first, because measured failures only matter once robots are busy. v0.3 makes the robots real, the second half of the core claim. v0.4 to v0.9 are pure TypeScript (plus offline measurement for v0.5, and the approved WebAssembly physics and hand tracking in v0.7) and widen who can use it. v0.10 onwards each needs a decision (API key, data or hosting).
 
@@ -155,7 +156,18 @@ A G1 at Botville's dining table in MuJoCo, with a whole-body reach check:
 
 **Outcome (2026-12-04, [benchmark](results/benchmark-v0.7.0.md), [lab notes](../lab/teleop/README.md)):** built as planned for three tasks (a bowl at the table; a can from the robot-friendly fridge's 1.05 m shelf, where entering with the hand above about 1.18 m scrapes the shelf above; a bowl from the dishwasher rack, where the near rim puts the thumb on the rack's front wall). The G1 stands still with a compliant waist; a rigid waist could not reach into the fridge at all. In headless Chrome the physics is ready in about 4 s and runs at about 500 steps/s (real time); Node measures about 6,000 steps/s for the scene. The browser build matches the Python MuJoCo of the measurements on the same script (wrist within 4.8 mm, bowl within 0.01 mm). Household results unchanged. Not done: a real gamepad and a person at a webcam have not been tried yet, and no human success rates are reported.
 
-## v0.8: A living home
+## v0.8: Hands on, in the house
+
+**Goal:** requested 2026-12-05: no separate teleop mode. Zoomed in on a G1 doing a real household task (Side or Eyes camera), you see it do the task in live physics, driven by its code-as-policy program, and you can take over the hand (keyboard, gamepad, webcam hand, touch) and give it back. Start with real chores: clear the table and put the dishes where they belong, take a can from the fridge and hand it to the person, fill the watering can and water the plants (two-handed: two-finger touch).
+
+- **Live attempts in the house:** the core hands a measured attempt to live physics and takes back the outcome (`goLive` / `finishLive`); scenes exported per measured bin from `measure.py`'s situation builders; programs run in the browser by a small interpreter; take over / give back with re-entrant programs.
+- **Side camera**, touch input (drag, Reach slider, Open / Grip / Close).
+- **Hand the drink to the resident** on the sofa (measured handover into the palm).
+- **Watering, two-handed:** a watering can, a sink with a lever tap the left hand pushes, pouring over the pot; the left arm in the measurement and in live physics; two-finger touch.
+
+**Benchmark / figure:** live vs measured per situation (`npm run bench:live`); the household benchmark re-run (the handover replaces setting the can down). A GIF: the G1 takes a can from the fridge in live physics, you take over, it hands the can to the resident.
+
+## v0.9: A living home
 
 **Goal:** human-aware robots, and a scene that feels alive.
 
@@ -166,7 +178,7 @@ A G1 at Botville's dining table in MuJoCo, with a whole-body reach check:
 
 **Benchmark / figure:** a side-by-side GIF of a G1 yielding in a hallway; comfort and on-time drinks with 1 vs. 3 residents.
 
-## v0.9: Open robot & skill library
+## v0.10: Open robot & skill library
 
 **Goal:** turn the hand-written catalog into data, so others can add robots, skills and furniture.
 
@@ -176,18 +188,18 @@ A G1 at Botville's dining table in MuJoCo, with a whole-body reach check:
 
 **Done when:** v0.6's behavior is reproduced exactly by the data-driven registry (same benchmark numbers), plus one user-made robot works end to end.
 
-## v0.10: Language supervision
+## v0.11: Language supervision
 
 - "Make the house ready for guests at 18:00" → an LLM proposes a job plan over the existing job types; the simulator checks every step against preconditions and robot limits before you approve. ([idea](../ideas/2026-11-28-natural-language-commands.md))
 - **Decisions needed:** which model and who pays (bring-your-own-key in the browser vs. a small proxy server).
 
-## v0.11: Scan your room
+## v0.12: Scan your room
 
 - Import a room scan into walls, rooms and catalog objects; keep scanned meshes for rendering. ([idea](../ideas/2026-11-28-real2sim-import.md))
 - Furniture models from the web (e.g. retailer CAD) only where the license allows it.
 - **Decisions needed:** scan format (phone room-scan export vs. twinkit output), and how much articulation (doors, drawers) to support.
 
-## v0.12: Skills from one demonstration
+## v0.13: Skills from one demonstration
 
 - Record a task, convert it with ANTS into a skill, harden it in simulation on the v0.3 stations, and register it as a new affordance on a furniture type. ([idea](../ideas/2026-11-28-demo-to-skill.md))
 

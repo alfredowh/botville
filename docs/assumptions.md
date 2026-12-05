@@ -30,6 +30,14 @@ The G1 is a real robot model (Unitree G1, 29 joints and Dex3 hands, from `unitre
 
 Botville's furniture is sized for a person: the cabinet is used up to 1.6 m, the drinks stand on the fridge's 1.2 m shelf, and the kitchen bin is 0.7 m tall with 6 kg bags. Each of these pieces has a robot-friendly variant the player can switch on (its info popup), marked with a green frame: dishes on the shelves up to 1.1 m, drinks on the 1.05 m shelf, a small 0.45 m bin with 3 kg bags. The variants cost nothing in the simulation (storage space and more frequent emptying are not modelled).
 
+## Handing a drink over (v0.8 work)
+
+The resident on the sofa holds out an open palm (9 x 8 cm) at 0.7 m (`PALM_H`, assumed for a seated adult reaching out); the G1 sets the can upright into it and lets go. The person is a static figure in the measurement: they do not grip, move or react, so the handover is measured as "the can stands on the palm within 2.5 cm of its centre". Measured palm heights 0.6, 0.7, 0.85 m.
+
+## Live physics (v0.8 work)
+
+Live attempts in the house run the measured situation in MuJoCo WebAssembly with two simplifications: the pelvis, legs and idle left arm are rigid (the waist on springs), and the hand follows a weld target (no whole-body IK, no motor torque limits). Perception noise, the grasp rule, the reach check and the end-state rule are the measured ones. Where this changes the outcome (the measured IK leans or bends the knees), the measured rollout plays instead ([parity](results/live-parity.md)); at the fridge's 1.05 m shelf live physics is more forgiving than the measurement.
+
 ## Policies (not physical facts, design choices)
 
 - Battery: charge below 30%, charge to 95%, free for jobs above 60%, drop a job below 10%.

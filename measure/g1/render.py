@@ -30,7 +30,7 @@ SHOTS = {
                    "Pick a bowl from the table"),
     "putAwayDishes": ({"shelfH": 1.1}, [0.30, 0.0, 1.05], 2.1, -14, 125, "Put a bowl on a 1.1 m shelf"),
     "takeDrink": ({"shelfH": 1.05}, [0.30, -0.05, 1.0], 2.0, -12, 125, "Take a can from the fridge (1.05 m shelf)"),
-    "serveDrink": ({"surfaceH": 0.45}, [0.30, -0.1, 0.6], 1.8, -20, 125, "Set a drink down at the sofa (0.45 m)"),
+    "serveDrink": ({"handH": 0.7}, [0.30, -0.1, 0.75], 1.8, -20, 125, "Hand a drink to the resident (palm at 0.7 m)"),
     "loadDishes": ({"rackH": 0.55}, [0.32, -0.05, 0.6], 1.9, -26, 125, "Load a bowl into the dishwasher rack"),
     "unloadDishes": ({"rackH": 0.55}, [0.32, -0.05, 0.6], 1.9, -26, 125, "Unload a bowl from the rack"),
     "takeTrash": ({"massKg": 3.0, "binH": 0.45}, [0.30, 0.0, 0.7], 2.2, -14, 125, "Lift a 3 kg bag out of a 0.45 m bin"),

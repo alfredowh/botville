@@ -11,6 +11,8 @@ Goal (requested 2026-12-04, planned for v0.7): drive the G1 yourself, with a gam
 
 ## Status
 
+**Superseded (2026-12-05):** the separate teleop overlay is gone. Live physics now runs inside the house view (`src/app/live/`): when you look at a G1 with the Side or Eyes camera as it starts a measured skill, the skill's own program drives the hand in the scene of that measured situation (`public/live/`, `measure/g1/export_live.py`), and you can take over and give back. The scripts here (`bench.mjs`, `parity/`) now load `public/live/pickDishes_f045_l015_s075`; their logged results below were taken with the old v0.7 `table_bowl` scene. The notes below describe v0.7.
+
 **Promoted to the app (2026-12-04):** teleop now lives in `src/app/teleop/` (physics worker, view, inputs, overlay) and `src/core/teleop.ts` (success monitor), opened with the Teleop button of a selected G1; the scene is exported by `measure/g1/export_teleop.py` into `public/teleop/scene/`, MediaPipe is self-hosted by `scripts/setup-teleop.ts`. Tests: `tests/core/teleop.test.ts`, `tests/app/teleop.test.ts`. What stays here: the WebAssembly benchmark (`bench.mjs`) and the Python vs WebAssembly parity check (`parity/`).
 
 **Tasks (2026-12-04), each from a measured situation** (`measure/g1/export_teleop.py` `TASKS`):

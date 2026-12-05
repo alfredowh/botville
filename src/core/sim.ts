@@ -97,6 +97,9 @@ export interface MeasuredAttempt {
   /** tick the attempt started and how many ticks it lasts */
   start: number;
   ticks: number;
+  /** the attempt runs in live physics (the app's MuJoCo worker) instead of the drawn outcome and
+   * clip; the robot keeps working until finishLive reports what happened */
+  live?: { since: number; teleop: boolean };
 }
 
 export interface Sample {
@@ -123,6 +126,9 @@ export interface Metrics {
   helpRequests: number;
   /** help requests nobody answered in time (the robot skipped the job) */
   helpTimeouts: number;
+  /** measured attempts a person drove (part of) in live physics, and how many of them ended ok */
+  teleopAttempts: number;
+  teleopOk: number;
   series: Sample[];
 }
 
@@ -186,6 +192,8 @@ export class Simulation {
     ranFlat: 0,
     helpRequests: 0,
     helpTimeouts: 0,
+    teleopAttempts: 0,
+    teleopOk: 0,
     series: [],
   };
   /** urgent requests may interrupt lower-priority auto jobs */
@@ -510,6 +518,42 @@ export class Simulation {
       step.effect(this);
     }
     return "done";
+  }
+
+  /** Hand the robot's measured attempt in progress to live physics: the drawn outcome and clip are
+   * set aside and the robot works until finishLive. The seeded draw has already happened, so the
+   * rest of the day's random stream is the same as without live physics. Returns the attempt, or
+   * null when the robot is not starting a measured attempt. */
+  goLive(robotId: string): MeasuredAttempt | null {
+    const r = this.robot(robotId);
+    const att = r?.attempt;
+    if (!r || !att || att.live || r.phase !== "working") return null;
+    att.live = { since: this.tick, teleop: false };
+    att.clip = undefined;
+    r.workEnd = Number.MAX_SAFE_INTEGER;
+    return att;
+  }
+
+  /** The live attempt ended with this outcome (judged by the measurement's rule) after `seconds` of
+   * physics; the robot applies it, retries or asks for help, as for a drawn outcome. `teleop`: a
+   * person drove the hand for part of it. */
+  finishLive(robotId: string, outcome: Outcome, teleop: boolean): void {
+    const r = this.robot(robotId);
+    const att = r?.attempt;
+    if (!r || !att?.live) return;
+    att.outcome = outcome;
+    att.live.teleop = teleop;
+    r.workTotal = Math.max(1, this.tick - att.live.since);
+    r.workEnd = this.tick;
+    if (teleop) {
+      this.metrics.teleopAttempts++;
+      if (outcome === "ok") this.metrics.teleopOk++;
+    }
+    this.log({
+      kind: "event",
+      robot: r.id,
+      msg: `${r.label}: ${SKILLS[att.skill]?.label ?? att.skill} in live physics${teleop ? " (you drove)" : ""}: ${outcome === "ok" ? "done" : outcomeReason(att.skill, outcome, att.bin)}`,
+    });
   }
 
   /** End of a measured attempt: apply it, retry, or ask for help after repeated failures. */

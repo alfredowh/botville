@@ -66,15 +66,19 @@ def lifted(dz: float = 0.05, max_tilt: float = 25.0, out_before: float | None = 
         p = roll.item_pos()
         moved = p[0] < out_before if out_before is not None else p[2] - s["z0"] >= dz
         return "ok" if roll.grasped and moved and roll.item_tilt_deg() < max_tilt else "miss"
+    judge.spec = {"kind": "lifted", "dz": dz, "maxTiltDeg": max_tilt, "outBeforeX": out_before}  # for live physics
     return judge
 
 
-def resting_on(z: float, x_range: tuple[float, float], y_half: float, max_tilt: float = 15.0):
+def resting_on(z: float, x_range: tuple[float, float], y_half: float, max_tilt: float = 15.0,
+               y_center: float = 0.0):
     def judge(roll: L.Rollout, s: dict) -> str:
         p = roll.item_pos()
-        ok = (z - 0.01 <= p[2] <= z + 0.025 and x_range[0] <= p[0] <= x_range[1] and abs(p[1]) <= y_half
-              and roll.item_tilt_deg() < max_tilt and not roll.grasped)
+        ok = (z - 0.01 <= p[2] <= z + 0.025 and x_range[0] <= p[0] <= x_range[1]
+              and abs(p[1] - y_center) <= y_half and roll.item_tilt_deg() < max_tilt and not roll.grasped)
         return "ok" if ok else "miss"
+    judge.spec = {"kind": "resting_on", "z": z, "xRange": list(x_range), "yHalf": y_half,  # for live physics
+                  "yCenter": y_center, "maxTiltDeg": max_tilt}
     return judge
 
 
@@ -107,12 +111,16 @@ def take_drink(spec: mujoco.MjSpec, b: dict) -> Situation:
 
 
 def serve_drink(spec: mujoco.MjSpec, b: dict) -> Situation:
-    so, h = 0.15, b["surfaceH"]
-    furn = L.add_table(spec, so, h, w=0.5, d=0.5, name="sidetable")
-    spot = [so + 0.20, -0.12, h]
-    task = {"spot": spot, "carry": _carry(0.95)}
+    """Hand the can to the resident on the sofa: upright into their open palm, let go (a static
+    figure; the can must end standing on the palm)."""
+    so, h = 0.15, b["handH"]
+    furn = L.add_person(spec, so, h)
+    palm = [so + 0.12, -0.12, h]
+    task = {"palm": palm, "carry": _carry(0.95)}
+    # the can's base centre within 2.5 cm of the palm centre, standing on it
     return Situation(furn, np.array([0.30, -0.22, 0.90]), task,
-                     resting_on(h, (so, so + 0.5), 0.25), start_in_hand=True)
+                     resting_on(h, (palm[0] - 0.025, palm[0] + 0.025), 0.025, y_center=palm[1]),
+                     start_in_hand=True)
 
 
 def load_dishes(spec: mujoco.MjSpec, b: dict) -> Situation:
@@ -162,8 +170,8 @@ SKILLS: dict[str, dict] = {
     "takeDrink": {"program": "take_can_from_fridge", "item": "can", "make": take_drink,
                   "bins": [{"shelfH": h, "standoffM": so} for h in (0.45, 0.75, 1.05, 1.2, 1.35, 1.5)
                            for so in (0.20, 0.28)], "best_of": "shelfH"},
-    "serveDrink": {"program": "serve_can", "item": "can", "make": serve_drink,
-                   "bins": [{"surfaceH": h} for h in (0.45, 0.6, 0.75)]},
+    "serveDrink": {"program": "hand_can_to_person", "item": "can", "make": serve_drink,
+                   "bins": [{"handH": h} for h in (0.6, 0.7, 0.85)]},
     "loadDishes": {"program": "load_bowl_into_rack", "item": "bowl", "make": load_dishes,
                    "bins": [{"rackH": h} for h in (0.25, 0.4, 0.55)]},
     "unloadDishes": {"program": "unload_bowl_from_rack", "item": "bowl", "make": unload_dishes,

@@ -10,8 +10,7 @@
 // Positions are relative to a calibration pose ("hold your hand in the middle, open"), smoothed,
 // and the target holds still while the hand is lost (the grip does not drop).
 import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
-import type { Input } from "./input";
-import type { Command, Vec3 } from "./sim";
+import type { Command, Input, Vec3 } from "./command";
 
 const BASE = new URL(`${import.meta.env.BASE_URL}teleop/mediapipe/`, document.baseURI).href;
 /** pad position the calibration pose maps to until a task sets its own (robot frame, m) */
@@ -74,7 +73,7 @@ export async function hand(initialHome: Vec3 = DEFAULT_HOME): Promise<HandInput>
       return `Hand tracked · pinch ${Math.round(pinch * 100)}% · press K to re-centre`;
     },
     read(): Command {
-      return { target: [...target], pinch };
+      return { right: { target: [...target], pinch } };
     },
     calibrate() {
       wantCalib = true;

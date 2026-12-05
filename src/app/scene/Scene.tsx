@@ -10,6 +10,7 @@ import {
 import { robotPose } from "../../core/sim";
 import { CELL_M } from "../../core/slots";
 import type { Layout, WallEdge, WorldObject } from "../../core/types";
+import { live } from "../live/controller";
 import { store, useStore } from "../store";
 import { ObjectMesh } from "./ObjectMesh";
 import { RobotMesh } from "./RobotMesh";
@@ -135,9 +136,60 @@ function EgoCamera() {
   );
 }
 
+/** Side view: a perspective camera close beside the robot's working (right) hand, at the height
+ * of the furniture it works at, looking at the space in front of it; turns with the robot. */
+function SideCamera() {
+  const { ui } = useStore();
+  const heading = useMemo(() => ({ h: 0, key: "" }), []);
+  useFrame(({ camera }) => {
+    if (store.ui.camera !== "side") {
+      heading.key = "";
+      return;
+    }
+    const r = cameraRobot();
+    if (!r) return;
+    const p = robotPose(r, store.renderTick());
+    if (heading.key !== r.id) {
+      heading.h = p.heading;
+      heading.key = r.id;
+    }
+    let dh = p.heading - heading.h;
+    dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    heading.h += dh * 0.1;
+    const f = { x: Math.sin(heading.h), z: Math.cos(heading.h) };
+    const right = { x: -f.z, z: f.x }; // the G1 faces +z with its left towards +x
+    const u = 1 / CELL_M;
+    const cx = p.x + 0.5;
+    const cz = p.y + 0.5;
+    if (camera.zoom !== 1) {
+      camera.zoom = 1;
+      camera.updateProjectionMatrix();
+    }
+    camera.position.set(
+      cx + (right.x * 1.9 + f.x * 0.7) * u,
+      1.55 * u,
+      cz + (right.z * 1.9 + f.z * 0.7) * u,
+    );
+    camera.lookAt(cx + f.x * 0.5 * u, 0.85 * u, cz + f.z * 0.5 * u);
+  });
+  return (
+    <PerspectiveCamera
+      makeDefault={ui.camera === "side"}
+      fov={55}
+      near={0.05}
+      far={200}
+      ref={(c: PCam | null) => c?.updateProjectionMatrix()}
+    />
+  );
+}
+
 function Driver() {
   const { camera, size } = useThree();
-  useFrame(() => store.frame(performance.now()));
+  useFrame(({ camera: cam }) => {
+    store.frame(performance.now());
+    live.camera = cam;
+    live.frame();
+  });
   useEffect(() => {
     // `?debug` exposes a projector so end-to-end scripts can click world positions
     if (!new URLSearchParams(window.location.search).has("debug")) return;
@@ -339,7 +391,7 @@ export function Scene() {
       <Driver />
       <CameraFit w={L.width} h={L.height} />
       <OrthographicCamera
-        makeDefault={ui.camera !== "ego"}
+        makeDefault={ui.camera !== "ego" && ui.camera !== "side"}
         position={[L.width / 2 + 14, 18, L.height / 2 + 16]}
         zoom={44}
         near={-100}
@@ -348,9 +400,10 @@ export function Scene() {
       <FocusDriver />
       <FollowDriver />
       <EgoCamera />
+      <SideCamera />
       <MapControls
         makeDefault
-        enabled={ui.camera !== "ego"}
+        enabled={ui.camera !== "ego" && ui.camera !== "side"}
         enablePan={ui.camera === "overview"}
         target={[L.width / 2, 0, L.height / 2]}
         enableDamping

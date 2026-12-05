@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect } from "react";
 import type { Rot } from "../core/types";
+import { live } from "./live/controller";
+import { LivePanel } from "./live/LivePanel";
 import { Scene } from "./scene/Scene";
 import { sharedHome } from "./share";
 import { CAMERA_MODES, SPEEDS, store, useStore } from "./store";
@@ -11,7 +13,6 @@ import { TopHud } from "./ui/TopHud";
 // loaded on first use, so the first visit downloads less
 const BuildPanel = lazy(() => import("./ui/BuildPanel").then((m) => ({ default: m.BuildPanel })));
 const Help = lazy(() => import("./ui/Help").then((m) => ({ default: m.Help })));
-const Teleop = lazy(() => import("./teleop/Teleop").then((m) => ({ default: m.Teleop })));
 
 /** Open a home shared by link (`#home=...`), now and whenever the hash changes. */
 function useSharedHome() {
@@ -34,10 +35,15 @@ function useKeys() {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const ui = store.ui;
-      if (ui.teleop) {
-        // teleop has its own keys (W/A/S/D, R/F, Space, N, V, K); only Esc closes it
-        if (e.key === "Escape") store.closeTeleop();
-        return;
+      if (live.active) {
+        const driving = live.view?.state?.driver === "operator";
+        if (e.key === "t" || e.key === "T" || (driving && e.key === "Escape")) {
+          live.toggleDrive();
+          return;
+        }
+        // while you drive with the keyboard, its keys move the hand (W/A/S/D, R/F, Space, Shift)
+        if (driving && live.input?.kind === "keyboard" && /^(Key[WASDRF]|Space|Shift)/.test(e.code))
+          return;
       }
       if (e.key === "Escape") {
         if (ui.info) store.set({ info: null });
@@ -98,10 +104,8 @@ export function App() {
       )}
       <RadialMenu key={ui.menu ? `${ui.menu.sx},${ui.menu.sy}` : "none"} />
       <InfoPopup />
-      <Suspense fallback={null}>
-        {ui.help && <Help />}
-        {ui.teleop && <Teleop />}
-      </Suspense>
+      {ui.mode === "live" && <LivePanel />}
+      <Suspense fallback={null}>{ui.help && <Help />}</Suspense>
       {ui.toast && <div className="toast">{ui.toast}</div>}
     </div>
   );

@@ -264,8 +264,9 @@ export function binOf(o?: HasState): { binH: number; trashKg: number } {
   return { binH: f?.binH ?? BIN_H, trashKg: f?.trashKg ?? ITEM_WEIGHT.trash };
 }
 
-/** Where a drink is set down for someone on the sofa: its side table (m). */
-export const SERVE_H = 0.45;
+/** Height of a resident's open palm when they reach out for a drink from the sofa (m): the
+ * measured handover (measure/g1 serveDrink) sets the can into it. Assumed for a seated adult. */
+export const PALM_H = 0.7;
 
 /** The dishwasher rack bowls go into: the upper rack, pulled out (m above the floor). */
 export const RACK_H = 0.55;

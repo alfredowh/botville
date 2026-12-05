@@ -53,7 +53,7 @@ BAG_XY = 0.30  # trash bag as a box BAG_XY x BAG_XY x height; a tie on top is th
 BAG_TIE_ABOVE = 0.03  # tie centre above the bag's top
 ITEM_KINDS = ("bowl", "can", "bag")
 
-FURNITURE = ("table", "cabinet", "fridge", "dishwasher", "trashbin", "sidetable")
+FURNITURE = ("table", "cabinet", "fridge", "dishwasher", "trashbin", "sidetable", "person")
 
 COL = {  # Botville colours (src/core/catalog.ts)
     "table": [0.69, 0.54, 0.37, 1], "cabinet": [0.66, 0.50, 0.35, 1],
@@ -61,7 +61,9 @@ COL = {  # Botville colours (src/core/catalog.ts)
     "trashbin": [0.35, 0.37, 0.40, 1], "bag": [0.15, 0.15, 0.17, 1], "can": [0.80, 0.20, 0.18, 1],
     "floor": [0.80, 0.77, 0.72, 1], "wall": [0.93, 0.92, 0.90, 1],
     "bowl": [0.97, 0.97, 0.95, 1], "body": [0.82, 0.83, 0.85, 1], "dark": [0.22, 0.24, 0.27, 1],
+    "person": [0.36, 0.55, 0.78, 1], "skin": [0.87, 0.71, 0.58, 1], "sofa": [0.47, 0.58, 0.55, 1],
 }
+PALM = (0.045, 0.04, 0.01)  # half size of the resident's open palm (m): 9 x 8 cm, 2 cm thick
 
 # three.js frame from the MuJoCo robot frame
 P_MJ_TO_THREE = np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]])
@@ -326,6 +328,45 @@ def add_trashbin(spec: mujoco.MjSpec, standoff: float, h: float = 0.65, inner: f
                           ("bin_l", [0, inner / 2 + t / 2, h / 2], [inner / 2, t / 2, h / 2]),
                           ("bin_r", [0, -inner / 2 - t / 2, h / 2], [inner / 2, t / 2, h / 2])):
         _box(body, nm, pos, size, c, names)
+    return names
+
+
+def add_person(spec: mujoco.MjSpec, standoff: float, palm_h: float) -> list[str]:
+    """A resident seated on the sofa facing the robot, holding out an open palm to take a drink:
+    the palm's top centre at `palm_h`, 0.12 m beyond `standoff` and 0.12 m to the robot's right
+    (its working hand). A static figure (the person does not grip): handing over means setting
+    the can upright into the palm and letting go. Returns the geoms the robot must not press into
+    (all but the palm, which the can rests on)."""
+    G = mujoco.mjtGeom
+    body = spec.worldbody.add_body(name="person", pos=[0, 0, 0])
+    names: list[str] = []
+    seat, knee_x, hip_x = 0.45, standoff + 0.30, standoff + 0.75
+    _box(body, "sofa_seat", [hip_x, 0, seat / 2], [0.35, 0.45, seat / 2], COL["sofa"], names)
+    _box(body, "sofa_back", [hip_x + 0.30, 0, 0.65], [0.08, 0.45, 0.30], COL["sofa"], names)
+    py = -0.12
+    _box(body, "person_torso", [hip_x + 0.08, 0, seat + 0.30], [0.10, 0.17, 0.28], COL["person"], names)
+    body.add_geom(name="person_head", type=G.mjGEOM_SPHERE, size=[0.10, 0, 0],
+                  pos=[hip_x + 0.06, 0, seat + 0.72], rgba=COL["skin"])
+    names.append("person_head")
+    for side, y in (("l", 0.10), ("r", -0.10)):
+        _box(body, f"person_thigh_{side}", [(knee_x + hip_x) / 2, y, seat + 0.07],
+             [(hip_x - knee_x) / 2, 0.07, 0.07], COL["person"], names)
+        _box(body, f"person_shin_{side}", [knee_x + 0.04, y, (seat + 0.07) / 2],
+             [0.05, 0.05, (seat + 0.07) / 2], COL["person"], names)
+    palm = np.array([standoff + 0.12, py, palm_h - PALM[2]])
+    # the forearm runs from behind the palm, below its top, back and down to the elbow, so it
+    # never touches a can standing on the palm
+    wrist = np.array([palm[0] + PALM[0] + 0.03, py, palm_h - 0.04])
+    elbow = np.array([hip_x - 0.05, py - 0.04, max(palm_h - 0.12, seat + 0.18)])
+    mid, half = (wrist + elbow) / 2, np.linalg.norm(elbow - wrist) / 2
+    q = np.zeros(4)
+    mujoco.mju_quatZ2Vec(q, (elbow - wrist) / np.linalg.norm(elbow - wrist))
+    body.add_geom(name="person_forearm", type=G.mjGEOM_CAPSULE, size=[0.03, half, 0], pos=mid.tolist(),
+                  quat=q.tolist(), rgba=COL["skin"])
+    names.append("person_forearm")
+    # the palm is not in `names`: the can is set down on it
+    body.add_geom(name="person_palm", type=G.mjGEOM_BOX, size=list(PALM), pos=palm.tolist(), rgba=COL["skin"],
+                  friction=[1.2, 0.01, 0.001])
     return names
 
 

@@ -1,16 +1,6 @@
-// Operator inputs, all mapped to the same command: hand velocity (robot frame: x forward, y left,
-// z up) or an absolute target, plus the wanted hand closure.
-import type { Command } from "./sim";
-
-export type InputKind = "keyboard" | "gamepad" | "hand";
-
-export interface Input {
-  kind: InputKind;
-  /** a short status for the HUD ("no gamepad found", "hand lost") */
-  status(): string;
-  read(): Command;
-  dispose(): void;
-}
+// Keyboard and gamepad operator inputs, mapped to the shared command (./command.ts): the right
+// hand's velocity (robot frame: x forward, y left, z up) and the wanted hand closure.
+import type { Input } from "./command";
 
 const SPEED = 0.15; // m/s
 const FINE = 0.05;
@@ -35,8 +25,10 @@ export function keyboard(): Input {
     read() {
       const s = down.has("ShiftLeft") || down.has("ShiftRight") ? FINE : SPEED;
       return {
-        vel: [axis("KeyW", "KeyS") * s, axis("KeyA", "KeyD") * s, axis("KeyR", "KeyF") * s],
-        pinch: down.has("Space") ? 1 : 0,
+        right: {
+          vel: [axis("KeyW", "KeyS") * s, axis("KeyA", "KeyD") * s, axis("KeyR", "KeyF") * s],
+          pinch: down.has("Space") ? 1 : 0,
+        },
       };
     },
     dispose() {
@@ -62,11 +54,13 @@ export function gamepad(): Input {
     },
     read() {
       const g = pad();
-      if (!g) return { pinch: 0 };
+      if (!g) return { right: { pinch: 0 } };
       const ax = g.axes;
       return {
-        vel: [-dead(ax[1] ?? 0) * SPEED, -dead(ax[0] ?? 0) * SPEED, -dead(ax[3] ?? 0) * SPEED],
-        pinch: g.buttons[7]?.value ?? 0,
+        right: {
+          vel: [-dead(ax[1] ?? 0) * SPEED, -dead(ax[0] ?? 0) * SPEED, -dead(ax[3] ?? 0) * SPEED],
+          pinch: g.buttons[7]?.value ?? 0,
+        },
       };
     },
     dispose() {},

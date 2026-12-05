@@ -1,0 +1,218 @@
+{
+ "pickDishes": [
+  {
+   "forwardM": 0.25,
+   "lateralM": 0.0,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f025_l000_s075"
+  },
+  {
+   "forwardM": 0.25,
+   "lateralM": 0.15,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f025_l015_s075"
+  },
+  {
+   "forwardM": 0.25,
+   "lateralM": 0.3,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f025_l030_s075"
+  },
+  {
+   "forwardM": 0.35,
+   "lateralM": 0.0,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f035_l000_s075"
+  },
+  {
+   "forwardM": 0.35,
+   "lateralM": 0.15,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f035_l015_s075"
+  },
+  {
+   "forwardM": 0.35,
+   "lateralM": 0.3,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f035_l030_s075"
+  },
+  {
+   "forwardM": 0.45,
+   "lateralM": 0.0,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f045_l000_s075"
+  },
+  {
+   "forwardM": 0.45,
+   "lateralM": 0.15,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f045_l015_s075"
+  },
+  {
+   "forwardM": 0.45,
+   "lateralM": 0.3,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f045_l030_s075"
+  },
+  {
+   "forwardM": 0.55,
+   "lateralM": 0.0,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f055_l000_s075"
+  },
+  {
+   "forwardM": 0.55,
+   "lateralM": 0.15,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f055_l015_s075"
+  },
+  {
+   "forwardM": 0.55,
+   "lateralM": 0.3,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f055_l030_s075"
+  },
+  {
+   "forwardM": 0.65,
+   "lateralM": 0.0,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f065_l000_s075"
+  },
+  {
+   "forwardM": 0.65,
+   "lateralM": 0.15,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f065_l015_s075"
+  },
+  {
+   "forwardM": 0.65,
+   "lateralM": 0.3,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f065_l030_s075"
+  },
+  {
+   "forwardM": 0.75,
+   "lateralM": 0.0,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f075_l000_s075"
+  },
+  {
+   "forwardM": 0.75,
+   "lateralM": 0.15,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f075_l015_s075"
+  },
+  {
+   "forwardM": 0.75,
+   "lateralM": 0.3,
+   "surfaceH": 0.75,
+   "scene": "pickDishes_f075_l030_s075"
+  }
+ ],
+ "putAwayDishes": [
+  {
+   "shelfH": 0.9,
+   "standoffM": 0.28,
+   "scene": "putAwayDishes_s090_s028"
+  },
+  {
+   "shelfH": 1.1,
+   "standoffM": 0.2,
+   "scene": "putAwayDishes_s110_s020"
+  },
+  {
+   "shelfH": 1.3,
+   "standoffM": 0.2,
+   "scene": "putAwayDishes_s130_s020"
+  },
+  {
+   "shelfH": 1.5,
+   "standoffM": 0.2,
+   "scene": "putAwayDishes_s150_s020"
+  },
+  {
+   "shelfH": 1.6,
+   "standoffM": 0.2,
+   "scene": "putAwayDishes_s160_s020"
+  },
+  {
+   "shelfH": 1.8,
+   "standoffM": 0.2,
+   "scene": "putAwayDishes_s180_s020"
+  }
+ ],
+ "takeDrink": [
+  {
+   "shelfH": 0.45,
+   "standoffM": 0.28,
+   "scene": "takeDrink_s045_s028"
+  },
+  {
+   "shelfH": 0.75,
+   "standoffM": 0.2,
+   "scene": "takeDrink_s075_s020"
+  },
+  {
+   "shelfH": 1.05,
+   "standoffM": 0.2,
+   "scene": "takeDrink_s105_s020"
+  },
+  {
+   "shelfH": 1.2,
+   "standoffM": 0.28,
+   "scene": "takeDrink_s120_s028"
+  },
+  {
+   "shelfH": 1.35,
+   "standoffM": 0.2,
+   "scene": "takeDrink_s135_s020"
+  },
+  {
+   "shelfH": 1.5,
+   "standoffM": 0.2,
+   "scene": "takeDrink_s150_s020"
+  }
+ ],
+ "serveDrink": [
+  {
+   "handH": 0.6,
+   "scene": "serveDrink_h060"
+  },
+  {
+   "handH": 0.7,
+   "scene": "serveDrink_h070"
+  },
+  {
+   "handH": 0.85,
+   "scene": "serveDrink_h085"
+  }
+ ],
+ "loadDishes": [
+  {
+   "rackH": 0.25,
+   "scene": "loadDishes_r025"
+  },
+  {
+   "rackH": 0.4,
+   "scene": "loadDishes_r040"
+  },
+  {
+   "rackH": 0.55,
+   "scene": "loadDishes_r055"
+  }
+ ],
+ "unloadDishes": [
+  {
+   "rackH": 0.25,
+   "scene": "unloadDishes_r025"
+  },
+  {
+   "rackH": 0.4,
+   "scene": "unloadDishes_r040"
+  },
+  {
+   "rackH": 0.55,
+   "scene": "unloadDishes_r055"
+  }
+ ]
+}

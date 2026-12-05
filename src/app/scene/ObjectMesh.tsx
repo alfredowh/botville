@@ -1,7 +1,7 @@
 import { Html } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
 import type { ReactNode } from "react";
-import { binOf, CATALOG, isFriendly } from "../../core/catalog";
+import { binOf, CATALOG, isFriendly, PALM_H } from "../../core/catalog";
 import { footprintSize } from "../../core/grid";
 import { REQUEST_DEADLINE } from "../../core/needs";
 import { CELL_M, SLOT_INSET_M, slotCounts } from "../../core/slots";
@@ -227,6 +227,13 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
             <sphereGeometry args={[0.15, 16, 12]} />
             <meshStandardMaterial color="#e8b48f" />
           </mesh>
+          {req && (
+            // reaching out for the drink: forearm and open palm at the measured handover height
+            <>
+              <B p={[0.12, PALM_H * M - 0.06, 0.2]} s={[0.12, 0.1, 0.5]} c="#d9825b" />
+              <B p={[0.12, PALM_H * M - 0.03, 0.5]} s={[0.15, 0.04, 0.15]} c="#e8b48f" />
+            </>
+          )}
           {req && (
             <Html zIndexRange={[10, 0]} center position={[0, 2.2, 0]} className="bubble">
               Drink, please! <b>{Math.min(left, REQUEST_DEADLINE / 60)} min</b>

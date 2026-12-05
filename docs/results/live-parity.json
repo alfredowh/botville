@@ -1,0 +1,988 @@
+{
+ "generated": "2026-12-05T01:22:33.342Z",
+ "commit": "9cbc461 + uncommitted changes",
+ "seedsPerScene": 8,
+ "seconds": 671,
+ "note": "Live: the skill programs in MuJoCo WebAssembly with the live simplifications (pelvis and legs rigid, waist on springs, the hand follows a weld target without motor torque limits), judged by the measurement's rule. Measured: 20 rollouts per bin with whole-body IK and motor limits (measure/g1). Simulation results, not a real robot.",
+ "agreeingBins": 30,
+ "liveInHouse": 35,
+ "bins": 39,
+ "rows": [
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f025_l000_s075",
+   "bin": {
+    "forwardM": 0.25,
+    "lateralM": 0,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f025_l015_s075",
+   "bin": {
+    "forwardM": 0.25,
+    "lateralM": 0.15,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f025_l030_s075",
+   "bin": {
+    "forwardM": 0.25,
+    "lateralM": 0.3,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f035_l000_s075",
+   "bin": {
+    "forwardM": 0.35,
+    "lateralM": 0,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f035_l015_s075",
+   "bin": {
+    "forwardM": 0.35,
+    "lateralM": 0.15,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f035_l030_s075",
+   "bin": {
+    "forwardM": 0.35,
+    "lateralM": 0.3,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f045_l000_s075",
+   "bin": {
+    "forwardM": 0.45,
+    "lateralM": 0,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f045_l015_s075",
+   "bin": {
+    "forwardM": 0.45,
+    "lateralM": 0.15,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f045_l030_s075",
+   "bin": {
+    "forwardM": 0.45,
+    "lateralM": 0.3,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f055_l000_s075",
+   "bin": {
+    "forwardM": 0.55,
+    "lateralM": 0,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 19,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 1,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f055_l015_s075",
+   "bin": {
+    "forwardM": 0.55,
+    "lateralM": 0.15,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f055_l030_s075",
+   "bin": {
+    "forwardM": 0.55,
+    "lateralM": 0.3,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f065_l000_s075",
+   "bin": {
+    "forwardM": 0.65,
+    "lateralM": 0,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 8,
+    "miss": 1,
+    "collision": 1,
+    "unreachable": 10,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f065_l015_s075",
+   "bin": {
+    "forwardM": 0.65,
+    "lateralM": 0.15,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 12,
+    "miss": 0,
+    "collision": 1,
+    "unreachable": 7,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f065_l030_s075",
+   "bin": {
+    "forwardM": 0.65,
+    "lateralM": 0.3,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 17,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 3,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f075_l000_s075",
+   "bin": {
+    "forwardM": 0.75,
+    "lateralM": 0,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 1,
+    "miss": 1,
+    "collision": 0,
+    "unreachable": 18,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f075_l015_s075",
+   "bin": {
+    "forwardM": 0.75,
+    "lateralM": 0.15,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 20,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "pickDishes",
+   "scene": "pickDishes_f075_l030_s075",
+   "bin": {
+    "forwardM": 0.75,
+    "lateralM": 0.3,
+    "surfaceH": 0.75
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 20,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "putAwayDishes",
+   "scene": "putAwayDishes_s090_s028",
+   "bin": {
+    "shelfH": 0.9,
+    "standoffM": 0.28
+   },
+   "enabled": false,
+   "live": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 8,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": [
+    "line 10: unreachable: pad from its target, wrist off"
+   ]
+  },
+  {
+   "skill": "putAwayDishes",
+   "scene": "putAwayDishes_s110_s020",
+   "bin": {
+    "shelfH": 1.1,
+    "standoffM": 0.2
+   },
+   "enabled": false,
+   "live": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 8,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": [
+    "line 5: unreachable: pad from its target, wrist off"
+   ]
+  },
+  {
+   "skill": "putAwayDishes",
+   "scene": "putAwayDishes_s130_s020",
+   "bin": {
+    "shelfH": 1.3,
+    "standoffM": 0.2
+   },
+   "enabled": true,
+   "live": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 8,
+    "n": 8
+   },
+   "measured": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 20,
+    "n": 20
+   },
+   "why": [
+    "line 5: unreachable: pad from its target, wrist off"
+   ]
+  },
+  {
+   "skill": "putAwayDishes",
+   "scene": "putAwayDishes_s150_s020",
+   "bin": {
+    "shelfH": 1.5,
+    "standoffM": 0.2
+   },
+   "enabled": true,
+   "live": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 8,
+    "n": 8
+   },
+   "measured": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 20,
+    "n": 20
+   },
+   "why": [
+    "line 5: unreachable: pad from its target, wrist off"
+   ]
+  },
+  {
+   "skill": "putAwayDishes",
+   "scene": "putAwayDishes_s160_s020",
+   "bin": {
+    "shelfH": 1.6,
+    "standoffM": 0.2
+   },
+   "enabled": true,
+   "live": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 8,
+    "n": 8
+   },
+   "measured": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 20,
+    "n": 20
+   },
+   "why": [
+    "line 5: unreachable: pad from its target, wrist off"
+   ]
+  },
+  {
+   "skill": "putAwayDishes",
+   "scene": "putAwayDishes_s180_s020",
+   "bin": {
+    "shelfH": 1.8,
+    "standoffM": 0.2
+   },
+   "enabled": true,
+   "live": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 8,
+    "n": 8
+   },
+   "measured": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 20,
+    "n": 20
+   },
+   "why": [
+    "line 5: unreachable: pad from its target, wrist off"
+   ]
+  },
+  {
+   "skill": "takeDrink",
+   "scene": "takeDrink_s045_s028",
+   "bin": {
+    "shelfH": 0.45,
+    "standoffM": 0.28
+   },
+   "enabled": true,
+   "live": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 8,
+    "n": 8
+   },
+   "measured": {
+    "ok": 0,
+    "miss": 4,
+    "collision": 1,
+    "unreachable": 15,
+    "n": 20
+   },
+   "why": [
+    "line 7: unreachable: pad from its target, wrist off",
+    "line 10: unreachable: pad from its target, wrist off"
+   ]
+  },
+  {
+   "skill": "takeDrink",
+   "scene": "takeDrink_s075_s020",
+   "bin": {
+    "shelfH": 0.75,
+    "standoffM": 0.2
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 18,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 2,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "takeDrink",
+   "scene": "takeDrink_s105_s020",
+   "bin": {
+    "shelfH": 1.05,
+    "standoffM": 0.2
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 7,
+    "miss": 6,
+    "collision": 7,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "takeDrink",
+   "scene": "takeDrink_s120_s028",
+   "bin": {
+    "shelfH": 1.2,
+    "standoffM": 0.28
+   },
+   "enabled": true,
+   "live": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 8,
+    "n": 8
+   },
+   "measured": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 20,
+    "n": 20
+   },
+   "why": [
+    "line 6: unreachable: pad from its target, wrist off",
+    "line 7: unreachable: pad from its target, wrist off"
+   ]
+  },
+  {
+   "skill": "takeDrink",
+   "scene": "takeDrink_s135_s020",
+   "bin": {
+    "shelfH": 1.35,
+    "standoffM": 0.2
+   },
+   "enabled": true,
+   "live": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 8,
+    "n": 8
+   },
+   "measured": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 20,
+    "n": 20
+   },
+   "why": [
+    "line 6: unreachable: pad from its target, wrist off"
+   ]
+  },
+  {
+   "skill": "takeDrink",
+   "scene": "takeDrink_s150_s020",
+   "bin": {
+    "shelfH": 1.5,
+    "standoffM": 0.2
+   },
+   "enabled": true,
+   "live": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 8,
+    "n": 8
+   },
+   "measured": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 20,
+    "n": 20
+   },
+   "why": [
+    "line 6: unreachable: pad from its target, wrist off"
+   ]
+  },
+  {
+   "skill": "serveDrink",
+   "scene": "serveDrink_h060",
+   "bin": {
+    "handH": 0.6
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "serveDrink",
+   "scene": "serveDrink_h070",
+   "bin": {
+    "handH": 0.7
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "serveDrink",
+   "scene": "serveDrink_h085",
+   "bin": {
+    "handH": 0.85
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "loadDishes",
+   "scene": "loadDishes_r025",
+   "bin": {
+    "rackH": 0.25
+   },
+   "enabled": false,
+   "live": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 8,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": [
+    "line 6: unreachable: pad from its target, wrist off"
+   ]
+  },
+  {
+   "skill": "loadDishes",
+   "scene": "loadDishes_r040",
+   "bin": {
+    "rackH": 0.4
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "loadDishes",
+   "scene": "loadDishes_r055",
+   "bin": {
+    "rackH": 0.55
+   },
+   "enabled": true,
+   "live": {
+    "ok": 8,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": []
+  },
+  {
+   "skill": "unloadDishes",
+   "scene": "unloadDishes_r025",
+   "bin": {
+    "rackH": 0.25
+   },
+   "enabled": false,
+   "live": {
+    "ok": 0,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 8,
+    "n": 8
+   },
+   "measured": {
+    "ok": 18,
+    "miss": 1,
+    "collision": 0,
+    "unreachable": 1,
+    "n": 20
+   },
+   "why": [
+    "line 7: unreachable: pad from its target, wrist off"
+   ]
+  },
+  {
+   "skill": "unloadDishes",
+   "scene": "unloadDishes_r040",
+   "bin": {
+    "rackH": 0.4
+   },
+   "enabled": true,
+   "live": {
+    "ok": 6,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 2,
+    "n": 8
+   },
+   "measured": {
+    "ok": 20,
+    "miss": 0,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": [
+    "line 11: unreachable: pad from its target, wrist off"
+   ]
+  },
+  {
+   "skill": "unloadDishes",
+   "scene": "unloadDishes_r055",
+   "bin": {
+    "rackH": 0.55
+   },
+   "enabled": true,
+   "live": {
+    "ok": 6,
+    "miss": 1,
+    "collision": 0,
+    "unreachable": 1,
+    "n": 8
+   },
+   "measured": {
+    "ok": 16,
+    "miss": 4,
+    "collision": 0,
+    "unreachable": 0,
+    "n": 20
+   },
+   "why": [
+    "no grasp: the bowl was not picked up",
+    "line 11: unreachable: pad from its target, wrist off"
+   ]
+  }
+ ]
+}
