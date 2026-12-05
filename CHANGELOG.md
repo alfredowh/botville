@@ -5,6 +5,7 @@
 - **Furniture moves when used:** the dishwasher's door folds down and the rack slides out while a G1 loads or unloads it; the cabinet's doors swing open while it puts dishes away; the fridge opens for the residents too; the toilet lid goes up, the trash bin's lid tips back, the front door swings open when someone goes out; the TV is on while someone watches; the tap runs while a G1 washes up; foam in the bath.
 - **What the residents do, in gestures:** chopping at the counter, stirring the pot, bringing the fork to the mouth at the table, sitting on the toilet, washing in the bath; on the toilet and in the bath a soft mosaic covers them.
 - **Side by side on the sofa:** each sits straight back from where they stood, facing out (before, from the sofa's end they slid toward its middle, onto the other).
+- **"Drink, please!" without the minutes:** the bubble no longer counts the wait (it still counts for their mood, and after 45 household minutes they get it themselves).
 - **No more green frames** around robot-friendly furniture (the ⓘ popup still says which variant a piece is).
 - **Sharper, smaller symbols, over the head:** the symbols are smaller and finer, and float centred over the head in every pose (seated, at the table, in bed, in the bath; the G1's orb follows its head as it leans or steps in).
 

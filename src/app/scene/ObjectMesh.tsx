@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { binOf, CATALOG, isFriendly } from "../../core/catalog";
 import { footprintSize } from "../../core/grid";
 import { REQUEST_DEADLINE } from "../../core/needs";
-import { DRINK_PATIENCE } from "../../core/resident";
 import { CELL_M, SLOT_INSET_M, slotCounts } from "../../core/slots";
 import type { WorldObject } from "../../core/types";
 import { store } from "../store";
@@ -353,15 +352,10 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
 
           {req && (
             <Html zIndexRange={[10, 0]} center position={[0, 2.2, 0]} className="bubble">
-              Drink, please!{" "}
-              {store.sim.lived ? (
-                // the resident's mood drains while they wait: say how long it has been
-                <b>
-                  {Math.max(0, Math.floor((DRINK_PATIENCE - (num(o, "deadline") - t)) / 60))} min
-                </b>
-              ) : (
-                <b>{Math.min(left, REQUEST_DEADLINE / 60)} min</b>
-              )}
+              Drink, please!
+              {/* the residents' wait still counts (their mood, the time they fetch it
+                  themselves); only the classic household shows its deadline */}
+              {!store.sim.lived && <b> {Math.min(left, REQUEST_DEADLINE / 60)} min</b>}
             </Html>
           )}
         </>
