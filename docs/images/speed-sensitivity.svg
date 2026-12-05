@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" font-family="Inter, system-ui, sans-serif">
-<title>Botville v0.8.0: comfort vs G1 speed</title>
+<title>Botville v0.8.1: comfort vs G1 speed</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="20" y="26" font-size="16" font-weight="700" fill="#1d2730">How fast must the G1 be? Average comfort by slowness</text>
 <text x="20" y="44" font-size="12" fill="#6a7682">time for an assumed chore relative to a person (default 4×) · robot-friendly apartment · 5 seeds per point</text>
@@ -24,5 +24,5 @@
 <circle cx="441.3333333333333" cy="91.86900026762947" r="4.5" fill="#eb6834" stroke="#fff" stroke-width="2"><title>2x G1, 6× slower: 95.0</title></circle>
 <circle cx="630" cy="92.43650197715775" r="4.5" fill="#eb6834" stroke="#fff" stroke-width="2"><title>2x G1, 8× slower: 94.9</title></circle>
 <text x="642" y="96.43650197715775" font-size="12" fill="#1d2730">2x G1</text>
-<text x="347" y="382" text-anchor="middle" font-size="12" fill="#6a7682">G1 work time vs a person · v0.8.0 (a0019ce) · specs are assumptions</text>
+<text x="347" y="382" text-anchor="middle" font-size="12" fill="#6a7682">G1 work time vs a person · v0.8.1 (12998ca) · specs are assumptions</text>
 </svg>

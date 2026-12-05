@@ -16,7 +16,7 @@ Select the G1 in the bottom bar, click the fridge, and a ring of actions shows w
 
 ![The G1 in three homes: average comfort, as furnished vs robot-friendly](docs/images/homes.svg)
 
-10 simulated days per setup (5 per home), logged in [`docs/results/benchmark-v0.8.0.md`](docs/results/benchmark-v0.8.0.md) at commit `a0019ce` (the same numbers as v0.6.0 and v0.7.0: v0.7 and v0.8 add teleop, cameras, live physics in the house, sound and settings; the household simulation is unchanged). The measured skills and their programs come from [`measure/g1`](measure/g1/README.md), with the simplifications listed there; the G1's speed, battery, work time and every unmeasured skill are assumptions ([assumptions](docs/assumptions.md)). Since v0.6 Botville models dishes, plants, trash, the toilet and drink requests; floors and laundry are out (see [changelog](CHANGELOG.md)).
+10 simulated days per setup (5 per home), logged in [`docs/results/benchmark-v0.8.1.md`](docs/results/benchmark-v0.8.1.md) at commit `12998ca` (the same numbers as v0.6.0 and v0.7.0: v0.7 and v0.8 add teleop, cameras, live physics in the house, sound and settings; the household simulation is unchanged). The measured skills and their programs come from [`measure/g1`](measure/g1/README.md), with the simplifications listed there; the G1's speed, battery, work time and every unmeasured skill are assumptions ([assumptions](docs/assumptions.md)). Since v0.6 Botville models dishes, plants, trash, the toilet and drink requests; floors and laundry are out (see [changelog](CHANGELOG.md)).
 
 ![Seven G1 skills in MuJoCo, and the limits: a 1.2 m fridge shelf, a full bag in a 0.7 m bin](docs/images/g1-skills-sheet.png)
 

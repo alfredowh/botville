@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-05
+
+Phone fixes.
+
 - **Music from the start (fix):** the music tries to start as soon as the page opens; where the browser refuses sound before the first interaction (phones, most first visits) it starts with the first tap, such as the welcome card's Start, which now stays in view on phones. Before, phones refused the start (sound only from a finished tap, not from the touch starting) and it never retried; the sound effects had the same problem.
 - **Tuck the robot panel away (phones):** a tab on the bottom panel hides it, a round button in the corner brings it back; the Home card no longer cuts off its log button.
 ## [0.8.0] - 2026-12-05
