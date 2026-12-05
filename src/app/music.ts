@@ -1,8 +1,9 @@
 // Background music: Botville's four generated tracks (public/audio, made by scripts/music.ts).
 // The chosen track (Settings > Sound; "Night Charge" by default) plays on a loop, or all four in
-// turn, with a quiet pause between plays, as cosy life-sims do. Browsers only play sound after the
-// player has interacted with the page, so the music starts on the first click, tap or key press
-// (and every later one tries again until it plays).
+// turn, with a quiet pause between plays, as cosy life-sims do. It tries to start as soon as the page
+// opens; most browsers refuse sound before the player's first interaction, so then it starts on
+// the first tap, click or key press (on a first visit: the welcome card's Start), and every later
+// one tries again until it plays.
 import { ALL_TRACKS, settings, type TrackChoice } from "./settings";
 
 export const TRACKS = [
@@ -39,8 +40,6 @@ class Music {
   private loaded: number | null = null;
   private index = 0;
   private choice: TrackChoice | null = null;
-  /** the player has interacted with the page, so playing may be allowed */
-  private unlocked = false;
   /** fading out the old track before the new one starts */
   private switching = false;
   private gapTimer: ReturnType<typeof setTimeout> | undefined;
@@ -48,16 +47,14 @@ class Music {
   /** title of the track playing, for the settings panel */
   playing: string | null = null;
   private listeners = new Set<() => void>();
-  private onGesture = () => {
-    this.unlocked = true;
-    this.apply();
-  };
+  private onGesture = () => this.apply();
 
   init(): void {
     // every gesture retries until a track has really started (a refused play waits for the next)
     for (const e of GESTURES) window.addEventListener(e, this.onGesture);
     settings.subscribe(() => this.apply());
     document.addEventListener("visibilitychange", () => this.apply());
+    this.apply(); // where the browser allows sound without a tap, the music starts right away
   }
 
   subscribe(fn: () => void): () => void {
@@ -92,7 +89,7 @@ class Music {
         return;
       }
     }
-    const want = this.unlocked && !s.muted && s.music && document.visibilityState === "visible";
+    const want = !s.muted && s.music && document.visibilityState === "visible";
     if (!want) {
       clearTimeout(this.gapTimer);
       if (el && !el.paused) this.fadeTo(0, () => el.pause());

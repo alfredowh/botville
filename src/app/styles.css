@@ -431,6 +431,16 @@ h4 {
   width: 920px;
 }
 
+/* the welcome card's Start stays in view while the card scrolls (phones) */
+.help-foot {
+  position: sticky;
+  bottom: -20px;
+  margin: 12px -22px -20px;
+  padding: 12px 22px 20px;
+  background: var(--panel-solid);
+  border-top: 1px solid var(--border);
+}
+
 .steps {
   padding-left: 20px;
 }
