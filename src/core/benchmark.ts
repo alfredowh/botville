@@ -1,6 +1,6 @@
 import { DAY_LENGTH } from "./needs";
 import { REFERENCE_PERSON, ROBOT_SPECS } from "./robots";
-import { Simulation } from "./sim";
+import { GAME_CLOCK, Simulation } from "./sim";
 import { TASKS, taskBlocker } from "./tasks";
 import type { Layout, RobotSpec } from "./types";
 
@@ -217,3 +217,79 @@ export function referenceWorkloadMin(layout: Layout, seed: number): number {
 
 /** The robot counts the benchmark compares in each home. */
 export const BENCH_FLEETS: string[][] = [[], ["g1"], ["g1", "g1"], ["g1", "g1", "g1"]];
+
+// ---------------------------------------------------------------------- Mika's household
+
+/** One household day with the resident, as played in the app (the 30-minute day). */
+export interface MoodDayResult {
+  fleet: string[];
+  seed: number;
+  /** the resident's mood, mean and lowest over the waking day (07:00 to 22:30) */
+  avgMood: number;
+  minMood: number;
+  /** drinks asked for, brought, and fetched by the resident after waiting too long */
+  requests: number;
+  served: number;
+  fetched: number;
+  tasksDone: number;
+  tasksFailed: number;
+  helpRequests: number;
+  /** fraction of physical time the busiest robot spent on jobs */
+  maxUtilization: number;
+}
+
+const WAKING_DAY = 15.5 * 3600;
+
+export function runMoodDay(layout: Layout, fleet: string[], seed: number): MoodDayResult {
+  const sim = new Simulation(layout, {
+    seed,
+    fleet,
+    autonomy: true,
+    resident: true,
+    clock: GAME_CLOCK,
+  });
+  const moods: number[] = [];
+  while (sim.houseTime < WAKING_DAY) {
+    sim.step();
+    if (sim.tick % 40 === 0) moods.push(sim.resident?.mood ?? 0);
+  }
+  const m = sim.metrics;
+  return {
+    fleet,
+    seed,
+    avgMood: moods.reduce((a, b) => a + b, 0) / Math.max(1, moods.length),
+    minMood: Math.min(...moods),
+    requests: m.requests,
+    served: m.requestsServed,
+    fetched: m.requestsExpired,
+    tasksDone: m.tasksDone,
+    tasksFailed: m.tasksFailed,
+    helpRequests: m.helpRequests,
+    maxUtilization: Math.max(0, ...sim.robots.map((r) => r.stats.busy / Math.max(1, sim.time))),
+  };
+}
+
+export interface MoodSummary {
+  fleet: string[];
+  label: string;
+  runs: number;
+  avgMood: { mean: number; std: number };
+  minMood: { mean: number; std: number };
+  servedPct: { mean: number; std: number };
+  tasksDone: { mean: number; std: number };
+  maxUtilization: { mean: number; std: number };
+}
+
+export function summarizeMood(results: MoodDayResult[]): MoodSummary {
+  const fleet = results[0]?.fleet ?? [];
+  return {
+    fleet,
+    label: fleetLabel(fleet),
+    runs: results.length,
+    avgMood: stat(results.map((r) => r.avgMood)),
+    minMood: stat(results.map((r) => r.minMood)),
+    servedPct: stat(results.map((r) => (r.requests ? (100 * r.served) / r.requests : 0))),
+    tasksDone: stat(results.map((r) => r.tasksDone)),
+    maxUtilization: stat(results.map((r) => r.maxUtilization)),
+  };
+}

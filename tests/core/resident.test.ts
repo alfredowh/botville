@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { runMoodDay } from "../../src/core/benchmark";
 import { candidates } from "../../src/core/needs";
 import { kitchenMess, moodReasons } from "../../src/core/resident";
 import { DEFAULT_FLEET, defaultHome } from "../../src/core/scenario";
@@ -115,5 +116,15 @@ describe("the resident", () => {
       return [Math.round(sim.resident?.mood ?? 0), sim.metrics.tasksDone, sim.resident?.activity];
     };
     expect(run()).toEqual(run());
+  });
+
+  it("the mood benchmark runs Mika's waking day and counts what happened", () => {
+    const r = runMoodDay(defaultHome(), ["g1"], 1);
+    expect(r.avgMood).toBeGreaterThan(0);
+    expect(r.avgMood).toBeLessThanOrEqual(100);
+    expect(r.minMood).toBeLessThanOrEqual(r.avgMood);
+    expect(r.requests).toBeGreaterThan(0);
+    expect(r.served + r.fetched).toBeLessThanOrEqual(r.requests);
+    expect(r.tasksDone).toBeGreaterThan(5);
   });
 });

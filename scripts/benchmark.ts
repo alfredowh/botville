@@ -1,6 +1,8 @@
 // G1 benchmark: how one, two or three G1s keep Botville's homes, as furnished and robot-friendly.
-// Writes the raw runs (JSON), a markdown report and two SVG charts. Every number in the README
-// comes from these files.
+// Two households: the comfort benchmark (fixed meal times, random drink requests, real time, the
+// numbers comparable since v0.6) and Mika's household as played in the app (needs and mood on the
+// 30-minute day). Writes the raw runs (JSON), a markdown report and two SVG charts. Every number
+// in the README comes from these files.
 //   npm run bench               (10 seeds; the homes and speed sections use 5)
 //   npm run bench -- --seeds 3
 import { execSync } from "node:child_process";
@@ -11,10 +13,13 @@ import {
   type DayOptions,
   type FleetSummary,
   fleetLabel,
+  type MoodSummary,
   referenceWorkloadMin,
   runDay,
+  runMoodDay,
   scaledSpecs,
   summarize,
+  summarizeMood,
   TASK_TITLES,
 } from "../src/core/benchmark";
 import { FRIENDLY } from "../src/core/catalog";
@@ -90,6 +95,24 @@ const homes = PRESETS.map((h) => {
   return r;
 });
 
+// 3b. Mika's household: mood per home, as furnished and robot-friendly, no robot to two G1s
+const MOOD_FLEETS = [[], ["g1"], ["g1", "g1"]];
+const moodBench = (l: Layout) =>
+  MOOD_FLEETS.map((f) => summarizeMood(fewSeeds.map((s) => runMoodDay(l, f, s))));
+const moods = PRESETS.map((h) => {
+  const l = h.make();
+  const r = {
+    id: h.id,
+    name: l.name,
+    furnished: moodBench(l),
+    friendly: moodBench(robotFriendly(l)),
+  };
+  console.log(
+    `${r.name} mood: none ${r.friendly[0]?.avgMood.mean.toFixed(1)}, 1 G1 ${r.furnished[1]?.avgMood.mean.toFixed(1)} -> ${r.friendly[1]?.avgMood.mean.toFixed(1)} robot-friendly`,
+  );
+  return r;
+});
+
 // 4. how fast must the G1 be? its work factor scaled, robot-friendly apartment
 const g1Factor = ROBOT_SPECS.g1?.workFactor ?? 1;
 const SPEED_SCALES = [0.5, 1, 1.5, 2];
@@ -124,7 +147,7 @@ const meta = {
 };
 writeFileSync(
   join(outDir, `${name}.json`),
-  `${JSON.stringify({ meta, workload: { perSeed: workload, mean: workloadMean }, furnished, friendly, homes, sweep, ablation }, null, 1)}\n`,
+  `${JSON.stringify({ meta, workload: { perSeed: workload, mean: workloadMean }, furnished, friendly, homes, moods, sweep, ablation }, null, 1)}\n`,
   "utf-8",
 );
 
@@ -194,6 +217,25 @@ const md = [
     });
     return `| ${fleetLabel(f)} | ${cells.join(" | ")} |`;
   }),
+  "",
+  `## Mika's household: mood (${fewSeeds.length} seeds)`,
+  "",
+  "The household as played in the app: the resident's needs and activities make the jobs, on the 30-minute day (a 16-hour day in 30 real minutes; the G1 moves and its measured skills run at real speed). Mood 0 to 100 (50 plus its reasons: tidiness, prompt drinks, meals, sleep, low needs), mean over the waking day, as furnished → robot-friendly; drinks brought in brackets. The resident's rates are assumptions (docs/assumptions.md).",
+  "",
+  `| Robots | ${moods.map((h) => h.name).join(" | ")} |`,
+  `| --- | ${moods.map(() => "---").join(" | ")} |`,
+  ...MOOD_FLEETS.map((f, i) => {
+    const cells = moods.map((h) => {
+      const a = h.furnished[i] as MoodSummary;
+      const b = h.friendly[i] as MoodSummary;
+      return f.length === 0
+        ? `${b.avgMood.mean.toFixed(1)} ± ${b.avgMood.std.toFixed(1)}`
+        : `${a.avgMood.mean.toFixed(1)} (${pct(a.servedPct.mean)}) → ${b.avgMood.mean.toFixed(1)} (${pct(b.servedPct.mean)})`;
+    });
+    return `| ${fleetLabel(f)} | ${cells.join(" | ")} |`;
+  }),
+  "",
+  `Lowest mood of the day with one robot-friendly G1: ${moods.map((h) => `${h.name} ${(h.friendly[1] as MoodSummary).minMood.mean.toFixed(0)}`).join(", ")}. Busiest G1's share of the day on jobs: ${moods.map((h) => `${h.name} ${pct((h.friendly[1] as MoodSummary).maxUtilization.mean * 100)}`).join(", ")}.`,
   "",
   `## How fast must the G1 be? (robot-friendly apartment, ${fewSeeds.length} seeds)`,
   "",
