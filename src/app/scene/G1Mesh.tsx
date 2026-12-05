@@ -96,8 +96,8 @@ interface Joint {
 
 const tmp = new Quaternion();
 
-/** robot id -> the world position just above its head, updated every frame (the hex cell floats
- * there, following a lean or a step forward) */
+/** robot id -> the world position just above its head, updated every frame (the status orb
+ * floats over it, following a lean or a step forward) */
 export const headTops = new Map<string, Vector3>();
 /** above the head, in the torso link's frame (MuJoCo axes: z up), metres */
 const HEAD_TOP = new Vector3(0, 0, 0.6);

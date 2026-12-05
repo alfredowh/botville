@@ -24,8 +24,8 @@ export function Help() {
             work, sleep. The orb above each head is their mood, and the home's mood (top right) is
             your score; their faces at the bottom open their needs. With autonomy on, the G1 picks
             up what they leave behind: dishes, the knife, board and pot, drinks, towels, groceries,
-            plants, the trash. The cell above the G1's head glows green when all is well, amber
-            while it waits, red when it needs you; it fills with its battery.
+            plants, the trash. The faceted orb above the G1's head glows green when all is well,
+            amber while it waits or runs low, red when it needs you.
           </li>
           <li>
             <b>Command.</b> Pick a G1 at the bottom (or press <kbd>Tab</kbd>), click furniture or

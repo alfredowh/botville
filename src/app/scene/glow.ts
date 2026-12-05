@@ -1,5 +1,5 @@
 // A soft round glow (a radial gradient), drawn once and shared by the floating symbols above the
-// residents (mood orbs) and the robots (hex cells), added on top of the scene (additive light).
+// residents (mood orbs) and the robots (faceted status orbs), added on top of the scene (additive light).
 import { CanvasTexture, Color } from "three";
 
 let tex: CanvasTexture | null = null;
