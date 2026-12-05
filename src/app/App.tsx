@@ -8,6 +8,7 @@ import { CAMERA_MODES, SPEEDS, store, useStore } from "./store";
 import { BottomBar } from "./ui/BottomBar";
 import { InfoPopup } from "./ui/InfoPopup";
 import { RadialMenu } from "./ui/RadialMenu";
+import { ResidentBubbles } from "./ui/ResidentBubbles";
 import { RobotTags } from "./ui/RobotTags";
 import { SettingsPanel } from "./ui/SettingsPanel";
 import { TopHud, toggleMute } from "./ui/TopHud";
@@ -103,6 +104,7 @@ export function App() {
       <div className="stage">
         <Scene />
         <RobotTags />
+        <ResidentBubbles />
       </div>
       <TopHud />
       {ui.mode === "build" ? (

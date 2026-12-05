@@ -507,6 +507,70 @@ h4 {
 }
 
 /* in-scene labels */
+/* speech and thought bubbles beside the residents' heads: a picture, no words */
+.res-bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 6px 8px 4px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+  animation: bubble-in 0.25s ease-out;
+}
+
+.res-bubble svg {
+  display: block;
+}
+
+/* speech: a tail down to the mouth */
+.res-bubble.speech::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  bottom: -7px;
+  border-width: 8px 6px 0 6px;
+  border-style: solid;
+  border-color: #fff transparent transparent transparent;
+}
+
+/* thought: two little circles trailing to the head */
+.res-bubble.thought {
+  border-radius: 20px;
+}
+
+.res-bubble.thought::before,
+.res-bubble.thought::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+.res-bubble.thought::before {
+  width: 9px;
+  height: 9px;
+  left: 2px;
+  bottom: -9px;
+}
+
+.res-bubble.thought::after {
+  width: 5px;
+  height: 5px;
+  left: -5px;
+  bottom: -16px;
+}
+
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform-origin: left bottom;
+    scale: 0.6;
+  }
+}
+
 .robot-tags {
   position: absolute;
   inset: 0;

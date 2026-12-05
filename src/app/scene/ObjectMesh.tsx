@@ -350,12 +350,10 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
             c={lerpColor(c, "#000000", 0.15)}
           />
 
-          {req && (
+          {/* the classic household's request (residents say it in a speech bubble instead) */}
+          {req && !store.sim.lived && (
             <Html zIndexRange={[10, 0]} center position={[0, 2.2, 0]} className="bubble">
-              Drink, please!
-              {/* the residents' wait still counts (their mood, the time they fetch it
-                  themselves); only the classic household shows its deadline */}
-              {!store.sim.lived && <b> {Math.min(left, REQUEST_DEADLINE / 60)} min</b>}
+              Drink, please! <b>{Math.min(left, REQUEST_DEADLINE / 60)} min</b>
             </Html>
           )}
         </>

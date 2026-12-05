@@ -59,6 +59,8 @@ const PERSON_MOVE_STEPS = 2; // half a second per cell (1.2 m/s)
 const ON_FURNITURE = new Set<string>(["sit", "sleep", "bath"]);
 /** furniture one person uses at a time (the sofa, the bed and the table are shared) */
 const EXCLUSIVE = new Set<string>(["toilet", "bathtub", "stove", "counter", "bookshelf"]);
+/** walking attempts that found no way before a resident squeezes past another one */
+const SQUEEZE_AFTER = 12;
 /** each resident reserves its own cells and path */
 const owner = (r: ResidentState) => `resident:${r.id}`;
 
@@ -582,8 +584,10 @@ function chooseActivity(sim: Simulation, r: ResidentState): string {
     // a drink: ask for one when someone can bring it, else get it
     if (a.id === "sleep" || a.id === (ask ? "fetchDrink" : "askDrink")) continue;
     if (a.when && !a.when(sim, r)) continue;
-    // furniture someone else is using (the bath, the toilet, the stove): something else for now
+    // furniture someone else is using (the bath, the toilet, the stove), or whose every reachable
+    // spot someone else is on (a sofa reachable from one cell): something else for now
     if (a.stages.some((st) => EXCLUSIVE.has(st.at) && !freeOf(sim, st.at, r))) continue;
+    if (a.stages.some((st) => st.at !== "away" && !roomAt(sim, st.at, r))) continue;
     let s = 0;
     for (const [k, v] of Object.entries(a.gives) as [Need, number][])
       s += Math.min(v, 100 - r.needs[k]) * urgency(r.needs[k]) * 4;
@@ -786,16 +790,28 @@ function walkTo(sim: Simulation, r: ResidentState, o: WorldObject): void {
   const all = sim.grid.accessCells(o);
   const open = all.filter((c) => !taken(c));
   const goals = open.length ? open : all;
-  const path = planPath(sim.grid, sim.res, owner(r), r.cell, sim.tick, goals, PERSON_MOVE_STEPS, {
+  let path = planPath(sim.grid, sim.res, owner(r), r.cell, sim.tick, goals, PERSON_MOVE_STEPS, {
     horizon: 160,
   });
+  // stuck for a while behind another resident who is busy there (cooking in a narrow kitchen):
+  // people squeeze past each other, so walk through their cell (never a robot's, and never to
+  // stop on theirs)
+  if ((!path || path.length < 2) && r.stuck >= SQUEEZE_AFTER && open.length) {
+    path = planPath(sim.grid, sim.res, owner(r), r.cell, sim.tick, open, PERSON_MOVE_STEPS, {
+      horizon: 160,
+      ignore: (who) => who.startsWith("resident:"),
+    });
+  }
   if (!path || path.length < 2) {
     // hold their cell again, unless a robot stands there (then neither could move)
     if (sim.res.free(r.cell, sim.tick, Number.POSITIVE_INFINITY, owner(r)))
       sim.res.reserve(r.cell, sim.tick, Number.POSITIVE_INFINITY, owner(r));
     // no way right now: a robot standing in the way steps aside; give up after about 15 s
     // (including the cell they stand up onto from the sofa)
-    if (++r.stuck >= 4 && r.stuck % 8 === 4) sim.makeWay([...goals, r.cell]);
+    if (++r.stuck >= 4 && r.stuck % 8 === 4) {
+      sim.makeWay([...goals, r.cell]);
+      unjam(sim, r);
+    }
     if (r.stuck > 60) {
       sim.log({
         kind: "event",
@@ -808,6 +824,94 @@ function walkTo(sim: Simulation, r: ResidentState, o: WorldObject): void {
   r.stuck = 0;
   sim.res.commit(path, PERSON_MOVE_STEPS, owner(r));
   r.path = path;
+}
+
+/** Two residents each waiting for the other to move (in a narrow home one stands on the cell the
+ * other needs): the later one in the household's order steps aside, to the nearest free cell off
+ * the other's way, and then carries on with what it was doing. */
+function unjam(sim: Simulation, r: ResidentState): void {
+  for (const p of sim.residents) {
+    if (p === r || p.away || p.path || p.stuck < 4 || p.stageEnd >= 0) continue;
+    const [yields, other] = sim.residents.indexOf(r) > sim.residents.indexOf(p) ? [r, p] : [p, r];
+    if (stepAside(sim, yields, other)) return;
+  }
+}
+
+/** Some piece of this type has a spot in front of it nobody else is on. */
+function roomAt(sim: Simulation, type: string, r: ResidentState): boolean {
+  const others = sim.residents.filter((p) => p !== r && !p.away);
+  return sim
+    .objectsOfType(type)
+    .some((o) =>
+      sim.grid
+        .accessCells(o)
+        .some((c) => !others.some((p) => p.cell.x === c.x && p.cell.y === c.y)),
+    );
+}
+
+/** Walk `y` to the nearest free cell that is neither where `other` is heading nor on its shortest
+ * way there. Returns whether a way was found. */
+function stepAside(sim: Simulation, y: ResidentState, other: ResidentState): boolean {
+  const target = other.at ? sim.obj(other.at) : undefined;
+  if (!target) return false;
+  const key = (c: Cell) => c.y * sim.grid.width + c.x;
+  const goals = new Set(sim.grid.accessCells(target).map(key));
+  // the other's shortest way, ignoring everyone (breadth first over the floor)
+  const from = new Map<number, number>([[key(other.cell), -1]]);
+  const queue: Cell[] = [other.cell];
+  let end: Cell | null = null;
+  while (queue.length && !end) {
+    const c = queue.shift() as Cell;
+    for (const n of sim.grid.neighbors(c)) {
+      if (from.has(key(n))) continue;
+      from.set(key(n), key(c));
+      if (goals.has(key(n))) {
+        end = n;
+        break;
+      }
+      queue.push(n);
+    }
+  }
+  const way = new Set<number>(goals);
+  for (let k = end ? key(end) : -1; k >= 0; k = from.get(k) ?? -1) way.add(k);
+  // the nearest free cell off that way
+  const seen = new Set<number>([key(y.cell)]);
+  const q: Cell[] = [y.cell];
+  const free = (c: Cell) =>
+    sim.res.free(c, sim.tick, Number.POSITIVE_INFINITY, owner(y)) &&
+    !sim.residents.some((p) => p !== y && p.cell.x === c.x && p.cell.y === c.y);
+  while (q.length) {
+    const c = q.shift() as Cell;
+    if (seen.size > 80) break;
+    for (const n of sim.grid.neighbors(c)) {
+      if (seen.has(key(n))) continue;
+      seen.add(key(n));
+      if (!way.has(key(n)) && free(n)) {
+        sim.res.release(owner(y));
+        const path = planPath(
+          sim.grid,
+          sim.res,
+          owner(y),
+          y.cell,
+          sim.tick,
+          [n],
+          PERSON_MOVE_STEPS,
+          {
+            horizon: 120,
+          },
+        );
+        if (path && path.length > 1) {
+          sim.res.commit(path, PERSON_MOVE_STEPS, owner(y));
+          y.path = path;
+          y.stuck = 0;
+          return true;
+        }
+        sim.res.reserve(y.cell, sim.tick, Number.POSITIVE_INFINITY, owner(y));
+      }
+      q.push(n);
+    }
+  }
+  return false;
 }
 
 function face(sim: Simulation, r: ResidentState, o: WorldObject): void {

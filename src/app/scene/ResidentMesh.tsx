@@ -18,6 +18,7 @@ import {
   RepeatWrapping,
   type Sprite,
   type SpriteMaterial,
+  Vector3,
 } from "three";
 import { PALM_H } from "../../core/catalog";
 import { footprintCells } from "../../core/grid";
@@ -29,6 +30,7 @@ import { glowTexture, moodColor } from "./glow";
 import { ItemMesh } from "./items";
 import { M } from "./ObjectMesh";
 import { Ball, Head, Limb, LOOKS, type Look, SeatedPerson, type V3 } from "./Person";
+import { residentHeads } from "./tags";
 
 // an adult about 1.6 m tall (scene units, one per 0.6 m): hips at 0.82 m, shoulders at 1.33 m
 const HIP = 1.36;
@@ -387,6 +389,11 @@ function ResidentFigure({ id }: { id: string }) {
     let dh = h - g.rotation.y;
     dh = Math.atan2(Math.sin(dh), Math.cos(dh));
     g.rotation.y += p.path ? dh * 0.3 : dh;
+    // the head's centre, for the speech and thought bubbles beside it
+    const o2 = !p.path && o && ["sit", "sleep", "bath"].includes(p.pose);
+    const [hx, hy, hz] = orbAt(p.pose, !!o2);
+    const head = residentHeads.get(id) ?? new Vector3();
+    residentHeads.set(id, g.localToWorld(head.set(hx, hy - 0.45, hz)));
   });
   if (!r || r.away) return null;
   const look = LOOKS[r.look] ?? LOOKS.miko;

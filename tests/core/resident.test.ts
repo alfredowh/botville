@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { runMoodDay } from "../../src/core/benchmark";
 import { candidates } from "../../src/core/needs";
 import { DEFAULT_RESIDENTS, kitchenMess, moodReasons } from "../../src/core/resident";
-import { DEFAULT_FLEET, defaultHome } from "../../src/core/scenario";
+import { DEFAULT_FLEET, defaultHome, robotFriendly, studioFlat } from "../../src/core/scenario";
 import { GAME_CLOCK, Simulation } from "../../src/core/sim";
 
 const HOUR = 3600;
@@ -175,4 +175,13 @@ describe("Miko and Mika live together", () => {
     until(sim, 6);
     expect(sim.residents.length).toBe(2);
   });
+});
+
+describe("two residents in a narrow home", () => {
+  it("do not jam each other: in the studio a G1 still lifts the household's mood", () => {
+    const studio = robotFriendly(studioFlat());
+    const mean = (fleet: string[]) =>
+      [1, 2, 3].reduce((s, seed) => s + runMoodDay(studio, fleet, seed).avgMood, 0) / 3;
+    expect(mean(["g1"])).toBeGreaterThan(mean([]) + 2);
+  }, 180_000);
 });
