@@ -96,31 +96,6 @@ interface Joint {
 
 const tmp = new Quaternion();
 
-/** Offsets from the standing pose while working (radians): both forearms forward and busy in
- * turn, the hands closing and opening, the torso leaning in and turning a little. */
-function workGesture(rest: Rest, t: number): number[] {
-  const w = 2 * Math.PI * 0.9 * t;
-  const off: Record<string, number> = {
-    waist_pitch_joint: 0.16,
-    waist_yaw_joint: 0.08 * Math.sin(w * 0.35),
-    right_shoulder_pitch_joint: -0.55 + 0.18 * Math.sin(w),
-    right_elbow_joint: -0.2 + 0.25 * Math.sin(w + 1.2),
-    right_wrist_pitch_joint: 0.25 * Math.sin(w + 0.6),
-    left_shoulder_pitch_joint: -0.7 + 0.18 * Math.sin(w + Math.PI),
-    left_shoulder_roll_joint: -0.15,
-    left_elbow_joint: -0.35 + 0.25 * Math.sin(w + Math.PI + 1.2),
-    left_wrist_pitch_joint: 0.25 * Math.sin(w + Math.PI + 0.6),
-  };
-  const grip = 0.5 + 0.5 * Math.sin(w * 0.5);
-  return rest.joints.map((n, i) => {
-    const q0 = rest.stand[i] ?? 0;
-    // the fingers curl in and out (the left hand's joints turn the other way)
-    if (n.includes("_hand_"))
-      return /index|middle/.test(n) ? q0 + (n.startsWith("left") ? -0.5 : 0.5) * grip : q0;
-    return q0 + (off[n] ?? 0);
-  });
-}
-
 function G1Model({ r }: { r: RobotState }) {
   const gltf = useGLTF(MODEL_URL, false, false);
   const scene = useMemo(() => gltf.scene.clone(true), [gltf.scene]);
@@ -218,9 +193,7 @@ function G1Model({ r }: { r: RobotState }) {
       base = walk.root?.[f];
     } else if (rest) {
       names = rest.joints;
-      // a job without a recorded rollout (an assumed skill): a working gesture, so it is
-      // visibly busy; it shows that it works, not how
-      q = r.phase === "working" ? workGesture(rest, performance.now() / 1000) : rest.stand;
+      q = rest.stand;
       base = rest.rootStand;
     }
     if (pelvis && base && base.length >= 7) {

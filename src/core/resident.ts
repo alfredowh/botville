@@ -62,7 +62,17 @@ const EXCLUSIVE = new Set<string>(["toilet", "bathtub", "stove", "counter", "boo
 /** each resident reserves its own cells and path */
 const owner = (r: ResidentState) => `resident:${r.id}`;
 
-export type Pose = "stand" | "walk" | "sit" | "sleep" | "cut" | "cook" | "eat" | "read" | "bath";
+export type Pose =
+  | "stand"
+  | "walk"
+  | "sit"
+  | "sleep"
+  | "cut"
+  | "cook"
+  | "eat"
+  | "read"
+  | "bath"
+  | "toilet";
 export type ResidentItem = "food" | "plate" | "drink" | "groceries" | null;
 
 export interface MoodReason {
@@ -396,7 +406,7 @@ const ACTIVITIES: ActivityDef[] = [
       {
         at: "toilet",
         label: "In the bathroom",
-        pose: "stand",
+        pose: "toilet",
         minutes: 4,
         restore: { bladder: 100 },
         end: (_sim, o) => {

@@ -10,7 +10,7 @@ import { store } from "../store";
 export const robotTags = new Map<string, HTMLElement>();
 
 /** Height of a tag above the floor (scene units, one per 0.6 m cell): over the G1's hex cell. */
-const TAG_Y = 2.85;
+const TAG_Y = 2.75;
 
 const v = new Vector3();
 

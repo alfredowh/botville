@@ -28,7 +28,7 @@ Earlier versions compared mixed fleets with assumed robots and prices; their res
 
 - **Objects advertise affordances.** The click menu _is_ the robot skill API: preconditions, effects, duration and a success rate, measured or assumed.
 - **Measured skills as programs.** Each G1 skill is a short program on a small robot API (look, move, open and close the hand), run 20 times per situation in physics; the robot's info shows the program and its result in your home.
-- **Robot-friendly furniture.** Lower shelves, drinks on the middle shelf, a small bin with lighter bags, marked with a green frame.
+- **Robot-friendly furniture.** Lower shelves, drinks on the middle shelf, a small bin with lighter bags, switched in each piece's ⓘ popup.
 - **Jobs, not joints.** Multi-step jobs ("bring a drink to the sofa": open fridge, take drink, close fridge, serve) re-plan after every step; after three failed measured attempts the G1 asks you for help.
 - **Residents with needs and a mood.** Miko and Mika (rename them, change their occupations, let one move out) cook, eat, ask for drinks, watch TV, read, bathe, go to work and shopping, and sleep; their needs run down over a 30-minute day, and each one's mood, shown as an orb above their head, rises with a tidy home and prompt drinks and falls with mess and waiting. The household's mood is the main score. What they leave behind (dishes, a knife and board, a pot, a towel, groceries) is the G1's queue.
 - **Autonomy and batteries.** Household needs create jobs; the G1 works at a calibrated multiple of a person's time, charges at its dock, and urgent requests may interrupt other jobs.

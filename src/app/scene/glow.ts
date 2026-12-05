@@ -7,16 +7,16 @@ let tex: CanvasTexture | null = null;
 export function glowTexture(): CanvasTexture {
   if (tex) return tex;
   const c = document.createElement("canvas");
-  c.width = c.height = 128;
+  c.width = c.height = 256;
   const g = c.getContext("2d");
   if (g) {
-    const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
     r.addColorStop(0, "rgba(255,255,255,1)");
     r.addColorStop(0.25, "rgba(255,255,255,0.55)");
     r.addColorStop(0.6, "rgba(255,255,255,0.12)");
     r.addColorStop(1, "rgba(255,255,255,0)");
     g.fillStyle = r;
-    g.fillRect(0, 0, 128, 128);
+    g.fillRect(0, 0, 256, 256);
   }
   tex = new CanvasTexture(c);
   return tex;

@@ -3,15 +3,19 @@
 // side), in the bath; away, they are not drawn. Above each one floats a mood orb: its colour is
 // their mood, it pulses faster when a need runs low. Scene units (one per 0.6 m cell). Original
 // figures (./Person).
+import { Billboard } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import {
   AdditiveBlending,
+  CanvasTexture,
   Color,
   type Group,
   type Mesh,
   type MeshStandardMaterial,
+  NearestFilter,
   type PointLight,
+  RepeatWrapping,
   type Sprite,
   type SpriteMaterial,
 } from "three";
@@ -55,17 +59,29 @@ function Arm({ forward = false, look }: { forward?: boolean; look: Look }) {
 }
 
 /** Standing or walking: legs and arms swing while walking; arms forward while working. */
-function Standing({ walking, working, holding, book, look }: Props) {
+function Standing({ walking, working, holding, book, look, task }: Props) {
   const legL = useRef<Group>(null);
   const legR = useRef<Group>(null);
   const armL = useRef<Group>(null);
   const armR = useRef<Group>(null);
   useFrame(({ clock }) => {
-    const s = walking ? Math.sin(clock.elapsedTime * 9) * 0.5 : 0;
+    const t = clock.elapsedTime;
+    const s = walking ? Math.sin(t * 9) * 0.5 : 0;
     if (legL.current) legL.current.rotation.x = s;
     if (legR.current) legR.current.rotation.x = -s;
     if (armL.current) armL.current.rotation.x = working ? 0 : -s * 0.7;
-    if (armR.current) armR.current.rotation.x = working ? 0 : s * 0.7;
+    if (armR.current) {
+      // cutting: the knife hand chops up and down; cooking: it stirs the pot in circles
+      armR.current.rotation.x =
+        task === "cut"
+          ? -0.25 + 0.25 * Math.sin(t * 11)
+          : task === "cook"
+            ? 0.14 * Math.sin(t * 4)
+            : working
+              ? 0
+              : s * 0.7;
+      armR.current.rotation.z = task === "cook" ? 0.16 * Math.cos(t * 4) : 0;
+    }
   });
   return (
     <group>
@@ -118,6 +134,8 @@ interface Props {
   holding: string | null;
   book: boolean;
   look: Look;
+  /** what the hands do at the counter or stove */
+  task?: "cut" | "cook" | null;
 }
 
 /** Asleep: lying on the bed under the blanket (along +z, head at -z). */
@@ -135,13 +153,80 @@ function Lying({ look }: { look: Look }) {
 }
 
 /** In the bath: head and shoulders above the water. */
+/** In the bath: head and shoulders above the water, the arms washing (one hand on the
+ * shoulder, the other on the head, in turn). */
 function Bathing({ look }: { look: Look }) {
+  const armL = useRef<Group>(null);
+  const armR = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime * 3;
+    if (armL.current) armL.current.rotation.x = -1.6 - 0.5 * Math.max(0, Math.sin(t));
+    if (armR.current) armR.current.rotation.x = -1.6 - 0.5 * Math.max(0, -Math.sin(t));
+  });
   return (
     <group>
       <Limb a={[0, 0.0, 0]} b={[0, 0.25, -0.05]} r={0.15} c={look.skin} />
       <Head p={[0, 0.5, -0.05]} look={look} />
+      {[-1, 1].map((sd) => (
+        <group key={sd} ref={sd < 0 ? armL : armR} position={[sd * 0.17, 0.27, -0.05]}>
+          <Limb a={[0, 0, 0]} b={[sd * 0.04, -0.2, 0.05]} r={0.045} c={look.skin} />
+          <Limb a={[sd * 0.04, -0.2, 0.05]} b={[-sd * 0.06, -0.34, 0.18]} r={0.038} c={look.skin} />
+          <Ball p={[-sd * 0.07, -0.37, 0.2]} r={0.045} c={look.skin} />
+        </group>
+      ))}
     </group>
   );
+}
+
+/** A mosaic of soft squares over the body (in the bath, on the toilet), shimmering a little; it
+ * always faces the camera. */
+function Censor({ y, size, skin }: { y: number; size: number; skin: string }) {
+  const tex = useMemo(() => mosaicTexture(skin), [skin]);
+  const step = useRef(-1);
+  useFrame(({ clock }) => {
+    const k = Math.floor(clock.elapsedTime * 5);
+    if (k === step.current) return;
+    step.current = k;
+    tex.offset.set(((k * 3) % 8) / 8, ((k * 5) % 8) / 8);
+  });
+  return (
+    <Billboard position={[0, y, 0]}>
+      <mesh renderOrder={4}>
+        <planeGeometry args={[size, size * 1.1]} />
+        <meshBasicMaterial map={tex} transparent opacity={0.94} depthWrite={false} />
+      </mesh>
+    </Billboard>
+  );
+}
+
+/** 8 x 8 squares in the person's skin tone, lighter and darker, with a few pale ones. */
+function mosaicTexture(skin: string): CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d");
+  const base = new Color(skin);
+  const out = new Color();
+  const white = new Color("#f3efe9");
+  let seed = 7;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  if (g)
+    for (let y = 0; y < 8; y++)
+      for (let x = 0; x < 8; x++) {
+        const v = rnd();
+        out.copy(base).offsetHSL(0, -0.1, (v - 0.5) * 0.22);
+        if (v > 0.82) out.lerp(white, 0.6);
+        g.fillStyle = `#${out.getHexString()}`;
+        g.fillRect(x * 8, y * 8, 8, 8);
+      }
+  const t = new CanvasTexture(c);
+  t.magFilter = NearestFilter;
+  t.minFilter = NearestFilter;
+  t.wrapS = RepeatWrapping;
+  t.wrapT = RepeatWrapping;
+  return t;
 }
 
 /** A simple dining chair (seat 0.45 m), the sitter facing +z. */
@@ -203,7 +288,7 @@ function MoodOrb({ id, y }: { id: string; y: number }) {
       m.emissive.copy(c.current);
     }
     if (halo.current) {
-      halo.current.scale.setScalar(0.5 * pulse);
+      halo.current.scale.setScalar(0.36 * pulse);
       (halo.current.material as SpriteMaterial).color.copy(c.current);
     }
     if (light.current) {
@@ -214,7 +299,7 @@ function MoodOrb({ id, y }: { id: string; y: number }) {
   return (
     <group ref={g} position={[0, y, 0]}>
       <mesh ref={core}>
-        <icosahedronGeometry args={[0.11, 3]} />
+        <sphereGeometry args={[0.075, 48, 32]} />
         <meshStandardMaterial
           emissiveIntensity={0.55}
           roughness={0.2}
@@ -244,6 +329,7 @@ function orbHeight(pose: string, onFurniture: boolean): number {
   if (pose === "bath" && onFurniture) return 1.7;
   if (pose === "sit") return 2.45;
   if (pose === "eat") return 2.65;
+  if (pose === "toilet") return 2.45;
   return 3.15;
 }
 
@@ -265,11 +351,18 @@ function ResidentFigure({ id }: { id: string }) {
     let z = q.y + 0.5;
     let h = q.heading;
     if (!p.path && o) {
+      // the furniture's front (grid rot 0 faces +y): they sit straight back from the cell they
+      // stood on, facing out
+      const fx = [0, 1, 0, -1][o.rot] ?? 0;
+      const fz = [1, 0, -1, 0][o.rot] ?? 1;
       if (p.pose === "sit" && o.type === "sofa") {
-        // on the seat in front of where they stood, facing away from the sofa
-        x += Math.sin(h) * 1.0;
-        z += Math.cos(h) * 1.0;
-        h += Math.PI;
+        x -= fx * 1.0;
+        z -= fz * 1.0;
+        h = Math.atan2(fx, fz);
+      } else if (p.pose === "toilet") {
+        x -= fx * 0.8;
+        z -= fz * 0.8;
+        h = Math.atan2(fx, fz);
       } else if (p.pose === "eat") {
         x += Math.sin(h) * 0.15;
         z += Math.cos(h) * 0.15;
@@ -308,6 +401,7 @@ function ResidentFigure({ id }: { id: string }) {
       ) : pose === "bath" && onFurniture ? (
         <group position={[0, 0.65, 0]}>
           <Bathing look={look} />
+          <Censor y={0.12} size={0.55} skin={look.skin} />
         </group>
       ) : pose === "sit" && sofa && !r.path ? (
         <SeatedPerson palmY={request ? PALM_H * M : null} seatFront={0.45} look={look} />
@@ -315,8 +409,13 @@ function ResidentFigure({ id }: { id: string }) {
         <group>
           <Chair />
           <group position={[0, 0.2, 0.1]}>
-            <SeatedPerson palmY={null} seatFront={0.25} look={look} />
+            <SeatedPerson palmY={null} seatFront={0.25} look={look} eating />
           </group>
+        </group>
+      ) : pose === "toilet" && !r.path ? (
+        <group>
+          <SeatedPerson palmY={null} seatFront={0.3} look={look} />
+          <Censor y={0.95} size={0.62} skin={look.skin} />
         </group>
       ) : (
         <Standing
@@ -325,6 +424,7 @@ function ResidentFigure({ id }: { id: string }) {
           holding={r.holding === "drink" ? null : r.holding}
           book={pose === "read"}
           look={look}
+          task={r.path ? null : pose === "cut" ? "cut" : pose === "cook" ? "cook" : null}
         />
       )}
       <MoodOrb id={id} y={orbHeight(pose, onFurniture)} />

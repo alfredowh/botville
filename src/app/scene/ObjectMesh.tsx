@@ -132,12 +132,36 @@ function TableDishes({ o, y, w, d }: { o: WorldObject; y: number; w: number; d: 
   return <>{out}</>;
 }
 
+/** Who uses this piece right now: the skills robots work with at it, and the residents at it
+ * (in the middle of a stage there, not walking). Doors, lids and racks open while it is used. */
+function usersOf(o: WorldObject): { skills: Set<string>; people: number } {
+  const { sim } = store;
+  const skills = new Set<string>();
+  for (const r of sim.robots)
+    if (r.phase === "working" && r.step?.kind === "skill" && r.step.objectId === o.id)
+      skills.add(r.step.skill);
+  const people = sim.residents.filter(
+    (p) => !p.away && !p.path && p.at === o.id && p.stageEnd >= 0,
+  ).length;
+  return { skills, people };
+}
+
+/** Someone is watching TV right now. */
+const tvOn = () =>
+  store.sim.residents.some((p) => p.activity === "tv" && !p.path && p.stageEnd >= 0);
+
+const RACK_SKILLS = ["loadDishes", "unloadDishes", "returnCleanDishes"];
+const TAP_SKILLS = ["washUp", "fillWater", "pourWater"];
+
 function model(o: WorldObject, W: number, D: number, H: number, t: number): ReactNode {
   const c = CATALOG[o.type]?.color ?? "#cccccc";
   const front = D / 2;
+  const use = usersOf(o);
+  const used = use.skills.size > 0 || use.people > 0;
   switch (o.type) {
     case "fridge": {
-      const open = Boolean(o.state.open);
+      // open while a robot has opened it, or a resident takes something out
+      const open = Boolean(o.state.open) || use.people > 0;
       return (
         <>
           <B p={[0, H / 2, -0.04]} s={[W * 0.9, H, D * 0.82]} c={c} />
@@ -177,6 +201,14 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
           <B p={[0, H - 0.04, 0]} s={[W, 0.08, D * 0.95]} c="#c9b79c" />
           <B p={[0, H - 0.02, 0.05]} s={[W * 0.6, 0.06, D * 0.5]} c={c} />
           <Cyl p={[0, H + 0.2, -0.3]} r={0.04} h={0.4} c="#9aa3aa" />
+          <B p={[0, H + 0.38, -0.2]} s={[0.06, 0.05, 0.22]} c="#9aa3aa" />
+          {/* the tap runs while a robot washes up or fills the watering can */}
+          {TAP_SKILLS.some((k) => use.skills.has(k)) && (
+            <mesh position={[0, H + 0.2, -0.1]}>
+              <cylinderGeometry args={[0.018, 0.026, 0.36, 10]} />
+              <meshStandardMaterial color="#9fd8ff" transparent opacity={0.7} />
+            </mesh>
+          )}
         </>
       );
     case "stove":
@@ -207,7 +239,21 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
       return (
         <>
           <B p={[0, H / 2, 0]} s={[W * 0.96, H, D * 0.9]} c={c} />
-          <B p={[0, H * 0.45, front - 0.03]} s={[W * 0.8, H * 0.6, 0.03]} c="#87939c" />
+          {RACK_SKILLS.some((k) => use.skills.has(k)) ? (
+            // loading or unloading: the door folded down, the rack pulled out onto it
+            <>
+              <B p={[0, H * 0.5, front - 0.02]} s={[W * 0.84, H * 0.8, 0.01]} c="#3c464d" />
+              <B p={[0, H * 0.12, front + H * 0.3]} s={[W * 0.8, 0.03, H * 0.6]} c="#87939c" />
+              <B
+                p={[0, H * 0.12 + 0.09, front + H * 0.3]}
+                s={[W * 0.72, 0.14, H * 0.5]}
+                c="#b9c3ca"
+                o={0.55}
+              />
+            </>
+          ) : (
+            <B p={[0, H * 0.45, front - 0.03]} s={[W * 0.8, H * 0.6, 0.03]} c="#87939c" />
+          )}
           <Light on={running} p={[W * 0.3, H - 0.12, front - 0.02]} />
           {clean && !running && (
             <B
@@ -222,7 +268,25 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
     }
     case "cabinet":
     case "wardrobe":
-      return (
+      return used ? (
+        // in use: both doors swung open, the shelves inside
+        <>
+          <B p={[0, H / 2, -0.03]} s={[W * 0.96, H, D * 0.84]} c={c} />
+          <B p={[0, H / 2, front - 0.08]} s={[W * 0.88, H * 0.94, 0.01]} c="#3b2d22" />
+          {[0.3, 0.5, 0.7].map((f) => (
+            <B key={f} p={[0, H * f, front - 0.1]} s={[W * 0.88, 0.03, 0.06]} c={c} />
+          ))}
+          {[-1, 1].map((sd) => (
+            <group
+              key={sd}
+              position={[sd * W * 0.48, 0, front - 0.04]}
+              rotation={[0, sd * 1.75, 0]}
+            >
+              <B p={[-sd * W * 0.24, H / 2, 0]} s={[W * 0.47, H * 0.95, 0.03]} c={c} />
+            </group>
+          ))}
+        </>
+      ) : (
         <>
           <B p={[0, H / 2, 0]} s={[W * 0.96, H, D * 0.9]} c={c} />
           <B p={[0, H / 2, front - 0.04]} s={[0.02, H * 0.95, 0.02]} c="#4a3a2c" />
@@ -257,6 +321,10 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
             h={0.04}
             c={fill > 0.6 ? "#3b3b3b" : "#555"}
           />
+          {/* the lid tips back while a robot takes the bag out */}
+          <group position={[0, H, -0.34]} rotation={[used ? -1.4 : 0, 0, 0]}>
+            <Cyl p={[0, 0.015, 0.34]} r={0.35} h={0.03} c={lerpColor(c, "#000000", 0.2)} />
+          </group>
           {fill > 0.6 && (
             <Html zIndexRange={[10, 0]} center position={[0, H + 0.6, 0]} className="obj-badge">
               Full
@@ -303,7 +371,16 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
       return (
         <>
           <B p={[0, 0.25, 0]} s={[W * 0.9, 0.5, D * 0.6]} c={c} />
-          <B p={[0, 1.0, -0.05]} s={[W * 0.85, 0.9, 0.06]} c="#111418" e="#1d3350" />
+          <B
+            p={[0, 1.0, -0.05]}
+            s={[W * 0.85, 0.9, 0.06]}
+            c="#111418"
+            e={
+              tvOn()
+                ? (["#3a78c2", "#4aa38a", "#b0663c"][Math.floor(t / 90) % 3] ?? "#3a78c2")
+                : "#1d3350"
+            }
+          />
         </>
       );
     case "bookshelf":
@@ -359,6 +436,12 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
         <>
           <B p={[0, 0.3, 0.05]} s={[0.45, 0.6, 0.6]} c={col} />
           <B p={[0, 0.75, -0.3]} s={[0.55, 0.6, 0.25]} c={col} />
+          {/* the lid: up while someone uses or cleans it */}
+          {used ? (
+            <B p={[0, 0.88, -0.15]} s={[0.42, 0.5, 0.03]} c="#f4f6f7" />
+          ) : (
+            <B p={[0, 0.615, 0.08]} s={[0.42, 0.03, 0.5]} c="#f4f6f7" />
+          )}
         </>
       );
     }
@@ -366,7 +449,15 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
       return (
         <>
           <B p={[0, H / 2, 0]} s={[W * 0.96, H, D * 0.9]} c={c} />
-          <B p={[0, H - 0.04, 0]} s={[W * 0.8, 0.06, D * 0.65]} c="#bfe0ee" />
+          <B p={[0, H - 0.04, 0]} s={[W * 0.8, 0.06, D * 0.65]} c={used ? "#9fd3ea" : "#bfe0ee"} />
+          {/* foam while someone bathes */}
+          {use.people > 0 &&
+            [-0.5, -0.2, 0.15, 0.45, 0.7].map((x, i) => (
+              <mesh key={x} position={[x * W * 0.5, H, ((i % 2) - 0.5) * D * 0.3]}>
+                <sphereGeometry args={[0.09 + (i % 3) * 0.03, 12, 8]} />
+                <meshStandardMaterial color="#ffffff" roughness={0.9} />
+              </mesh>
+            ))}
           {/* a used towel draped over the edge */}
           {num(o, "towel") > 0 && (
             <B p={[W * 0.3, H - 0.1, D / 2 - 0.02]} s={[0.4, 0.3, 0.06]} c="#e07a8a" />
@@ -376,8 +467,11 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
     case "door":
       return (
         <>
-          <B p={[0, H / 2, D / 2 - 0.1]} s={[W * 0.95, H, 0.08]} c={c} o={0.9} />
-          <B p={[W * 0.3, H * 0.48, D / 2 - 0.02]} s={[0.06, 0.06, 0.08]} c="#d9b866" />
+          {/* swung open while someone goes out or a robot hands something through it */}
+          <group position={[-W * 0.475, 0, D / 2 - 0.1]} rotation={[0, used ? -1.4 : 0, 0]}>
+            <B p={[W * 0.475, H / 2, 0]} s={[W * 0.95, H, 0.08]} c={c} o={0.9} />
+            <B p={[W * 0.775, H * 0.48, 0.08]} s={[0.06, 0.06, 0.08]} c="#d9b866" />
+          </group>
           {num(o, "groceries") > 0 && (
             <group position={[-0.25, 0, D / 2 + 0.25]} scale={M}>
               <ItemMesh kind="groceries" />
@@ -410,34 +504,6 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
   }
 }
 
-const FRIENDLY_GREEN = "#1baf7a";
-
-/** Marks a robot-friendly piece: a green frame on the floor just outside its footprint and a
- * green rim around its top, so it shows from any camera angle, even on tall furniture. */
-function FriendlyOutline({ w, d, h }: { w: number; d: number; h: number }) {
-  const t = 0.07;
-  const fw = w + 2 * t;
-  const fd = d + 2 * t;
-  const bars: { p: V3; s: V3 }[] = [
-    { p: [0, 0, -(d + t) / 2], s: [fw, 1, t] },
-    { p: [0, 0, (d + t) / 2], s: [fw, 1, t] },
-    { p: [-(w + t) / 2, 0, 0], s: [t, 1, fd] },
-    { p: [(w + t) / 2, 0, 0], s: [t, 1, fd] },
-  ];
-  return (
-    <>
-      {[0.02, h + 0.02].map((y) =>
-        bars.map((b) => (
-          <mesh key={`${y}${b.p.join()}`} position={[b.p[0], y, b.p[2]]}>
-            <boxGeometry args={[b.s[0], 0.04, b.s[2]]} />
-            <meshBasicMaterial color={FRIENDLY_GREEN} />
-          </mesh>
-        )),
-      )}
-    </>
-  );
-}
-
 export function ObjectMesh(props: {
   o: WorldObject;
   t: number;
@@ -458,7 +524,6 @@ export function ObjectMesh(props: {
         {inner}
       </group>
       {o.type === "table" && <TableDishes o={o} y={H} w={w} d={d} />}
-      {isFriendly(o) && <FriendlyOutline w={w} d={d} h={H} />}
       {props.highlight && (
         <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[w, d]} />

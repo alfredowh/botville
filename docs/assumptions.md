@@ -28,7 +28,7 @@ The G1 is a real robot model (Unitree G1, 29 joints and Dex3 hands, from `unitre
 
 ## Robot-friendly furniture (v0.5)
 
-Botville's furniture is sized for a person: the cabinet is used up to 1.6 m, the drinks stand on the fridge's 1.2 m shelf, and the kitchen bin is 0.7 m tall with 6 kg bags. Each of these pieces has a robot-friendly variant the player can switch on (its info popup), marked with a green frame: dishes on the shelves up to 1.1 m, drinks on the 0.75 m shelf (the 1.05 m shelf until v0.8: the G1 succeeds there 7/20, at 0.75 m 18/20), a small 0.45 m bin with 3 kg bags. Since v0.9 homes in the app start robot-friendly. The variants cost nothing in the simulation (storage space and more frequent emptying are not modelled).
+Botville's furniture is sized for a person: the cabinet is used up to 1.6 m, the drinks stand on the fridge's 1.2 m shelf, and the kitchen bin is 0.7 m tall with 6 kg bags. Each of these pieces has a robot-friendly variant the player can switch on (its info popup; the popup says which variant a piece is): dishes on the shelves up to 1.1 m, drinks on the 0.75 m shelf (the 1.05 m shelf until v0.8: the G1 succeeds there 7/20, at 0.75 m 18/20), a small 0.45 m bin with 3 kg bags. Since v0.9 homes in the app start robot-friendly. The variants cost nothing in the simulation (storage space and more frequent emptying are not modelled).
 
 ## Handing a drink over (v0.8 work)
 

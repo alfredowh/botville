@@ -18,9 +18,9 @@ import { G1Body } from "./G1Mesh";
 import { glowTexture } from "./glow";
 
 /** Height of the hex cell's centre above the floor (scene units): just over the G1's head. */
-const CELL_Y = 2.45;
-const HEX_R = 0.15;
-const HEX_H = 0.3;
+const CELL_Y = 2.4;
+const HEX_R = 0.1;
+const HEX_H = 0.2;
 
 /** Status colours of the hex cell: ready or working, waiting, needs help. */
 const OK = new Color("#3ee08f");
@@ -65,7 +65,7 @@ function HexCell({ r }: { r: RobotState }) {
     edges.current?.color.copy(c);
     if (halo.current) {
       (halo.current.material as SpriteMaterial).color.copy(c);
-      halo.current.scale.setScalar(0.75 + 0.05 * Math.sin(t * 3));
+      halo.current.scale.setScalar(0.5 + 0.03 * Math.sin(t * 3));
     }
   });
   return (

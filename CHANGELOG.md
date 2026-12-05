@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- **Furniture moves when used:** the dishwasher's door folds down and the rack slides out while a G1 loads or unloads it; the cabinet's doors swing open while it puts dishes away; the fridge opens for the residents too; the toilet lid goes up, the trash bin's lid tips back, the front door swings open when someone goes out; the TV is on while someone watches; the tap runs while a G1 washes up; foam in the bath.
+- **What the residents do, in gestures:** chopping at the counter, stirring the pot, bringing the fork to the mouth at the table, sitting on the toilet, washing in the bath; on the toilet and in the bath a soft mosaic covers them.
+- **Side by side on the sofa:** each sits straight back from where they stood, facing out (before, from the sofa's end they slid toward its middle, onto the other).
+- **No more green frames** around robot-friendly furniture (the ⓘ popup still says which variant a piece is).
+- **Sharper, smaller symbols:** the mood orb and the hex cell are smaller, rounder and finer.
+
 - **Miko and Mika live together:** two residents by default, each with their own needs, mood and day: Miko and Mika, both prompt engineers at agAIn. Rename them and change their occupations in their details; one of them can move out (Settings, People) and back in. The home's mood, the main score, is the mean of theirs; the Home card shows both. The bath, the toilet, the stove, the counter and the bookshelf are one person at a time; the sofa, the bed (side by side) and the table are shared; one cooks, one shops, one waits for a drink at a time. The night passes quickly once everyone sleeps; the house fast-forwards while everyone is out. Miko has short hair and a blue shirt, Mika her hair in a bun. This changes the mood benchmark (now the household's mean with both): re-run for the release.
 - **Faces at the bottom:** beside the G1's portrait, a portrait for each resident, ringed in their mood's colour; a click shows their mood, its reasons, their needs and who they are.
 - **Symbols over the heads:** above each G1 a glass hex cell that fills with its battery and glows green (all well), amber (waiting, low battery) or red (needs help), turning faster while it works; above each resident a glowing mood orb (rose to coral, butter, mint and aqua with their mood) that pulses faster while a need runs low. The status text above the resident is gone.
@@ -13,7 +19,6 @@
 - **The home fills the screen:** Home (and the house button, and opening the page) frames the whole home in the space between the panels; on a tall phone screen it looks along the home's long side from higher up, so the plan stands upright.
 - **Fast forward while Mika is out:** at work or shopping the house runs at ×10 until they come back (a message when it starts and ends, and a chip under their mood); live physics waits until then. Switch it off in Settings, Time.
 - **Mika's proportions:** shorter legs, a longer torso, longer arms and a slightly bigger head; asking for a drink, the elbow bends and the hand opens palm up with fingers and thumb.
-- **The G1 looks busy:** in jobs without a recorded rollout (assumed skills) it leans in and works with both hands instead of standing still.
 - **Mika takes their time:** everything they do at home (cooking, eating, TV, reading, the bathroom, a bath) takes twice as long, so you can watch it; the needs each activity restores are unchanged, spread over the longer time. Work and shopping keep their hours. This changes the mood benchmark: re-run for the release.
 - **An inventory instead of items in the hands:** a G1 no longer shows what it carries between jobs (the item still shows in its hand while it picks or places it). A bag button with the count on its tag, and a bag button at the top left (all robots, with a badge), open what it carries: hands in use, the weight against its payload, each item.
 

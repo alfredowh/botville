@@ -3,8 +3,9 @@
 // (one per 0.6 m cell), seated on the sofa facing +z. When they ask for a drink, the right arm
 // reaches out with the palm open at the measured handover height (catalog PALM_H), where the G1's
 // serveDrink program puts the can.
-import { useMemo } from "react";
-import { Quaternion, Vector3 } from "three";
+import { useFrame } from "@react-three/fiber";
+import { useMemo, useRef } from "react";
+import { type Group, Quaternion, Vector3 } from "three";
 
 export type V3 = [number, number, number];
 
@@ -113,12 +114,22 @@ export function SeatedPerson({
   palmY,
   seatFront,
   look,
+  eating = false,
 }: {
   palmY: number | null;
   seatFront: number;
   look: Look;
+  /** at the table: the right hand goes from the plate to the mouth and back */
+  eating?: boolean;
 }) {
   const { skin: SKIN, shirt: SHIRT, trousers: TROUSERS, shoes: SHOES } = look;
+  const fork = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    if (!fork.current) return;
+    // a bite every two seconds or so: lift, hold at the mouth, back down
+    const u = Math.max(0, Math.sin(clock.elapsedTime * 2.8));
+    fork.current.rotation.x = -1.05 * u;
+  });
   const hipY = 0.66;
   const hipZ = -0.22;
   const knee = seatFront + 0.02;
@@ -144,7 +155,16 @@ export function SeatedPerson({
       <Limb a={[-sh[0], sh[1], sh[2]]} b={[-0.24, 1.0, -0.16]} r={0.055} c={SHIRT} />
       <Limb a={[-0.24, 1.0, -0.16]} b={[-0.15, 0.8, 0.12]} r={0.045} c={SKIN} />
       <Ball p={[-0.13, 0.79, 0.17]} r={0.05} c={SKIN} s={[1, 0.6, 1.3]} />
-      {palmY === null ? (
+      {eating ? (
+        // eating: the forearm reaches to the plate; the whole arm turns up to bring the fork
+        // to the mouth
+        <group ref={fork} position={sh}>
+          <Limb a={[0, 0, 0]} b={[0.03, -0.4, 0.14]} r={0.055} c={SHIRT} />
+          <Limb a={[0.03, -0.4, 0.14]} b={[-0.06, -0.38, 0.5]} r={0.045} c={SKIN} />
+          <Ball p={[-0.07, -0.37, 0.55]} r={0.05} c={SKIN} s={[1, 0.7, 1.3]} />
+          <Limb a={[-0.08, -0.36, 0.56]} b={[-0.1, -0.3, 0.68]} r={0.008} c="#c9ced3" />
+        </group>
+      ) : palmY === null ? (
         // right arm resting too
         <>
           <Limb a={sh} b={[0.24, 1.0, -0.16]} r={0.055} c={SHIRT} />
