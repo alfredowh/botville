@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { DRIVE_KEYS, type DriveInput, type DriveMode, drive, type Side, useDrive } from "../drive";
 import { useStore } from "../store";
 import { InfoButton } from "./BottomBar";
+import { SideHead, SidePill } from "./SidePill";
 
 const INPUTS: { kind: DriveInput; label: string }[] = [
   { kind: "keyboard", label: "Keys" },
@@ -43,49 +44,36 @@ export function DrivePanel() {
   const r = sim.robot(d.robotId ?? ui.selectedRobot ?? "");
   if (!r || ui.mode !== "live") return null;
   const driving = d.robotId === r.id;
+  const head = {
+    dot: driving ? "drive" : "idle",
+    title: driving ? r.label : `Drive ${r.label}`,
+    what: "the drive settings",
+    onToggle: () => drive.setPanel(!d.panel),
+  };
+  const stop = driving && (
+    <button
+      type="button"
+      className="icon-btn"
+      aria-label={`Stop driving ${r.label}`}
+      title="Stop driving"
+      onClick={() => drive.stop()}
+    >
+      ■
+    </button>
+  );
   if (!d.panel) {
     if (!driving) return null;
     // while you drive: a small pill at the side, out of the way
     return (
-      <div className="drive-pill panel">
-        <span className="live-dot drive" />
-        <b>{r.label}</b>
+      <SidePill {...head}>
         <ModeSwitch small />
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label={`Stop driving ${r.label}`}
-          title="Stop driving"
-          onClick={() => drive.stop()}
-        >
-          ■
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Show the drive settings"
-          title="Drive settings"
-          onClick={() => drive.setPanel(true)}
-        >
-          ▾
-        </button>
-      </div>
+        {stop}
+      </SidePill>
     );
   }
   return (
     <div className="live-panel panel drive-panel">
-      <div className="live-head">
-        <span className={`live-dot ${driving ? "drive" : "idle"}`} />
-        <b>Drive {r.label}</b>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Close the drive settings"
-          onClick={() => drive.setPanel(false)}
-        >
-          ▴
-        </button>
-      </div>
+      <SideHead {...head}>{stop}</SideHead>
       <div className="row">
         <ModeSwitch />
       </div>
@@ -112,7 +100,7 @@ export function DrivePanel() {
           {DRIVE_KEYS[d.mode][d.input]}.{" "}
           {d.mode === "walk"
             ? `${r.label} walks one floor tile at a time, around furniture and people.`
-            : `${r.label} stands; the hand moves in its own frame (forward is where it faces) and the arm bends to reach it.`}{" "}
+            : `${r.label} stands; the hand moves in its own frame (forward is where it faces) and turns at the wrist, and the arm bends to keep the hand's centre on the point.`}{" "}
           It takes no jobs while you drive. A pose on the model, not physics.
         </div>
       )}
@@ -221,21 +209,32 @@ export function DriveSticks() {
     <div className={`drive-sticks${ui.barCollapsed ? " low" : ""}`}>
       <div className="drive-side">
         {hands && (
-          <fieldset className="modes drive-hand" aria-label="Which hand">
-            {(["left", "right"] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                className={d.hand === s ? "on" : ""}
-                onClick={() => drive.setHand(s)}
-              >
-                {s === "left" ? "L" : "R"}
-              </button>
-            ))}
-          </fieldset>
+          <div className="drive-grips">
+            <fieldset className="modes drive-hand" aria-label="Which hand">
+              {(["left", "right"] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className={d.hand === s ? "on" : ""}
+                  onClick={() => drive.setHand(s)}
+                >
+                  {s === "left" ? "L" : "R"}
+                </button>
+              ))}
+            </fieldset>
+            <button
+              type="button"
+              className={`btn grip-btn${d.turn ? " on" : ""}`}
+              aria-pressed={d.turn}
+              title="The left joystick turns the hand (tilt, turn) instead of moving it"
+              onClick={() => drive.setTurn(!d.turn)}
+            >
+              Turn
+            </button>
+          </div>
         )}
         <Stick
-          label={hands ? "Hand" : "Walk"}
+          label={hands ? (d.turn ? "Tilt / turn" : "Hand") : "Walk"}
           onMove={(x, y) => {
             drive.touchMove = { x, y };
           }}
@@ -247,9 +246,9 @@ export function DriveSticks() {
           <GripButton side="right" />
         </div>
         <Stick
-          label={hands ? "Up / down" : "Arms"}
+          label={hands ? "Up / down · twist" : "Arms"}
           onMove={(x, y) => {
-            drive.touchArm = { x: hands ? 0 : x, y };
+            drive.touchArm = { x, y };
           }}
         />
       </div>

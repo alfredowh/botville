@@ -123,8 +123,11 @@ export function App() {
       )}
       <RadialMenu key={ui.menu ? `${ui.menu.sx},${ui.menu.sy}` : "none"} />
       <InfoPopup />
-      {ui.mode === "live" && <LivePanel />}
-      <DrivePanel />
+      {/* what runs on the selected G1, at the left side: stacked, never on top of each other */}
+      <div className="side-stack">
+        <DrivePanel />
+        {ui.mode === "live" && <LivePanel />}
+      </div>
       <DriveSticks />
       {ui.settings && <SettingsPanel />}
       <Suspense fallback={null}>{ui.help && <Help />}</Suspense>

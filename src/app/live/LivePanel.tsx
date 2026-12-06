@@ -6,6 +6,7 @@ import { MODELS } from "../../core/measured";
 import { SKILLS } from "../../core/skills";
 import { stats } from "../../core/teleop";
 import g1 from "../../data/g1/skills.json";
+import { drive, useDrive } from "../drive";
 import { store, useStore } from "../store";
 import type { Input, InputKind } from "../teleop/command";
 import { type HandInput, hand } from "../teleop/hand";
@@ -13,6 +14,7 @@ import { gamepad, KEYS_HINT, keyboard } from "../teleop/input";
 import { TouchControls } from "../teleop/TouchControls";
 import { type TouchInput, touch } from "../teleop/touch";
 import { InfoButton } from "../ui/BottomBar";
+import { SideHead, SidePill } from "../ui/SidePill";
 import { LIVE_CAMERAS, live, useLive } from "./controller";
 
 const SOURCES = g1.skills as Record<string, { source?: string }>;
@@ -98,6 +100,7 @@ async function makeInput(
 
 export function LivePanel() {
   const lv = useLive();
+  useDrive();
   const { ui } = useStore();
   const v = lv.view;
   const arms: 1 | 2 = v?.meta?.two_arm ? 2 : 1;
@@ -175,22 +178,23 @@ export function LivePanel() {
     if (!LIVE_CAMERAS.has(ui.camera) || !ui.selectedRobot) return null;
     const mo = lv.measuredOnly;
     const measured = mo && store.sim.robot(ui.selectedRobot)?.attempt === mo.attempt ? mo : null;
+    // while you drive this G1 it takes no jobs: the drive pill says so
+    if (drive.robotId === ui.selectedRobot) return null;
+    const head = {
+      dot: measured ? "rec" : "idle",
+      title: measured ? "Recorded rollout" : "Live: waiting",
+      what: "about live physics",
+      onToggle: () => setIdleInfo(!idleInfo),
+    };
+    if (!idleInfo) return <SidePill {...head} />;
     return (
-      <div className="live-pill panel">
-        <span className={`live-dot ${measured ? "rec" : "idle"}`} />
-        <b>
+      <div className="live-panel panel">
+        <SideHead {...head} />
+        <div className="small muted">
           {measured
-            ? `Recorded rollout: ${SKILLS[measured.attempt.skill]?.label ?? measured.attempt.skill}`
-            : "Live physics: waiting for a job"}
-        </b>
-        <InfoButton label="About live physics" onClick={() => setIdleInfo(!idleInfo)} />
-        {idleInfo && (
-          <span className="live-pill-info small muted">
-            {measured
-              ? measured.why
-              : "When this G1 starts a measured skill (dishes, the fridge, the dishwasher rack, handing a drink over, watering), it runs here in MuJoCo physics, and you can take over its hand (T)."}
-          </span>
-        )}
+            ? `${SKILLS[measured.attempt.skill]?.label ?? measured.attempt.skill}: ${measured.why}`
+            : "When this G1 starts a measured skill (dishes, the fridge, the dishwasher rack, handing a drink over, watering), it runs here in MuJoCo physics, and you can take over its hand (T)."}
+        </div>
       </div>
     );
   }
@@ -228,54 +232,26 @@ export function LivePanel() {
   const touchInput = driving && lv.input?.kind === "touch" ? (lv.input as TouchInput) : null;
   const label = SKILLS[skill]?.label ?? skill;
 
-  if (!ui.liveOpen)
-    return (
-      <div className="live-pill live-head panel">
-        <span
-          className={`live-dot ${v.verdict ? (v.verdict.outcome === "ok" ? "ok" : "bad") : ""}`}
-        />
-        <b>
-          {v.verdict
-            ? `${v.verdict.outcome === "ok" ? "Done" : "Not done"}: ${label}`
-            : `Live: ${label}`}
-        </b>
-        <span className={`live-driver ${driving ? "you" : ""}`}>
-          {driving ? "You drive" : "Program"}
-        </span>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Show the live physics panel"
-          title="Show the live physics panel"
-          onClick={() => store.set({ liveOpen: true })}
-        >
-          ▾
-        </button>
-      </div>
-    );
+  const dot = v.verdict ? (v.verdict.outcome === "ok" ? "ok" : "bad") : "";
+  const driverChip = (
+    <span className={`live-driver ${driving ? "you" : ""}`}>
+      {driving ? "You drive" : "Program"}
+    </span>
+  );
+  const head = {
+    dot,
+    title: v.verdict ? (v.verdict.outcome === "ok" ? "Done" : "Not done") : "Live",
+    what: "the live physics panel",
+    onToggle: () => store.set({ liveOpen: !ui.liveOpen }),
+  };
+  if (!ui.liveOpen) return <SidePill {...head}>{driverChip}</SidePill>;
 
   return (
     <>
       <div className="live-panel panel">
-        {/* the same line as the minimized panel, so its button stays where it was clicked */}
-        <div className="live-head">
-          <span
-            className={`live-dot ${v.verdict ? (v.verdict.outcome === "ok" ? "ok" : "bad") : ""}`}
-          />
-          <b>Live: {label}</b>
-          <span className={`live-driver ${driving ? "you" : ""}`}>
-            {driving ? "You drive" : "Program"}
-          </span>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Minimize the live physics panel"
-            title="Minimize"
-            onClick={() => store.set({ liveOpen: false })}
-          >
-            ▴
-          </button>
-        </div>
+        <SideHead {...head} title={`Live: ${label}`}>
+          {driverChip}
+        </SideHead>
         {!v.meta && <div className="small muted">{v.loading}</div>}
         {v.verdict ? (
           <div className={`live-verdict ${v.verdict.outcome === "ok" ? "ok" : "bad"}`}>

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { clock } from "../../core/needs";
 import { moodWord, type ResidentState } from "../../core/resident";
 import { LOW_BATTERY, RESUME_BATTERY, type RobotState } from "../../core/sim";
@@ -350,9 +351,28 @@ function RobotActions({ r }: { r: RobotState }) {
 export function BottomBar() {
   const { sim, ui } = useStore();
   const r = (ui.selectedRobot ? sim.robot(ui.selectedRobot) : undefined) ?? sim.robots[0];
+  // how high the panel reaches from the bottom of the screen: the drive joysticks go above it
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const set = () => {
+      const top = el.getBoundingClientRect().top;
+      const h = el.offsetParent ? Math.max(0, window.innerHeight - top) : 0;
+      document.documentElement.style.setProperty("--bar-top", `${Math.ceil(h)}px`);
+    };
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    window.addEventListener("resize", set);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", set);
+    };
+  }, []);
   return (
     <>
-      <div className="hud-bottom panel">
+      <div ref={bar} className="hud-bottom panel">
         {r && <RobotActions r={r} />}
         {/* phones: tuck the panel away; the corner button brings it back */}
         <button

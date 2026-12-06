@@ -290,7 +290,10 @@ function G1Model({ r }: { r: RobotState }) {
         if (hands) {
           const k = ik.current[side];
           if (k) for (const [i, n] of armJoints(side).entries()) set(n, k[i] ?? 0);
-          set(`${side}_wrist_pitch_joint`, 0);
+          const w = drive.wrist[side];
+          set(`${side}_wrist_roll_joint`, w.roll);
+          set(`${side}_wrist_pitch_joint`, w.pitch);
+          set(`${side}_wrist_yaw_joint`, w.yaw);
         } else {
           set(`${side}_shoulder_pitch_joint`, 0.3 - 1.9 * a.lift);
           set(`${side}_elbow_joint`, 1.0 - 0.95 * a.reach);

@@ -2,8 +2,9 @@
 // - walk: walk it around the home (one floor tile at a time, Simulation.setDrive) and hold its
 //   arms up or out as a gesture; pushing "up" walks away from the camera.
 // - hands: it stands still and you steer one hand to a point in front of it (the hand's centre,
-//   in 3D: forward and back, left and right, up and down); inverse kinematics on the model
-//   (scene/armIk.ts) bends the arm to get there. Pick the left or the right hand.
+//   in 3D: forward and back, left and right, up and down) and turn it at the wrist (twist, tilt,
+//   turn); inverse kinematics on the model (scene/armIk.ts) bends the arm so the hand's centre
+//   stays on the point. Pick the left or the right hand.
 // Both hands grip on their own (GL, GR). Keyboard, gamepad or on-screen joysticks (touch).
 // All of this is a pose drawn on the model (G1Mesh), not physics.
 import { useSyncExternalStore } from "react";
@@ -32,17 +33,33 @@ export const DRIVE_KEYS: Record<DriveMode, Record<DriveInput, string>> = {
   },
   hands: {
     keyboard:
-      "W / S move the hand forward and back, A / D left and right, R / F up and down · X switches hands · hold Z / C to grip left / right",
+      "W / S move the hand forward and back, A / D left and right, R / F up and down · Q / E twist it, I / K tilt it, J / L turn it · X switches hands · hold Z / C to grip left / right",
     gamepad:
-      "left stick moves the hand forward, back, left, right · right stick up and down · LB / RB pick the hand · left / right trigger grips",
+      "left stick moves the hand forward, back, left, right · right stick up and down, sideways twists · the d-pad tilts and turns it · LB / RB pick the hand · left / right trigger grips",
     touch:
-      "left joystick moves the hand forward, back, left, right · right joystick up and down · L / R pick the hand · GL / GR grip",
+      "left joystick moves the hand forward, back, left, right (with Turn on, it tilts and turns the hand) · right joystick up and down, sideways twists · L / R pick the hand · GL / GR grip",
   },
 };
 
 const ARM_SPEED = 1.2; // per second, walk mode's gesture
 /** how fast the hand moves in hands mode, m/s at full push */
 export const HAND_SPEED = 0.25;
+/** how fast it turns, rad/s */
+const WRIST_SPEED = 1.5;
+
+/** The hand's turn at the wrist (rad): twist (roll), tilt (pitch, + down), turn (yaw, + left). */
+export interface Wrist {
+  roll: number;
+  pitch: number;
+  yaw: number;
+}
+
+/** the G1's wrist limits (rad), Unitree g1_29dof */
+export const WRIST_LIMITS: Record<keyof Wrist, number> = { roll: 1.972, pitch: 1.614, yaw: 1.614 };
+const noWrist = (): Record<Side, Wrist> => ({
+  left: { roll: 0, pitch: 0, yaw: 0 },
+  right: { roll: 0, pitch: 0, yaw: 0 },
+});
 
 class Drive {
   /** the robot being driven, or null */
@@ -60,6 +77,10 @@ class Drive {
   /** hands mode: where each hand should be, in the torso's frame (m; x forward, y left, z up);
    * null until the model sets it from where the hand is */
   tcp: Record<Side, Vector3 | null> = { left: null, right: null };
+  /** hands mode: each hand's turn at the wrist */
+  wrist: Record<Side, Wrist> = noWrist();
+  /** touch, hands mode: the left joystick turns the hand instead of moving it */
+  turn = false;
   private want: Arm = { lift: 0, reach: 0 };
   /** the touch joysticks (-1..1, y up) and grip buttons */
   touchMove = { x: 0, y: 0 };
@@ -98,7 +119,7 @@ class Drive {
     return (
       this.robotId !== null &&
       this.input === "keyboard" &&
-      /^(Key[WASDRFQEZCX]|Arrow|Space)/.test(code)
+      /^(Key[WASDRFQEZCXIJKL]|Arrow|Space)/.test(code)
     );
   }
 
@@ -127,8 +148,16 @@ class Drive {
     this.mode = mode;
     // hands mode starts from where the hands are now
     this.tcp = { left: null, right: null };
+    this.wrist = noWrist();
+    this.turn = false;
     this.want = { lift: 0, reach: 0 };
     this.clearInputs();
+    this.notify();
+  }
+
+  setTurn(on: boolean): void {
+    this.turn = on;
+    this.touchMove = { x: 0, y: 0 };
     this.notify();
   }
 
@@ -147,6 +176,7 @@ class Drive {
     this.want = { lift: 0, reach: 0 };
     this.grip = { left: 0, right: 0 };
     this.tcp = { left: null, right: null };
+    this.wrist = noWrist();
     store.set({ selectedRobot: robotId, camera: "follow", menu: null });
     store.focusRobot(robotId);
     if (this.input === "touch" && window.innerWidth <= 760) store.set({ barCollapsed: true });
@@ -179,6 +209,9 @@ class Drive {
     let ly = 0;
     let rx = 0;
     let ry = 0;
+    // hands mode: tilt (+ down) and turn (+ left) of the hand, besides the twist (rx)
+    let tilt = 0;
+    let turn = 0;
     const grip: Record<Side, boolean> = { left: false, right: false };
     if (this.input === "keyboard") {
       const k = (c: string) => this.keys.has(c);
@@ -186,6 +219,8 @@ class Drive {
       ly = (k("KeyW") || k("ArrowUp") ? 1 : 0) - (k("KeyS") || k("ArrowDown") ? 1 : 0);
       ry = (k("KeyR") ? 1 : 0) - (k("KeyF") ? 1 : 0);
       rx = (k("KeyE") ? 1 : 0) - (k("KeyQ") ? 1 : 0);
+      tilt = (k("KeyK") ? 1 : 0) - (k("KeyI") ? 1 : 0);
+      turn = (k("KeyJ") ? 1 : 0) - (k("KeyL") ? 1 : 0);
       grip.left = k("KeyZ");
       grip.right = k("KeyC");
       if (k("Space")) {
@@ -200,6 +235,9 @@ class Drive {
         ly = -dead(g.axes[1] ?? 0);
         rx = dead(g.axes[2] ?? 0);
         ry = -dead(g.axes[3] ?? 0);
+        const b = (i: number) => (g.buttons[i]?.pressed ? 1 : 0);
+        tilt = b(13) - b(12);
+        turn = b(14) - b(15);
         grip.left = (g.buttons[6]?.value ?? 0) > 0.4;
         grip.right = (g.buttons[7]?.value ?? 0) > 0.4;
         // LB / RB pick the hand (on press)
@@ -216,6 +254,13 @@ class Drive {
     } else {
       lx = this.touchMove.x;
       ly = this.touchMove.y;
+      if (this.turn) {
+        // Turn on: the left joystick tilts (up = hand down) and turns the hand
+        tilt = ly;
+        turn = -lx;
+        lx = 0;
+        ly = 0;
+      }
       rx = this.touchArm.x;
       ry = this.touchArm.y;
       grip.left = this.touchGrip.left;
@@ -243,6 +288,11 @@ class Drive {
       store.sim.setDrive(id, 0, 0);
       const t = this.tcp[this.hand];
       if (t) t.add(new Vector3(ly, -lx, ry).multiplyScalar(HAND_SPEED * dt));
+      const w = this.wrist[this.hand];
+      const lim = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+      w.roll = lim(w.roll + rx * WRIST_SPEED * dt, WRIST_LIMITS.roll);
+      w.pitch = lim(w.pitch + tilt * WRIST_SPEED * dt, WRIST_LIMITS.pitch);
+      w.yaw = lim(w.yaw + turn * WRIST_SPEED * dt, WRIST_LIMITS.yaw);
     }
     const k = Math.min(1, dt * 10);
     this.arm.lift += (this.want.lift - this.arm.lift) * k;

@@ -614,16 +614,13 @@ h4 {
   position: fixed;
   left: 16px;
   right: 16px;
-  bottom: 180px;
+  /* above the bottom panel and the buttons on top of it (--bar-top: BottomBar.tsx) */
+  bottom: calc(var(--bar-top, 150px) + 64px);
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
   pointer-events: none;
   z-index: 7;
-}
-
-.drive-sticks.low {
-  bottom: 92px;
 }
 
 /* a joystick with what goes with it above: the hand picker (left), the grips (right) */
@@ -668,6 +665,9 @@ h4 {
   font-weight: 700;
   white-space: nowrap;
   color: var(--text);
+  text-shadow:
+    0 0 3px #fff,
+    0 0 6px #fff;
 }
 
 .drive-grips {
@@ -700,19 +700,6 @@ h4 {
   min-width: 40px;
   min-height: 34px;
   font-weight: 700;
-}
-
-/* while you drive: a small pill at the side (name, mode, stop, settings) */
-.drive-pill {
-  position: absolute;
-  top: 64px;
-  left: 12px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 6px 4px 10px;
-  font-size: 13px;
-  z-index: 5;
 }
 
 .drive-modes button {
@@ -2031,7 +2018,8 @@ fieldset.modes {
 
 .live-touch {
   position: fixed;
-  inset: auto 0 120px 0;
+  /* above the bottom panel and the buttons on top of it */
+  inset: auto 0 calc(var(--bar-top, 120px) + 48px) 0;
   height: 0;
   z-index: 6;
 }
@@ -2040,53 +2028,73 @@ fieldset.modes {
   inset: auto 12px 0;
 }
 
-/* live physics, minimized: one line with a status dot */
-.live-pill {
+/* the indicators and panels at the left side, stacked (App.tsx) */
+.side-stack {
   position: absolute;
   top: 64px;
   left: 12px;
-  max-width: min(420px, calc(100vw - 24px));
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  /* down to the bottom panel and its buttons, no further: open panels shrink and scroll */
+  max-height: calc(100vh - 64px - var(--bar-top, 150px) - 44px);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.side-stack .live-panel {
+  max-height: none;
+  min-height: 48px;
+  flex: 0 1 auto;
+}
+
+.side-stack > * {
+  pointer-events: auto;
+}
+
+.side-stack .side-pill,
+.side-stack .live-panel {
+  position: static;
+}
+
+/* what runs on the selected G1 (live physics, driving), minimized: a small pill at the side;
+   open, the panel starts with the same line (SidePill.tsx), its toggle at the same spot */
+.side-pill {
+  position: absolute;
+  top: 64px;
+  left: 12px;
+  max-width: calc(100vw - 24px);
+  display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px 6px 12px;
+  padding: 6px 10px 6px 12px;
   font-size: 13px;
   z-index: 5;
 }
 
-/* the live line: the same in the minimized and the open panel, its button at the same spot */
-.live-head {
+.side-head {
   display: flex;
-  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
   font-size: 13px;
 }
 
-/* minimized, as wide as the open panel: the arrow does not move */
-.live-pill.live-head {
-  width: min(420px, calc(100vw - 24px));
-}
-
-.live-head b {
+.side-pill b,
+.side-head b {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
+}
+
+.side-head b {
   flex: 1 1 auto;
 }
 
-.live-pill b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.live-pill-info {
-  flex: 1 1 100%;
+.side-toggle {
+  flex: none;
 }
 
 .live-dot {
@@ -2364,14 +2372,25 @@ fieldset.modes {
   .hud-brand:has(.home-view) .mute {
     display: none;
   }
-  .live-pill {
+  .side-stack {
     top: calc(var(--hud-bottom, 86px) + 8px);
     left: 8px;
     right: 8px;
     max-width: none;
+    max-height: calc(100vh - var(--hud-bottom, 86px) - 8px - var(--bar-top, 0px) - 44px);
   }
-  .live-pill.live-head {
-    width: auto;
+  .side-stack .live-panel {
+    width: 100%;
+  }
+  .side-pill {
+    max-width: 100%;
+  }
+  .drive-sticks.low {
+    bottom: 92px;
+  }
+  /* the open panel fills most of a phone: the joysticks wait until it is tucked away */
+  .app:not(.bar-collapsed) .drive-sticks {
+    display: none;
   }
   .icon-btn {
     min-width: 40px;
@@ -2477,10 +2496,6 @@ fieldset.modes {
   }
   .app.driving .bar-float {
     display: none;
-  }
-  .drive-pill {
-    top: calc(var(--hud-bottom, 86px) + 8px);
-    left: 8px;
   }
   /* the Home card fits its two buttons beside the brand toolbar */
   .hud-home .row {
