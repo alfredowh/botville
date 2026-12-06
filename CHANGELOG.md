@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **A loading screen, and music from the first tap:** while the home loads, the Botville logo beats like a heart on white. Browsers play sound only after a tap or a key, so the screen then says "Tap to start", and that tap starts the music at once: the first track is downloaded and decoded while the logo beats (before, it was fetched only after the first tap, so the music came seconds late or seemed not to play). On a first visit the screen just fades (the welcome's Start is the tap), and with the music off there is nothing to tap for.
+
 - **Drive, hands mode:** besides walking, Drive has a Hands mode: Simi stands and you steer one hand to a point in front of it, forward and back, left and right, up and down; inverse kinematics on the model bends the arm (shoulder and elbow, within the G1's joint limits) to get the palm there, and keeps the point within its reach. Pick the left or the right hand (L / R, X, or LB / RB). Each hand grips on its own (GL / GR, Z / C, the left and right triggers). Still a pose on the model, not physics.
 - **Drive, turn the hand:** in Hands mode the hand also turns at the wrist: twist, tilt and turn (Q / E, I / K, J / L; on a gamepad the right stick sideways and the d-pad; on touch the right joystick sideways, and Turn makes the left joystick tilt and turn the hand). The arm keeps the hand's centre on its point while it turns.
 - **One indicator style at the side:** live physics (waiting, running, done) and driving show the same small pill at the left side; its first button opens it into its panel and stays where it was. When more than one is up they stack instead of overlapping, and open panels shrink to the space above the bottom panel.

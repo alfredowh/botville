@@ -8,6 +8,94 @@
     <title>Botville</title>
   </head>
   <body>
+    <!-- the loading screen: plain HTML and CSS so it shows before any script; src/app/boot.ts ends it -->
+    <style>
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #fff;
+        color: #1d2730;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        transition: opacity 0.4s ease;
+      }
+      #boot.out {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #boot svg {
+        width: 96px;
+        height: 96px;
+        animation: boot-beat 1.3s ease-in-out infinite;
+      }
+      #boot.ready svg {
+        animation: none;
+      }
+      #boot b {
+        font-size: 26px;
+        letter-spacing: 0.01em;
+      }
+      #boot p {
+        margin: 0;
+        font-size: 14px;
+        color: #6b7780;
+      }
+      #boot button {
+        display: none;
+        margin-top: 6px;
+        padding: 10px 22px;
+        border: 0;
+        border-radius: 999px;
+        background: #2fbf9f;
+        color: #fff;
+        font: inherit;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      #boot.ready.tap button {
+        display: block;
+      }
+      #boot.ready.tap p {
+        display: none;
+      }
+      /* a heartbeat: two beats, then rest */
+      @keyframes boot-beat {
+        0%,
+        40%,
+        100% {
+          transform: scale(1);
+        }
+        12% {
+          transform: scale(1.14);
+        }
+        26% {
+          transform: scale(1.06);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot svg {
+          animation: none;
+        }
+      }
+    </style>
+    <div id="boot">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 11l9-7.5 9 7.5v10H3z" fill="#2fbf9f" />
+        <rect x="7.5" y="11" width="9" height="6.5" rx="2" fill="#fff" />
+        <circle cx="10.2" cy="14.2" r="1.1" fill="#1d2730" />
+        <circle cx="13.8" cy="14.2" r="1.1" fill="#1d2730" />
+        <path d="M12 3.5V1.5" stroke="#1d2730" stroke-width="1.6" stroke-linecap="round" />
+      </svg>
+      <b>Botville</b>
+      <p role="status">Loading the home…</p>
+      <button type="button">Tap to start</button>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>

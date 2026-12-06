@@ -106,6 +106,14 @@ class Music {
     return b ?? Promise.reject(new Error("no audio"));
   }
 
+  /** Fetch and decode the track the music will start with, before the first tap (the loading
+   * screen waits for it), so the tap starts it without a pause. Resolves when it is ready. */
+  preload(): Promise<void> {
+    const s = settings.get();
+    if (s.muted || !s.music || !this.context()) return Promise.resolve();
+    return this.buffer(this.choice === null ? startIndex(s.track) : this.index).then(() => {});
+  }
+
   /** ramp the music's volume to `v` */
   private volume(v: number, s = FADE_S): void {
     const g = this.master?.gain;

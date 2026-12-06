@@ -14,6 +14,7 @@ import { CELL_M } from "../../core/slots";
 import type { Layout, WallEdge, WorldObject } from "../../core/types";
 import { drive } from "../drive";
 import { live } from "../live/controller";
+import { music } from "../music";
 import { sfx } from "../sfx";
 import { store, useStore } from "../store";
 import { eyePoints } from "./G1Mesh";
@@ -306,6 +307,7 @@ function Driver() {
     w.__bv = store;
     w.__bvLive = live;
     w.__bvDrive = drive;
+    w.__bvMusic = music;
     w.__bvScene = scene;
     w.__bvCamera = camera;
     w.__bvProject = (x: number, y: number, z: number) => {
