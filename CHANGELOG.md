@@ -4,7 +4,7 @@
 
 ## [0.10.4] - 2026-12-06
 
-The drink request is centred over the person asking. App-only change: the simulation is untouched.
+The drink request is centred over the person asking. Benchmark ([v0.10.4](docs/results/benchmark-v0.10.4.md), commit `1e27135`): identical to v0.10.3 (app-only change).
 
 - **The drink request, centred:** the speech bubble with the glass now sits centred above the person asking, over their mood orb, with its tail straight down (it sat up and to the right, like the thought bubbles, and looked off centre). Thought bubbles stay beside the head.
 

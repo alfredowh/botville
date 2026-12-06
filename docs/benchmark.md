@@ -1,6 +1,6 @@
 # Benchmark: what one G1 does for a home
 
-`npm run bench` simulates whole days for each home and fleet and writes [`results/`](results/). Every number here comes from the latest logged run, [`results/benchmark-v0.10.3.md`](results/benchmark-v0.10.3.md), at commit `13b1e20`: 10 simulated days per setup (5 per home and for the mood). The G1's measured skills come from [`measure/g1`](../measure/g1/README.md); its speed, battery, work time, every unmeasured skill and the residents' needs and mood are assumptions ([assumptions](assumptions.md)). Any change to needs rates, comfort weights or specs invalidates these numbers until the benchmark is re-run.
+`npm run bench` simulates whole days for each home and fleet and writes [`results/`](results/). Every number here comes from the latest logged run, [`results/benchmark-v0.10.4.md`](results/benchmark-v0.10.4.md), at commit `1e27135`: 10 simulated days per setup (5 per home and for the mood). The G1's measured skills come from [`measure/g1`](../measure/g1/README.md); its speed, battery, work time, every unmeasured skill and the residents' needs and mood are assumptions ([assumptions](assumptions.md)). Any change to needs rates, comfort weights or specs invalidates these numbers until the benchmark is re-run.
 
 ## The furniture decides
 
@@ -22,7 +22,7 @@ Eleven household skills of the G1 are programs (code as policy) run 20 times per
 
 ![Seven G1 skills in MuJoCo, and the limits: a 1.2 m fridge shelf, a full bag in a 0.7 m bin](images/g1-skills-sheet.png)
 
-The full table (situation, rollouts ok, motion time, main failure) is in the [results](results/benchmark-v0.10.3.md#the-g1s-measured-skills-in-botvilles-homes); the method and its simplifications in [`measure/g1`](../measure/g1/README.md).
+The full table (situation, rollouts ok, motion time, main failure) is in the [results](results/benchmark-v0.10.4.md#the-g1s-measured-skills-in-botvilles-homes); the method and its simplifications in [`measure/g1`](../measure/g1/README.md).
 
 ## Live physics against the measurement
 

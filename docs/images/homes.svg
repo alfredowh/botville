@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 324" font-family="Inter, system-ui, sans-serif">
-<title>Botville v0.10.3: G1 comfort per home</title>
+<title>Botville v0.10.4: G1 comfort per home</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="20" y="26" font-size="16" font-weight="700" fill="#1d2730">The G1 in three homes: average comfort, as furnished vs robot-friendly</text>
 <line x1="250" x2="250" y1="60" y2="284" stroke="#e3e7ea"/><text x="250" y="302" text-anchor="middle" font-size="12" fill="#6a7682">70</text>
@@ -32,5 +32,5 @@
 <line x1="291.0525201588671" x2="659.2497759277369" y1="257" y2="257" stroke="#e3e7ea" stroke-width="3"/>
 <circle cx="291.0525201588671" cy="257" r="6" fill="#9aa3ab" stroke="#fff" stroke-width="2"><title>Family house, 2x G1, as furnished: 72.6</title></circle>
 <circle cx="659.2497759277369" cy="257" r="6" fill="#1baf7a" stroke="#fff" stroke-width="2"><title>Family house, 2x G1, robot-friendly: 95.6</title></circle>
-<text x="490" y="318" text-anchor="middle" font-size="12" fill="#6a7682">5 seeds per dot · v0.10.3 (13b1e20) · G1 skills measured in physics, the rest assumed</text>
+<text x="490" y="318" text-anchor="middle" font-size="12" fill="#6a7682">5 seeds per dot · v0.10.4 (1e27135) · G1 skills measured in physics, the rest assumed</text>
 </svg>
