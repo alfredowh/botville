@@ -524,11 +524,11 @@ h4 {
   display: block;
 }
 
-/* speech: a tail down to the mouth */
+/* speech: centred over the head, a tail straight down */
 .res-bubble.speech::after {
   content: "";
   position: absolute;
-  left: 6px;
+  left: calc(50% - 4px);
   bottom: -5px;
   border-width: 6px 4px 0 4px;
   border-style: solid;

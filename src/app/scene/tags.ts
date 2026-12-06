@@ -12,6 +12,8 @@ export const robotTags = new Map<string, HTMLElement>();
 export const residentHeads = new Map<string, Vector3>();
 /** resident id -> their speech or thought bubble element (registered by ResidentBubbles) */
 export const residentBubbles = new Map<string, HTMLElement>();
+/** how far above the head's centre a speech bubble sits (m): clear of the mood orb */
+const SPEECH_ABOVE_HEAD = 0.6;
 
 /** Height of a robot's progress line above the floor (scene units, one per 0.6 m cell): over the
  * G1's status orb. */
@@ -42,7 +44,8 @@ export function TagProjector() {
       const y = ((1 - v.y) / 2) * size.height;
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     }
-    // bubbles beside the residents' heads, up and to the right
+    // thought bubbles beside the residents' heads, up and to the right; a speech bubble (asking
+    // for a drink) centred above the head, over the mood orb
     for (const [id, el] of residentBubbles) {
       const head = residentHeads.get(id);
       const p = sim.residents.find((x) => x.id === id);
@@ -50,7 +53,10 @@ export function TagProjector() {
         el.style.display = "none";
         continue;
       }
-      v.copy(head).project(camera);
+      const speech = el.classList.contains("speech");
+      v.copy(head);
+      if (speech) v.y += SPEECH_ABOVE_HEAD;
+      v.project(camera);
       if (v.z > 1 || Math.abs(v.x) > 1.2 || Math.abs(v.y) > 1.2) {
         el.style.display = "none";
         continue;
@@ -58,7 +64,9 @@ export function TagProjector() {
       el.style.display = "block";
       const x = ((v.x + 1) / 2) * size.width;
       const y = ((1 - v.y) / 2) * size.height;
-      el.style.transform = `translate(${(x + 14).toFixed(1)}px, ${(y - 16).toFixed(1)}px) translate(0, -100%)`;
+      el.style.transform = speech
+        ? `translate(${x.toFixed(1)}px, ${(y - 8).toFixed(1)}px) translate(-50%, -100%)`
+        : `translate(${(x + 14).toFixed(1)}px, ${(y - 16).toFixed(1)}px) translate(0, -100%)`;
     }
   });
   return null;

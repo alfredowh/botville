@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **The drink request, centred:** the speech bubble with the glass now sits centred above the person asking, over their mood orb, with its tail straight down (it sat up and to the right, like the thought bubbles, and looked off centre). Thought bubbles stay beside the head.
+
 ## [0.10.3] - 2026-12-06
 
 Drive the hands in 3D, a living logo, a loading screen only when needed, and a layout checked on 15 screen sizes. Benchmark ([v0.10.3](docs/results/benchmark-v0.10.3.md), commit `13b1e20`): identical to v0.10.2 (app-only changes; the simulation is untouched).
