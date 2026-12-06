@@ -1,0 +1,2610 @@
+{
+ "meta": {
+  "version": "0.10.3",
+  "commit": "13b1e20",
+  "date": "2026-12-06T17:27:27.367Z",
+  "node": "v26.13.1",
+  "layout": "Starter apartment",
+  "seeds": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "fewSeeds": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "day": "07:00-23:00, autonomous, preemption on unless stated"
+ },
+ "workload": {
+  "perSeed": [
+   34.11666666666667,
+   34.11666666666667,
+   31.783333333333335,
+   30.075,
+   31.3,
+   33.71666666666667,
+   30.333333333333332,
+   34.68333333333333,
+   30.333333333333332,
+   35.15
+  ],
+  "mean": 32.56083333333333
+ },
+ "furnished": [
+  {
+   "fleet": [],
+   "label": "No robots",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 60.211783360580895,
+    "std": 0.5400528850994961
+   },
+   "minComfort": {
+    "mean": 15.814285714301509,
+    "std": 3.278826458924646
+   },
+   "servedPct": {
+    "mean": 0,
+    "std": 0
+   },
+   "tasksDone": {
+    "mean": 0,
+    "std": 0
+   },
+   "tasksFailed": {
+    "mean": 0,
+    "std": 0
+   },
+   "utilization": {
+    "mean": 0,
+    "std": 0
+   },
+   "maxUtilization": {
+    "mean": 0,
+    "std": 0
+   },
+   "unavailableMin": {
+    "mean": 0,
+    "std": 0
+   },
+   "lowBatteryAborts": {
+    "mean": 0,
+    "std": 0
+   },
+   "ranFlat": {
+    "mean": 0,
+    "std": 0
+   },
+   "preemptions": {
+    "mean": 0,
+    "std": 0
+   },
+   "helpRequests": {
+    "mean": 0,
+    "std": 0
+   },
+   "blockedSec": {
+    "mean": 0,
+    "std": 0
+   },
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "cleanToilet"
+   ]
+  },
+  {
+   "fleet": [
+    "g1"
+   ],
+   "label": "G1",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 72.65363684073562,
+    "std": 0.6442935175213688
+   },
+   "minComfort": {
+    "mean": 29.290111111114765,
+    "std": 4.432570088753443
+   },
+   "servedPct": {
+    "mean": 0,
+    "std": 0
+   },
+   "tasksDone": {
+    "mean": 6.3,
+    "std": 0.8232726023485646
+   },
+   "tasksFailed": {
+    "mean": 0.6,
+    "std": 0.6992058987801011
+   },
+   "utilization": {
+    "mean": 0.058303385416666666,
+    "std": 0.009804320082015974
+   },
+   "maxUtilization": {
+    "mean": 0.058303385416666666,
+    "std": 0.009804320082015974
+   },
+   "unavailableMin": {
+    "mean": 0,
+    "std": 0
+   },
+   "lowBatteryAborts": {
+    "mean": 0,
+    "std": 0
+   },
+   "ranFlat": {
+    "mean": 0,
+    "std": 0
+   },
+   "preemptions": {
+    "mean": 0,
+    "std": 0
+   },
+   "helpRequests": {
+    "mean": 0.6,
+    "std": 0.6992058987801011
+   },
+   "blockedSec": {
+    "mean": 0,
+    "std": 0
+   },
+   "uncovered": [
+    "putAwayDishes",
+    "serveDrink",
+    "takeOutTrash"
+   ]
+  },
+  {
+   "fleet": [
+    "g1",
+    "g1"
+   ],
+   "label": "2x G1",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 72.7559567621138,
+    "std": 0.8224528104408323
+   },
+   "minComfort": {
+    "mean": 29.383055555556183,
+    "std": 4.419379544924225
+   },
+   "servedPct": {
+    "mean": 0,
+    "std": 0
+   },
+   "tasksDone": {
+    "mean": 6.4,
+    "std": 0.6992058987801011
+   },
+   "tasksFailed": {
+    "mean": 0.6,
+    "std": 0.8432740427115678
+   },
+   "utilization": {
+    "mean": 0.02947092013888889,
+    "std": 0.004398988853844881
+   },
+   "maxUtilization": {
+    "mean": 0.04896223958333333,
+    "std": 0.009459631284490316
+   },
+   "unavailableMin": {
+    "mean": 0,
+    "std": 0
+   },
+   "lowBatteryAborts": {
+    "mean": 0,
+    "std": 0
+   },
+   "ranFlat": {
+    "mean": 0,
+    "std": 0
+   },
+   "preemptions": {
+    "mean": 0,
+    "std": 0
+   },
+   "helpRequests": {
+    "mean": 0.6,
+    "std": 0.8432740427115678
+   },
+   "blockedSec": {
+    "mean": 43,
+    "std": 10.327955589886445
+   },
+   "uncovered": [
+    "putAwayDishes",
+    "serveDrink",
+    "takeOutTrash"
+   ]
+  },
+  {
+   "fleet": [
+    "g1",
+    "g1",
+    "g1"
+   ],
+   "label": "3x G1",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 72.66855548946427,
+    "std": 0.7199819742955064
+   },
+   "minComfort": {
+    "mean": 29.410833333333123,
+    "std": 4.408969076128562
+   },
+   "servedPct": {
+    "mean": 0,
+    "std": 0
+   },
+   "tasksDone": {
+    "mean": 6.2,
+    "std": 0.7888106377466155
+   },
+   "tasksFailed": {
+    "mean": 0.9,
+    "std": 0.8755950357709131
+   },
+   "utilization": {
+    "mean": 0.020589988425925927,
+    "std": 0.0032309451549607624
+   },
+   "maxUtilization": {
+    "mean": 0.03683767361111111,
+    "std": 0.008878341633840244
+   },
+   "unavailableMin": {
+    "mean": 0,
+    "std": 0
+   },
+   "lowBatteryAborts": {
+    "mean": 0,
+    "std": 0
+   },
+   "ranFlat": {
+    "mean": 0,
+    "std": 0
+   },
+   "preemptions": {
+    "mean": 0,
+    "std": 0
+   },
+   "helpRequests": {
+    "mean": 0.9,
+    "std": 0.8755950357709131
+   },
+   "blockedSec": {
+    "mean": 54.9,
+    "std": 10.754327294422257
+   },
+   "uncovered": [
+    "putAwayDishes",
+    "serveDrink",
+    "takeOutTrash"
+   ]
+  }
+ ],
+ "friendly": [
+  {
+   "fleet": [],
+   "label": "No robots",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 60.211783360580895,
+    "std": 0.5400528850994961
+   },
+   "minComfort": {
+    "mean": 15.814285714301509,
+    "std": 3.278826458924646
+   },
+   "servedPct": {
+    "mean": 0,
+    "std": 0
+   },
+   "tasksDone": {
+    "mean": 0,
+    "std": 0
+   },
+   "tasksFailed": {
+    "mean": 0,
+    "std": 0
+   },
+   "utilization": {
+    "mean": 0,
+    "std": 0
+   },
+   "maxUtilization": {
+    "mean": 0,
+    "std": 0
+   },
+   "unavailableMin": {
+    "mean": 0,
+    "std": 0
+   },
+   "lowBatteryAborts": {
+    "mean": 0,
+    "std": 0
+   },
+   "ranFlat": {
+    "mean": 0,
+    "std": 0
+   },
+   "preemptions": {
+    "mean": 0,
+    "std": 0
+   },
+   "helpRequests": {
+    "mean": 0,
+    "std": 0
+   },
+   "blockedSec": {
+    "mean": 0,
+    "std": 0
+   },
+   "uncovered": [
+    "clearTable",
+    "runDishwasher",
+    "putAwayDishes",
+    "waterPlant",
+    "serveDrink",
+    "takeOutTrash",
+    "cleanToilet"
+   ]
+  },
+  {
+   "fleet": [
+    "g1"
+   ],
+   "label": "G1",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 95.68852380538718,
+    "std": 0.28027657539550366
+   },
+   "minComfort": {
+    "mean": 63.85044047618938,
+    "std": 3.8878800445006023
+   },
+   "servedPct": {
+    "mean": 99.28571428571429,
+    "std": 2.258769757263127
+   },
+   "tasksDone": {
+    "mean": 25.4,
+    "std": 5.015531433014408
+   },
+   "tasksFailed": {
+    "mean": 1.1,
+    "std": 2.4698178070456938
+   },
+   "utilization": {
+    "mean": 0.0829704861111111,
+    "std": 0.00797772525450106
+   },
+   "maxUtilization": {
+    "mean": 0.0829704861111111,
+    "std": 0.00797772525450106
+   },
+   "unavailableMin": {
+    "mean": 0,
+    "std": 0
+   },
+   "lowBatteryAborts": {
+    "mean": 0,
+    "std": 0
+   },
+   "ranFlat": {
+    "mean": 0,
+    "std": 0
+   },
+   "preemptions": {
+    "mean": 0.8,
+    "std": 2.2010098692292237
+   },
+   "helpRequests": {
+    "mean": 0.4,
+    "std": 0.6992058987801011
+   },
+   "blockedSec": {
+    "mean": 0,
+    "std": 0
+   },
+   "uncovered": []
+  },
+  {
+   "fleet": [
+    "g1",
+    "g1"
+   ],
+   "label": "2x G1",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 95.73549715077812,
+    "std": 0.11501853668176033
+   },
+   "minComfort": {
+    "mean": 64.10083730159208,
+    "std": 3.804299095181919
+   },
+   "servedPct": {
+    "mean": 100,
+    "std": 0
+   },
+   "tasksDone": {
+    "mean": 26.3,
+    "std": 2.5841396591085743
+   },
+   "tasksFailed": {
+    "mean": 0.6,
+    "std": 1.0749676997731399
+   },
+   "utilization": {
+    "mean": 0.04236328125,
+    "std": 0.005554199147354167
+   },
+   "maxUtilization": {
+    "mean": 0.07697569444444444,
+    "std": 0.006070009051573832
+   },
+   "unavailableMin": {
+    "mean": 0,
+    "std": 0
+   },
+   "lowBatteryAborts": {
+    "mean": 0,
+    "std": 0
+   },
+   "ranFlat": {
+    "mean": 0,
+    "std": 0
+   },
+   "preemptions": {
+    "mean": 0,
+    "std": 0
+   },
+   "helpRequests": {
+    "mean": 0.3,
+    "std": 0.6749485577105528
+   },
+   "blockedSec": {
+    "mean": 63.6,
+    "std": 32.955188429812445
+   },
+   "uncovered": []
+  },
+  {
+   "fleet": [
+    "g1",
+    "g1",
+    "g1"
+   ],
+   "label": "3x G1",
+   "runs": 10,
+   "avgComfort": {
+    "mean": 95.75531415687257,
+    "std": 0.11736973220479209
+   },
+   "minComfort": {
+    "mean": 63.8005714285713,
+    "std": 3.852146162103091
+   },
+   "servedPct": {
+    "mean": 100,
+    "std": 0
+   },
+   "tasksDone": {
+    "mean": 25.8,
+    "std": 2.440400695696417
+   },
+   "tasksFailed": {
+    "mean": 1.3,
+    "std": 2.359378449224852
+   },
+   "utilization": {
+    "mean": 0.02945804398148148,
+    "std": 0.004960742274371208
+   },
+   "maxUtilization": {
+    "mean": 0.062330729166666675,
+    "std": 0.010730286988222265
+   },
+   "unavailableMin": {
+    "mean": 0,
+    "std": 0
+   },
+   "lowBatteryAborts": {
+    "mean": 0,
+    "std": 0
+   },
+   "ranFlat": {
+    "mean": 0,
+    "std": 0
+   },
+   "preemptions": {
+    "mean": 0,
+    "std": 0
+   },
+   "helpRequests": {
+    "mean": 0.4,
+    "std": 0.6992058987801011
+   },
+   "blockedSec": {
+    "mean": 178.3,
+    "std": 224.60140001542487
+   },
+   "uncovered": []
+  }
+ ],
+ "homes": [
+  {
+   "id": "starter",
+   "name": "Starter apartment",
+   "size": "16x12",
+   "furnished": [
+    {
+     "fleet": [
+      "g1"
+     ],
+     "label": "G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 72.8934409427788,
+      "std": 0.8349709596858959
+     },
+     "minComfort": {
+      "mean": 30.79835714285224,
+      "std": 6.205413765184268
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 6.6,
+      "std": 0.8944271909999159
+     },
+     "tasksFailed": {
+      "mean": 0.6,
+      "std": 0.8944271909999159
+     },
+     "utilization": {
+      "mean": 0.05301649305555556,
+      "std": 0.005189330749794518
+     },
+     "maxUtilization": {
+      "mean": 0.05301649305555556,
+      "std": 0.005189330749794518
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 0,
+      "std": 0
+     },
+     "helpRequests": {
+      "mean": 0.6,
+      "std": 0.8944271909999159
+     },
+     "blockedSec": {
+      "mean": 0,
+      "std": 0
+     },
+     "uncovered": [
+      "putAwayDishes",
+      "serveDrink",
+      "takeOutTrash"
+     ]
+    },
+    {
+     "fleet": [
+      "g1",
+      "g1"
+     ],
+     "label": "2x G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 73.09840499312304,
+      "std": 1.0476884597791047
+     },
+     "minComfort": {
+      "mean": 31.26997619046019,
+      "std": 5.902628010458127
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 6.4,
+      "std": 0.5477225575051661
+     },
+     "tasksFailed": {
+      "mean": 0.4,
+      "std": 0.5477225575051662
+     },
+     "utilization": {
+      "mean": 0.02830121527777778,
+      "std": 0.0035755389046068916
+     },
+     "maxUtilization": {
+      "mean": 0.04732899305555555,
+      "std": 0.011371327576561471
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 0,
+      "std": 0
+     },
+     "helpRequests": {
+      "mean": 0.4,
+      "std": 0.5477225575051662
+     },
+     "blockedSec": {
+      "mean": 47,
+      "std": 10.954451150103322
+     },
+     "uncovered": [
+      "putAwayDishes",
+      "serveDrink",
+      "takeOutTrash"
+     ]
+    }
+   ],
+   "friendly": [
+    {
+     "fleet": [
+      "g1"
+     ],
+     "label": "G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 95.51574529672384,
+      "std": 0.2912477648851337
+     },
+     "minComfort": {
+      "mean": 62.01080952380413,
+      "std": 5.0117435030932
+     },
+     "servedPct": {
+      "mean": 98.57142857142858,
+      "std": 3.194382824999698
+     },
+     "tasksDone": {
+      "mean": 28.2,
+      "std": 4.207136793592526
+     },
+     "tasksFailed": {
+      "mean": 2,
+      "std": 3.391164991562634
+     },
+     "utilization": {
+      "mean": 0.086625,
+      "std": 0.008711330862582165
+     },
+     "maxUtilization": {
+      "mean": 0.086625,
+      "std": 0.008711330862582165
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 1.4,
+      "std": 3.1304951684997055
+     },
+     "helpRequests": {
+      "mean": 0.6,
+      "std": 0.8944271909999159
+     },
+     "blockedSec": {
+      "mean": 0,
+      "std": 0
+     },
+     "uncovered": []
+    },
+    {
+     "fleet": [
+      "g1",
+      "g1"
+     ],
+     "label": "2x G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 95.66726112844691,
+      "std": 0.11252262826195489
+     },
+     "minComfort": {
+      "mean": 62.56775396825894,
+      "std": 5.153381189620917
+     },
+     "servedPct": {
+      "mean": 100,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 27.2,
+      "std": 2.3874672772626644
+     },
+     "tasksFailed": {
+      "mean": 1.2,
+      "std": 1.3038404810405297
+     },
+     "utilization": {
+      "mean": 0.045117621527777776,
+      "std": 0.006853914887728368
+     },
+     "maxUtilization": {
+      "mean": 0.07837673611111111,
+      "std": 0.008198780701318053
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 0,
+      "std": 0
+     },
+     "helpRequests": {
+      "mean": 0.6,
+      "std": 0.8944271909999159
+     },
+     "blockedSec": {
+      "mean": 80.4,
+      "std": 37.83913318246072
+     },
+     "uncovered": []
+    }
+   ]
+  },
+  {
+   "id": "studio",
+   "name": "Studio",
+   "size": "10x8",
+   "furnished": [
+    {
+     "fleet": [
+      "g1"
+     ],
+     "label": "G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 76.80560675881036,
+      "std": 0.48793648677207213
+     },
+     "minComfort": {
+      "mean": 27.981944444452107,
+      "std": 1.202189989526522
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 3.8,
+      "std": 0.4472135954999579
+     },
+     "tasksFailed": {
+      "mean": 2.4,
+      "std": 0.5477225575051661
+     },
+     "utilization": {
+      "mean": 0.04859722222222222,
+      "std": 0.003276878679028823
+     },
+     "maxUtilization": {
+      "mean": 0.04859722222222222,
+      "std": 0.003276878679028823
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 0,
+      "std": 0
+     },
+     "helpRequests": {
+      "mean": 0.4,
+      "std": 0.5477225575051662
+     },
+     "blockedSec": {
+      "mean": 0,
+      "std": 0
+     },
+     "uncovered": [
+      "putAwayDishes",
+      "serveDrink",
+      "takeOutTrash"
+     ]
+    },
+    {
+     "fleet": [
+      "g1",
+      "g1"
+     ],
+     "label": "2x G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 76.97606164211629,
+      "std": 0.4410134051695924
+     },
+     "minComfort": {
+      "mean": 32.80480158728462,
+      "std": 9.560419159844876
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 3.6,
+      "std": 0.5477225575051661
+     },
+     "tasksFailed": {
+      "mean": 2.6,
+      "std": 0.8944271909999159
+     },
+     "utilization": {
+      "mean": 0.024653645833333335,
+      "std": 0.0025973442171382116
+     },
+     "maxUtilization": {
+      "mean": 0.041875,
+      "std": 0
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 0,
+      "std": 0
+     },
+     "helpRequests": {
+      "mean": 0.6,
+      "std": 0.8944271909999159
+     },
+     "blockedSec": {
+      "mean": 0,
+      "std": 0
+     },
+     "uncovered": [
+      "putAwayDishes",
+      "serveDrink",
+      "takeOutTrash"
+     ]
+    }
+   ],
+   "friendly": [
+    {
+     "fleet": [
+      "g1"
+     ],
+     "label": "G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 90.11203029251251,
+      "std": 0.0832057938281665
+     },
+     "minComfort": {
+      "mean": 59.78957142856346,
+      "std": 0.9520746731459153
+     },
+     "servedPct": {
+      "mean": 100,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 15.8,
+      "std": 3.3466401061363023
+     },
+     "tasksFailed": {
+      "mean": 3.2,
+      "std": 0.4472135954999579
+     },
+     "utilization": {
+      "mean": 0.078015625,
+      "std": 0.011052001296597256
+     },
+     "maxUtilization": {
+      "mean": 0.078015625,
+      "std": 0.011052001296597256
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 0.2,
+      "std": 0.44721359549995804
+     },
+     "helpRequests": {
+      "mean": 0.2,
+      "std": 0.447213595499958
+     },
+     "blockedSec": {
+      "mean": 0,
+      "std": 0
+     },
+     "uncovered": []
+    },
+    {
+     "fleet": [
+      "g1",
+      "g1"
+     ],
+     "label": "2x G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 90.19683398575535,
+      "std": 0.054841057747430526
+     },
+     "minComfort": {
+      "mean": 59.435277777777785,
+      "std": 0.5571469271305226
+     },
+     "servedPct": {
+      "mean": 100,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 16.4,
+      "std": 2.6076809620810595
+     },
+     "tasksFailed": {
+      "mean": 3.2,
+      "std": 0.4472135954999579
+     },
+     "utilization": {
+      "mean": 0.036858940972222226,
+      "std": 0.0037882534589326663
+     },
+     "maxUtilization": {
+      "mean": 0.046196180555555556,
+      "std": 0.009114662698067166
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 0,
+      "std": 0
+     },
+     "helpRequests": {
+      "mean": 0.2,
+      "std": 0.447213595499958
+     },
+     "blockedSec": {
+      "mean": 0.6,
+      "std": 1.3416407864998738
+     },
+     "uncovered": []
+    }
+   ]
+  },
+  {
+   "id": "family",
+   "name": "Family house",
+   "size": "20x14",
+   "furnished": [
+    {
+     "fleet": [
+      "g1"
+     ],
+     "label": "G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 72.56633763603811,
+      "std": 1.0326860088318726
+     },
+     "minComfort": {
+      "mean": 28.27080158730393,
+      "std": 1.0511505975304618
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 7.8,
+      "std": 1.0954451150103321
+     },
+     "tasksFailed": {
+      "mean": 1.4,
+      "std": 1.140175425099138
+     },
+     "utilization": {
+      "mean": 0.06019357638888889,
+      "std": 0.0056567338310221805
+     },
+     "maxUtilization": {
+      "mean": 0.06019357638888889,
+      "std": 0.0056567338310221805
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 0,
+      "std": 0
+     },
+     "helpRequests": {
+      "mean": 1.4,
+      "std": 1.140175425099138
+     },
+     "blockedSec": {
+      "mean": 0,
+      "std": 0
+     },
+     "uncovered": [
+      "putAwayDishes",
+      "serveDrink",
+      "takeOutTrash"
+     ]
+    },
+    {
+     "fleet": [
+      "g1",
+      "g1"
+     ],
+     "label": "2x G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 72.56578250992919,
+      "std": 1.0198939706338304
+     },
+     "minComfort": {
+      "mean": 28.118103174608546,
+      "std": 1.31232716000425
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 8,
+      "std": 0.7071067811865476
+     },
+     "tasksFailed": {
+      "mean": 1.4,
+      "std": 1.140175425099138
+     },
+     "utilization": {
+      "mean": 0.03158159722222222,
+      "std": 0.004523649542711681
+     },
+     "maxUtilization": {
+      "mean": 0.046286458333333336,
+      "std": 0.005037700231271543
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 0,
+      "std": 0
+     },
+     "helpRequests": {
+      "mean": 1.2,
+      "std": 1.0954451150103324
+     },
+     "blockedSec": {
+      "mean": 82.4,
+      "std": 47.584661394192985
+     },
+     "uncovered": [
+      "putAwayDishes",
+      "serveDrink",
+      "takeOutTrash"
+     ]
+    }
+   ],
+   "friendly": [
+    {
+     "fleet": [
+      "g1"
+     ],
+     "label": "G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 95.59838954956923,
+      "std": 0.31241688393260647
+     },
+     "minComfort": {
+      "mean": 62.77791269841697,
+      "std": 5.181969711149339
+     },
+     "servedPct": {
+      "mean": 100,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 28,
+      "std": 5.244044240850758
+     },
+     "tasksFailed": {
+      "mean": 0.8,
+      "std": 0.8366600265340756
+     },
+     "utilization": {
+      "mean": 0.09165885416666666,
+      "std": 0.010116886040780211
+     },
+     "maxUtilization": {
+      "mean": 0.09165885416666666,
+      "std": 0.010116886040780211
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 0.2,
+      "std": 0.447213595499958
+     },
+     "helpRequests": {
+      "mean": 0.8,
+      "std": 0.8366600265340756
+     },
+     "blockedSec": {
+      "mean": 0,
+      "std": 0
+     },
+     "uncovered": []
+    },
+    {
+     "fleet": [
+      "g1",
+      "g1"
+     ],
+     "label": "2x G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 95.57811099548356,
+      "std": 0.08867054139404351
+     },
+     "minComfort": {
+      "mean": 65.01666666667265,
+      "std": 0.3371171297673919
+     },
+     "servedPct": {
+      "mean": 100,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 30,
+      "std": 3.6742346141747673
+     },
+     "tasksFailed": {
+      "mean": 2.8,
+      "std": 3.271085446759225
+     },
+     "utilization": {
+      "mean": 0.04963151041666667,
+      "std": 0.004121575803476014
+     },
+     "maxUtilization": {
+      "mean": 0.08883593749999999,
+      "std": 0.0041469524668568125
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 0,
+      "std": 0
+     },
+     "helpRequests": {
+      "mean": 0.8,
+      "std": 0.8366600265340756
+     },
+     "blockedSec": {
+      "mean": 290.6,
+      "std": 316.9988958971308
+     },
+     "uncovered": []
+    }
+   ]
+  }
+ ],
+ "moods": [
+  {
+   "id": "starter",
+   "name": "Starter apartment",
+   "furnished": [
+    {
+     "fleet": [],
+     "label": "No robots",
+     "runs": 5,
+     "avgMood": {
+      "mean": 45.587622340400586,
+      "std": 0.4334062896238384
+     },
+     "minMood": {
+      "mean": 29.6,
+      "std": 1.6355427233796127
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 0,
+      "std": 0
+     },
+     "maxUtilization": {
+      "mean": 0,
+      "std": 0
+     }
+    },
+    {
+     "fleet": [
+      "g1"
+     ],
+     "label": "G1",
+     "runs": 5,
+     "avgMood": {
+      "mean": 51.51436495081689,
+      "std": 0.7935244122450604
+     },
+     "minMood": {
+      "mean": 37.7,
+      "std": 3.492849839314596
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 17.4,
+      "std": 1.140175425099138
+     },
+     "maxUtilization": {
+      "mean": 0.5067252325639667,
+      "std": 0.03852189084650138
+     }
+    },
+    {
+     "fleet": [
+      "g1",
+      "g1"
+     ],
+     "label": "2x G1",
+     "runs": 5,
+     "avgMood": {
+      "mean": 52.34136590562846,
+      "std": 0.3977989134159054
+     },
+     "minMood": {
+      "mean": 39,
+      "std": 2
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 20.2,
+      "std": 0.8366600265340756
+     },
+     "maxUtilization": {
+      "mean": 0.4198519847933221,
+      "std": 0.040190189188491605
+     }
+    }
+   ],
+   "friendly": [
+    {
+     "fleet": [],
+     "label": "No robots",
+     "runs": 5,
+     "avgMood": {
+      "mean": 45.587622340400586,
+      "std": 0.4334062896238384
+     },
+     "minMood": {
+      "mean": 29.6,
+      "std": 1.6355427233796127
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 0,
+      "std": 0
+     },
+     "maxUtilization": {
+      "mean": 0,
+      "std": 0
+     }
+    },
+    {
+     "fleet": [
+      "g1"
+     ],
+     "label": "G1",
+     "runs": 5,
+     "avgMood": {
+      "mean": 54.97182395644283,
+      "std": 2.128426094483057
+     },
+     "minMood": {
+      "mean": 37.9,
+      "std": 3.07001628660175
+     },
+     "servedPct": {
+      "mean": 97.14285714285714,
+      "std": 6.388765649999402
+     },
+     "tasksDone": {
+      "mean": 29.8,
+      "std": 3.1144823004794873
+     },
+     "maxUtilization": {
+      "mean": 0.9033810395812468,
+      "std": 0.012214485362613905
+     }
+    },
+    {
+     "fleet": [
+      "g1",
+      "g1"
+     ],
+     "label": "2x G1",
+     "runs": 5,
+     "avgMood": {
+      "mean": 60.35673697731805,
+      "std": 0.6828331062631381
+     },
+     "minMood": {
+      "mean": 42.7,
+      "std": 0.6708203932499369
+     },
+     "servedPct": {
+      "mean": 94.28571428571429,
+      "std": 7.824607964359519
+     },
+     "tasksDone": {
+      "mean": 39.2,
+      "std": 1.0954451150103321
+     },
+     "maxUtilization": {
+      "mean": 0.638524887515818,
+      "std": 0.07836607192353094
+     }
+    }
+   ]
+  },
+  {
+   "id": "studio",
+   "name": "Studio",
+   "furnished": [
+    {
+     "fleet": [],
+     "label": "No robots",
+     "runs": 5,
+     "avgMood": {
+      "mean": 42.39848759830611,
+      "std": 1.3893505954118828
+     },
+     "minMood": {
+      "mean": 23.6,
+      "std": 4.6690470119715
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 0,
+      "std": 0
+     },
+     "maxUtilization": {
+      "mean": 0,
+      "std": 0
+     }
+    },
+    {
+     "fleet": [
+      "g1"
+     ],
+     "label": "G1",
+     "runs": 5,
+     "avgMood": {
+      "mean": 42.92648189139382,
+      "std": 4.242821703071052
+     },
+     "minMood": {
+      "mean": 9.2,
+      "std": 13.084341787036902
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 13.8,
+      "std": 3.5637059362410923
+     },
+     "maxUtilization": {
+      "mean": 0.5994160439137671,
+      "std": 0.06792465915676547
+     }
+    },
+    {
+     "fleet": [
+      "g1",
+      "g1"
+     ],
+     "label": "2x G1",
+     "runs": 5,
+     "avgMood": {
+      "mean": 42.62497669761516,
+      "std": 4.273502731296979
+     },
+     "minMood": {
+      "mean": 13.6,
+      "std": 13.366936821875084
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 15.6,
+      "std": 3.2093613071762426
+     },
+     "maxUtilization": {
+      "mean": 0.4615861819454453,
+      "std": 0.06449945916110277
+     }
+    }
+   ],
+   "friendly": [
+    {
+     "fleet": [],
+     "label": "No robots",
+     "runs": 5,
+     "avgMood": {
+      "mean": 42.39848759830611,
+      "std": 1.3893505954118828
+     },
+     "minMood": {
+      "mean": 23.6,
+      "std": 4.6690470119715
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 0,
+      "std": 0
+     },
+     "maxUtilization": {
+      "mean": 0,
+      "std": 0
+     }
+    },
+    {
+     "fleet": [
+      "g1"
+     ],
+     "label": "G1",
+     "runs": 5,
+     "avgMood": {
+      "mean": 47.045247424227504,
+      "std": 5.412608448033267
+     },
+     "minMood": {
+      "mean": 24.75,
+      "std": 13.448977656312765
+     },
+     "servedPct": {
+      "mean": 90,
+      "std": 13.693063937629153
+     },
+     "tasksDone": {
+      "mean": 20.4,
+      "std": 3.209361307176242
+     },
+     "maxUtilization": {
+      "mean": 0.7489904047904536,
+      "std": 0.035016010686023974
+     }
+    },
+    {
+     "fleet": [
+      "g1",
+      "g1"
+     ],
+     "label": "2x G1",
+     "runs": 5,
+     "avgMood": {
+      "mean": 48.26812566533951,
+      "std": 3.5185922234403395
+     },
+     "minMood": {
+      "mean": 32.2,
+      "std": 3.25192250830182
+     },
+     "servedPct": {
+      "mean": 90,
+      "std": 14.907119849998596
+     },
+     "tasksDone": {
+      "mean": 27.8,
+      "std": 1.9235384061671343
+     },
+     "maxUtilization": {
+      "mean": 0.5509378793497722,
+      "std": 0.030006632553090513
+     }
+    }
+   ]
+  },
+  {
+   "id": "family",
+   "name": "Family house",
+   "furnished": [
+    {
+     "fleet": [],
+     "label": "No robots",
+     "runs": 5,
+     "avgMood": {
+      "mean": 45.876081191350465,
+      "std": 0.26314159462405007
+     },
+     "minMood": {
+      "mean": 30.8,
+      "std": 1.5247950681976905
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 0,
+      "std": 0
+     },
+     "maxUtilization": {
+      "mean": 0,
+      "std": 0
+     }
+    },
+    {
+     "fleet": [
+      "g1"
+     ],
+     "label": "G1",
+     "runs": 5,
+     "avgMood": {
+      "mean": 50.29666572081416,
+      "std": 0.6609300043427677
+     },
+     "minMood": {
+      "mean": 35.8,
+      "std": 2.4647515087732477
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 17.4,
+      "std": 3.4351128074635335
+     },
+     "maxUtilization": {
+      "mean": 0.6260982074329654,
+      "std": 0.08537541552331786
+     }
+    },
+    {
+     "fleet": [
+      "g1",
+      "g1"
+     ],
+     "label": "2x G1",
+     "runs": 5,
+     "avgMood": {
+      "mean": 51.7722871768152,
+      "std": 0.5491726535519483
+     },
+     "minMood": {
+      "mean": 38.1,
+      "std": 1.6733200530681511
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 19.4,
+      "std": 2.0736441353327724
+     },
+     "maxUtilization": {
+      "mean": 0.48229809921120415,
+      "std": 0.03654734176526422
+     }
+    }
+   ],
+   "friendly": [
+    {
+     "fleet": [],
+     "label": "No robots",
+     "runs": 5,
+     "avgMood": {
+      "mean": 45.876081191350465,
+      "std": 0.26314159462405007
+     },
+     "minMood": {
+      "mean": 30.8,
+      "std": 1.5247950681976905
+     },
+     "servedPct": {
+      "mean": 0,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 0,
+      "std": 0
+     },
+     "maxUtilization": {
+      "mean": 0,
+      "std": 0
+     }
+    },
+    {
+     "fleet": [
+      "g1"
+     ],
+     "label": "G1",
+     "runs": 5,
+     "avgMood": {
+      "mean": 54.60285427716578,
+      "std": 1.3229092249706567
+     },
+     "minMood": {
+      "mean": 38,
+      "std": 2.179449471770337
+     },
+     "servedPct": {
+      "mean": 100,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 26.4,
+      "std": 0.8944271909999159
+     },
+     "maxUtilization": {
+      "mean": 0.9115416671525253,
+      "std": 0.0026216824512125306
+     }
+    },
+    {
+     "fleet": [
+      "g1",
+      "g1"
+     ],
+     "label": "2x G1",
+     "runs": 5,
+     "avgMood": {
+      "mean": 59.637811097511225,
+      "std": 1.236888824907869
+     },
+     "minMood": {
+      "mean": 42.9,
+      "std": 0.22360679774997896
+     },
+     "servedPct": {
+      "mean": 100,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 39.4,
+      "std": 2.4083189157584592
+     },
+     "maxUtilization": {
+      "mean": 0.7021421789357254,
+      "std": 0.05214903748809591
+     }
+    }
+   ]
+  }
+ ],
+ "sweep": [
+  {
+   "scale": 0.5,
+   "slower": 2,
+   "summaries": [
+    {
+     "fleet": [
+      "g1"
+     ],
+     "label": "G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 95.80365555885153,
+      "std": 0.15891115631895517
+     },
+     "minComfort": {
+      "mean": 64.99111111111742,
+      "std": 0.368890306117703
+     },
+     "servedPct": {
+      "mean": 100,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 28.6,
+      "std": 4.159326868617084
+     },
+     "tasksFailed": {
+      "mean": 0.8,
+      "std": 0.8366600265340756
+     },
+     "utilization": {
+      "mean": 0.058975694444444435,
+      "std": 0.010042117868325706
+     },
+     "maxUtilization": {
+      "mean": 0.058975694444444435,
+      "std": 0.010042117868325706
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 0.2,
+      "std": 0.447213595499958
+     },
+     "helpRequests": {
+      "mean": 0.6,
+      "std": 0.8944271909999159
+     },
+     "blockedSec": {
+      "mean": 0,
+      "std": 0
+     },
+     "uncovered": []
+    },
+    {
+     "fleet": [
+      "g1",
+      "g1"
+     ],
+     "label": "2x G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 95.80046894768262,
+      "std": 0.23056022657653494
+     },
+     "minComfort": {
+      "mean": 65.02095238095833,
+      "std": 0.3324537715277746
+     },
+     "servedPct": {
+      "mean": 98.88888888888889,
+      "std": 2.484519974999767
+     },
+     "tasksDone": {
+      "mean": 28,
+      "std": 3.5355339059327378
+     },
+     "tasksFailed": {
+      "mean": 1.2,
+      "std": 1.3038404810405297
+     },
+     "utilization": {
+      "mean": 0.030447916666666665,
+      "std": 0.006643315072759123
+     },
+     "maxUtilization": {
+      "mean": 0.05308593749999999,
+      "std": 0.008905831720231133
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 0,
+      "std": 0
+     },
+     "helpRequests": {
+      "mean": 0.6,
+      "std": 0.8944271909999159
+     },
+     "blockedSec": {
+      "mean": 84.2,
+      "std": 43.25158956616508
+     },
+     "uncovered": []
+    }
+   ]
+  },
+  {
+   "scale": 1,
+   "slower": 4,
+   "summaries": [
+    {
+     "fleet": [
+      "g1"
+     ],
+     "label": "G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 95.51574529672384,
+      "std": 0.2912477648851337
+     },
+     "minComfort": {
+      "mean": 62.01080952380413,
+      "std": 5.0117435030932
+     },
+     "servedPct": {
+      "mean": 98.57142857142858,
+      "std": 3.194382824999698
+     },
+     "tasksDone": {
+      "mean": 28.2,
+      "std": 4.207136793592526
+     },
+     "tasksFailed": {
+      "mean": 2,
+      "std": 3.391164991562634
+     },
+     "utilization": {
+      "mean": 0.086625,
+      "std": 0.008711330862582165
+     },
+     "maxUtilization": {
+      "mean": 0.086625,
+      "std": 0.008711330862582165
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 1.4,
+      "std": 3.1304951684997055
+     },
+     "helpRequests": {
+      "mean": 0.6,
+      "std": 0.8944271909999159
+     },
+     "blockedSec": {
+      "mean": 0,
+      "std": 0
+     },
+     "uncovered": []
+    },
+    {
+     "fleet": [
+      "g1",
+      "g1"
+     ],
+     "label": "2x G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 95.66726112844691,
+      "std": 0.11252262826195489
+     },
+     "minComfort": {
+      "mean": 62.56775396825894,
+      "std": 5.153381189620917
+     },
+     "servedPct": {
+      "mean": 100,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 27.2,
+      "std": 2.3874672772626644
+     },
+     "tasksFailed": {
+      "mean": 1.2,
+      "std": 1.3038404810405297
+     },
+     "utilization": {
+      "mean": 0.045117621527777776,
+      "std": 0.006853914887728368
+     },
+     "maxUtilization": {
+      "mean": 0.07837673611111111,
+      "std": 0.008198780701318053
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 0,
+      "std": 0
+     },
+     "helpRequests": {
+      "mean": 0.6,
+      "std": 0.8944271909999159
+     },
+     "blockedSec": {
+      "mean": 80.4,
+      "std": 37.83913318246072
+     },
+     "uncovered": []
+    }
+   ]
+  },
+  {
+   "scale": 1.5,
+   "slower": 6,
+   "summaries": [
+    {
+     "fleet": [
+      "g1"
+     ],
+     "label": "G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 95.31300252712226,
+      "std": 0.3170628923196484
+     },
+     "minComfort": {
+      "mean": 62.55689682540221,
+      "std": 5.095469738686922
+     },
+     "servedPct": {
+      "mean": 96.07142857142858,
+      "std": 5.703114079525468
+     },
+     "tasksDone": {
+      "mean": 25,
+      "std": 5.0990195135927845
+     },
+     "tasksFailed": {
+      "mean": 3.2,
+      "std": 3.96232255123179
+     },
+     "utilization": {
+      "mean": 0.10178125,
+      "std": 0.010072436640105894
+     },
+     "maxUtilization": {
+      "mean": 0.10178125,
+      "std": 0.010072436640105894
+     },
+     "unavailableMin": {
+      "mean": 0,
+      "std": 0
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 2.6,
+      "std": 3.5777087639996634
+     },
+     "helpRequests": {
+      "mean": 0.6,
+      "std": 0.8944271909999159
+     },
+     "blockedSec": {
+      "mean": 0,
+      "std": 0
+     },
+     "uncovered": []
+    },
+    {
+     "fleet": [
+      "g1",
+      "g1"
+     ],
+     "label": "2x G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 95.4788145367684,
+      "std": 0.14844045590005678
+     },
+     "minComfort": {
+      "mean": 65.01238095238695,
+      "std": 0.3389509626789107
+     },
+     "servedPct": {
+      "mean": 100,
+      "std": 0
+     },
+     "tasksDone": {
+      "mean": 26.2,
+      "std": 2.4899799195977463
+     },
+     "tasksFailed": {
+      "mean": 1.2,
+      "std": 1.3038404810405297
+     },
+     "utilization": {
+      "mean": 0.05964713541666668,
+      "std": 0.006404842526490472
+     },
+     "maxUtilization": {
+      "mean": 0.10143663194444445,
+      "std": 0.018635336322428402
+     },
+     "unavailableMin": {
+      "mean": 6.6125,
+      "std": 14.78599950121736
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 0,
+      "std": 0
+     },
+     "helpRequests": {
+      "mean": 0.6,
+      "std": 0.8944271909999159
+     },
+     "blockedSec": {
+      "mean": 80.4,
+      "std": 37.83913318246072
+     },
+     "uncovered": []
+    }
+   ]
+  },
+  {
+   "scale": 2,
+   "slower": 8,
+   "summaries": [
+    {
+     "fleet": [
+      "g1"
+     ],
+     "label": "G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 95.04971382322591,
+      "std": 0.26346793468111096
+     },
+     "minComfort": {
+      "mean": 58.77934920633762,
+      "std": 7.138802279442013
+     },
+     "servedPct": {
+      "mean": 98.57142857142858,
+      "std": 3.194382824999698
+     },
+     "tasksDone": {
+      "mean": 26.6,
+      "std": 3.911521443121589
+     },
+     "tasksFailed": {
+      "mean": 1.8,
+      "std": 3.492849839314596
+     },
+     "utilization": {
+      "mean": 0.11834809027777778,
+      "std": 0.013749253514980667
+     },
+     "maxUtilization": {
+      "mean": 0.11834809027777778,
+      "std": 0.013749253514980667
+     },
+     "unavailableMin": {
+      "mean": 8.839166666666667,
+      "std": 16.018137397788934
+     },
+     "lowBatteryAborts": {
+      "mean": 0,
+      "std": 0
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 2,
+      "std": 3.082207001484488
+     },
+     "helpRequests": {
+      "mean": 0.6,
+      "std": 0.8944271909999159
+     },
+     "blockedSec": {
+      "mean": 0,
+      "std": 0
+     },
+     "uncovered": []
+    },
+    {
+     "fleet": [
+      "g1",
+      "g1"
+     ],
+     "label": "2x G1",
+     "runs": 5,
+     "avgComfort": {
+      "mean": 95.41028323670108,
+      "std": 0.07871690395981838
+     },
+     "minComfort": {
+      "mean": 64.3838095238008,
+      "std": 1.0213000807359882
+     },
+     "servedPct": {
+      "mean": 97.77777777777779,
+      "std": 4.969039949999534
+     },
+     "tasksDone": {
+      "mean": 25.2,
+      "std": 1.3038404810405297
+     },
+     "tasksFailed": {
+      "mean": 1.2,
+      "std": 1.3038404810405297
+     },
+     "utilization": {
+      "mean": 0.07304123263888888,
+      "std": 0.01680824290525676
+     },
+     "maxUtilization": {
+      "mean": 0.11440364583333332,
+      "std": 0.031041875972701163
+     },
+     "unavailableMin": {
+      "mean": 14.153333333333332,
+      "std": 20.58784582789888
+     },
+     "lowBatteryAborts": {
+      "mean": 0.2,
+      "std": 0.44721359549995804
+     },
+     "ranFlat": {
+      "mean": 0,
+      "std": 0
+     },
+     "preemptions": {
+      "mean": 0,
+      "std": 0
+     },
+     "helpRequests": {
+      "mean": 0.8,
+      "std": 0.8366600265340756
+     },
+     "blockedSec": {
+      "mean": 80.4,
+      "std": 37.83913318246072
+     },
+     "uncovered": []
+    }
+   ]
+  }
+ ],
+ "ablation": [
+  {
+   "fleet": [
+    "g1"
+   ],
+   "label": "G1",
+   "on": {
+    "fleet": [
+     "g1"
+    ],
+    "label": "G1",
+    "runs": 10,
+    "avgComfort": {
+     "mean": 95.68852380538718,
+     "std": 0.28027657539550366
+    },
+    "minComfort": {
+     "mean": 63.85044047618938,
+     "std": 3.8878800445006023
+    },
+    "servedPct": {
+     "mean": 99.28571428571429,
+     "std": 2.258769757263127
+    },
+    "tasksDone": {
+     "mean": 25.4,
+     "std": 5.015531433014408
+    },
+    "tasksFailed": {
+     "mean": 1.1,
+     "std": 2.4698178070456938
+    },
+    "utilization": {
+     "mean": 0.0829704861111111,
+     "std": 0.00797772525450106
+    },
+    "maxUtilization": {
+     "mean": 0.0829704861111111,
+     "std": 0.00797772525450106
+    },
+    "unavailableMin": {
+     "mean": 0,
+     "std": 0
+    },
+    "lowBatteryAborts": {
+     "mean": 0,
+     "std": 0
+    },
+    "ranFlat": {
+     "mean": 0,
+     "std": 0
+    },
+    "preemptions": {
+     "mean": 0.8,
+     "std": 2.2010098692292237
+    },
+    "helpRequests": {
+     "mean": 0.4,
+     "std": 0.6992058987801011
+    },
+    "blockedSec": {
+     "mean": 0,
+     "std": 0
+    },
+    "uncovered": []
+   },
+   "off": {
+    "fleet": [
+     "g1"
+    ],
+    "label": "G1",
+    "runs": 10,
+    "avgComfort": {
+     "mean": 95.68195350411368,
+     "std": 0.24932517322327152
+    },
+    "minComfort": {
+     "mean": 64.06434523809851,
+     "std": 3.8261551091101724
+    },
+    "servedPct": {
+     "mean": 97.9047619047619,
+     "std": 4.768249741084087
+    },
+    "tasksDone": {
+     "mean": 25.6,
+     "std": 5.125101625008686
+    },
+    "tasksFailed": {
+     "mean": 0.5,
+     "std": 0.7071067811865476
+    },
+    "utilization": {
+     "mean": 0.0824453125,
+     "std": 0.008566755060902684
+    },
+    "maxUtilization": {
+     "mean": 0.0824453125,
+     "std": 0.008566755060902684
+    },
+    "unavailableMin": {
+     "mean": 0,
+     "std": 0
+    },
+    "lowBatteryAborts": {
+     "mean": 0,
+     "std": 0
+    },
+    "ranFlat": {
+     "mean": 0,
+     "std": 0
+    },
+    "preemptions": {
+     "mean": 0,
+     "std": 0
+    },
+    "helpRequests": {
+     "mean": 0.4,
+     "std": 0.6992058987801011
+    },
+    "blockedSec": {
+     "mean": 0,
+     "std": 0
+    },
+    "uncovered": []
+   }
+  },
+  {
+   "fleet": [
+    "g1",
+    "g1"
+   ],
+   "label": "2x G1",
+   "on": {
+    "fleet": [
+     "g1",
+     "g1"
+    ],
+    "label": "2x G1",
+    "runs": 10,
+    "avgComfort": {
+     "mean": 95.73549715077812,
+     "std": 0.11501853668176033
+    },
+    "minComfort": {
+     "mean": 64.10083730159208,
+     "std": 3.804299095181919
+    },
+    "servedPct": {
+     "mean": 100,
+     "std": 0
+    },
+    "tasksDone": {
+     "mean": 26.3,
+     "std": 2.5841396591085743
+    },
+    "tasksFailed": {
+     "mean": 0.6,
+     "std": 1.0749676997731399
+    },
+    "utilization": {
+     "mean": 0.04236328125,
+     "std": 0.005554199147354167
+    },
+    "maxUtilization": {
+     "mean": 0.07697569444444444,
+     "std": 0.006070009051573832
+    },
+    "unavailableMin": {
+     "mean": 0,
+     "std": 0
+    },
+    "lowBatteryAborts": {
+     "mean": 0,
+     "std": 0
+    },
+    "ranFlat": {
+     "mean": 0,
+     "std": 0
+    },
+    "preemptions": {
+     "mean": 0,
+     "std": 0
+    },
+    "helpRequests": {
+     "mean": 0.3,
+     "std": 0.6749485577105528
+    },
+    "blockedSec": {
+     "mean": 63.6,
+     "std": 32.955188429812445
+    },
+    "uncovered": []
+   },
+   "off": {
+    "fleet": [
+     "g1",
+     "g1"
+    ],
+    "label": "2x G1",
+    "runs": 10,
+    "avgComfort": {
+     "mean": 95.73549715077812,
+     "std": 0.11501853668176033
+    },
+    "minComfort": {
+     "mean": 64.10083730159208,
+     "std": 3.804299095181919
+    },
+    "servedPct": {
+     "mean": 100,
+     "std": 0
+    },
+    "tasksDone": {
+     "mean": 26.3,
+     "std": 2.5841396591085743
+    },
+    "tasksFailed": {
+     "mean": 0.6,
+     "std": 1.0749676997731399
+    },
+    "utilization": {
+     "mean": 0.04236328125,
+     "std": 0.005554199147354167
+    },
+    "maxUtilization": {
+     "mean": 0.07697569444444444,
+     "std": 0.006070009051573832
+    },
+    "unavailableMin": {
+     "mean": 0,
+     "std": 0
+    },
+    "lowBatteryAborts": {
+     "mean": 0,
+     "std": 0
+    },
+    "ranFlat": {
+     "mean": 0,
+     "std": 0
+    },
+    "preemptions": {
+     "mean": 0,
+     "std": 0
+    },
+    "helpRequests": {
+     "mean": 0.3,
+     "std": 0.6749485577105528
+    },
+    "blockedSec": {
+     "mean": 63.6,
+     "std": 32.955188429812445
+    },
+    "uncovered": []
+   }
+  }
+ ]
+}

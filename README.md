@@ -26,7 +26,7 @@ Also: picture bubbles for what people want, a red outline on what needs doing, f
 
 ## Headline result
 
-In the starter apartment furnished for people, a G1 lifts home comfort from **60.2 to 72.7** but serves **no drinks**: the 1.2 m drinks shelf is out of its measured reach. With robot-friendly furniture the same G1 keeps the home at **95.7** and brings **99%** of drinks on time; the household's mood rises from **45.6 to 55.0** (two G1s: 60.4). Simulation, with assumed needs and mood rates ([benchmark](docs/benchmark.md), v0.10.2).
+In the starter apartment furnished for people, a G1 lifts home comfort from **60.2 to 72.7** but serves **no drinks**: the 1.2 m drinks shelf is out of its measured reach. With robot-friendly furniture the same G1 keeps the home at **95.7** and brings **99%** of drinks on time; the household's mood rises from **45.6 to 55.0** (two G1s: 60.4). Simulation, with assumed needs and mood rates ([benchmark](docs/benchmark.md), v0.10.3).
 
 ## How it's built
 
