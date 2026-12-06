@@ -99,14 +99,22 @@ export const IconBolt = ({ size = 12 }: { size?: number }) => (
   </Svg>
 );
 
-/** Botville mark: a house whose window is a robot face. */
-export const Logo = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+/** Botville mark: a house whose window is a robot face, with its antenna on the roof. The face
+ * looks around and the eyes blink (styles.css `.logo-*`; the loading screen in index.html has
+ * the same drawing and motion). */
+export const Logo = ({ size = 22 }: { size?: number }) => (
+  <svg className="logo" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
     <path d="M3 11l9-7.5 9 7.5v10H3z" fill="var(--accent)" />
-    <rect x="7.5" y="11" width="9" height="6.5" rx="2" fill="#fff" />
-    <circle cx="10.2" cy="14.2" r="1.1" fill="var(--text)" />
-    <circle cx="13.8" cy="14.2" r="1.1" fill="var(--text)" />
     <path d="M12 3.5V1.5" stroke="var(--text)" strokeWidth="1.6" strokeLinecap="round" />
+    <g className="logo-face">
+      <rect x="7.5" y="11" width="9" height="6.5" rx="2" fill="#fff" />
+      <g className="logo-look">
+        <g className="logo-eyes">
+          <circle cx="10.2" cy="14.2" r="1.1" fill="var(--text)" />
+          <circle cx="13.8" cy="14.2" r="1.1" fill="var(--text)" />
+        </g>
+      </g>
+    </g>
   </svg>
 );
 

@@ -10,6 +10,7 @@
 import { useSyncExternalStore } from "react";
 import type { Camera } from "three";
 import { Vector3 } from "three";
+import { isPhone } from "./screen";
 import { store } from "./store";
 
 export type DriveInput = "keyboard" | "gamepad" | "touch";
@@ -138,8 +139,7 @@ class Drive {
   setInput(input: DriveInput): void {
     this.input = input;
     this.clearInputs();
-    if (this.robotId && input === "touch" && window.innerWidth <= 760)
-      store.set({ barCollapsed: true });
+    if (this.robotId && input === "touch" && isPhone()) store.set({ barCollapsed: true });
     this.notify();
   }
 
@@ -179,7 +179,7 @@ class Drive {
     this.wrist = noWrist();
     store.set({ selectedRobot: robotId, camera: "follow", menu: null });
     store.focusRobot(robotId);
-    if (this.input === "touch" && window.innerWidth <= 760) store.set({ barCollapsed: true });
+    if (this.input === "touch" && isPhone()) store.set({ barCollapsed: true });
     this.notify();
   }
 

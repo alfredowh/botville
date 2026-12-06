@@ -1,7 +1,7 @@
 // Drive a G1 yourself (src/app/drive.ts): the panel to pick the input and start or stop, its
 // controls behind an ⓘ; while you drive with the panel closed, one line to stop or open it again;
 // and the touch joysticks.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DRIVE_KEYS, type DriveInput, type DriveMode, drive, type Side, useDrive } from "../drive";
 import { useStore } from "../store";
 import { InfoButton } from "./BottomBar";
@@ -203,10 +203,34 @@ function GripButton({ side }: { side: Side }) {
 export function DriveSticks() {
   const d = useDrive();
   const { ui } = useStore();
-  if (!d.robotId || d.input !== "touch" || ui.mode !== "live") return null;
+  const box = useRef<HTMLDivElement>(null);
+  const shown = !!d.robotId && d.input === "touch" && ui.mode === "live";
+  // how high the joysticks reach from the bottom: the panels at the side stop above them
+  useEffect(() => {
+    const root = document.documentElement.style;
+    const el = box.current;
+    if (!shown || !el) {
+      root.setProperty("--sticks-h", "0px");
+      return;
+    }
+    const set = () => {
+      const top = el.getBoundingClientRect().top;
+      root.setProperty("--sticks-h", `${Math.ceil(Math.max(0, window.innerHeight - top))}px`);
+    };
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    window.addEventListener("resize", set);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", set);
+      root.setProperty("--sticks-h", "0px");
+    };
+  }, [shown]);
+  if (!shown) return null;
   const hands = d.mode === "hands";
   return (
-    <div className={`drive-sticks${ui.barCollapsed ? " low" : ""}`}>
+    <div ref={box} className={`drive-sticks${ui.barCollapsed ? " low" : ""}`}>
       <div className="drive-side">
         {hands && (
           <div className="drive-grips">

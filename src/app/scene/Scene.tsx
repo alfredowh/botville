@@ -15,6 +15,7 @@ import type { Layout, WallEdge, WorldObject } from "../../core/types";
 import { drive } from "../drive";
 import { live } from "../live/controller";
 import { music } from "../music";
+import { isPhone } from "../screen";
 import { sfx } from "../sfx";
 import { store, useStore } from "../store";
 import { eyePoints } from "./G1Mesh";
@@ -36,7 +37,7 @@ function freeArea(width: number, height: number) {
   };
   const brand = box(".hud-brand");
   const home = box(".hud-home");
-  const phone = width <= 760;
+  const phone = isPhone();
   // on wide screens the house may reach up beside the corner widgets; on phones they span the top
   const top = phone
     ? Math.max(brand?.bottom ?? 0, home?.bottom ?? 0) + 8

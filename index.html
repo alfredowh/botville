@@ -71,6 +71,82 @@
           transform: scale(1.06);
         }
       }
+      /* the logo is alive: the face looks around, the eyes blink (also in index.html's loading screen) */
+      .logo-face {
+        animation: logo-look 7s ease-in-out infinite;
+      }
+
+      .logo-look {
+        animation: logo-eyes-look 7s ease-in-out infinite;
+      }
+
+      .logo-eyes {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: logo-blink 4.3s ease-in-out infinite;
+      }
+
+      @keyframes logo-look {
+        0%,
+        16%,
+        86%,
+        100% {
+          transform: translate(0, 0);
+        }
+        26%,
+        40% {
+          transform: translate(-1px, 0);
+        }
+        52%,
+        64% {
+          transform: translate(1px, 0);
+        }
+        72%,
+        78% {
+          transform: translate(0, -0.6px);
+        }
+      }
+
+      @keyframes logo-eyes-look {
+        0%,
+        16%,
+        86%,
+        100% {
+          transform: translate(0, 0);
+        }
+        26%,
+        40% {
+          transform: translate(-0.6px, 0);
+        }
+        52%,
+        64% {
+          transform: translate(0.6px, 0);
+        }
+        72%,
+        78% {
+          transform: translate(0, -0.3px);
+        }
+      }
+
+      @keyframes logo-blink {
+        0%,
+        90%,
+        97%,
+        100% {
+          transform: scaleY(1);
+        }
+        93.5% {
+          transform: scaleY(0.1);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .logo-face,
+        .logo-look,
+        .logo-eyes {
+          animation: none;
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         #boot svg {
           animation: none;
@@ -80,10 +156,16 @@
     <div id="boot">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M3 11l9-7.5 9 7.5v10H3z" fill="#2fbf9f" />
-        <rect x="7.5" y="11" width="9" height="6.5" rx="2" fill="#fff" />
-        <circle cx="10.2" cy="14.2" r="1.1" fill="#1d2730" />
-        <circle cx="13.8" cy="14.2" r="1.1" fill="#1d2730" />
         <path d="M12 3.5V1.5" stroke="#1d2730" stroke-width="1.6" stroke-linecap="round" />
+        <g class="logo-face">
+          <rect x="7.5" y="11" width="9" height="6.5" rx="2" fill="#fff" />
+          <g class="logo-look">
+            <g class="logo-eyes">
+              <circle cx="10.2" cy="14.2" r="1.1" fill="#1d2730" />
+              <circle cx="13.8" cy="14.2" r="1.1" fill="#1d2730" />
+            </g>
+          </g>
+        </g>
       </svg>
       <b>Botville</b>
       <p id="boot-tip" role="status"></p>

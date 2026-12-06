@@ -922,14 +922,133 @@ h4 {
 }
 
 /* HUD: top */
-.hud-brand {
+/* the top row: toolbar and Home card, always apart (TopHud.tsx) */
+.hud-top {
   position: absolute;
   top: 12px;
   left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hud-top > .hud-brand {
+  pointer-events: auto;
+}
+
+.hud-brand {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 6px 8px 6px 10px;
+}
+
+/* the logo is the toolbar's toggle (TopHud.tsx) */
+.logo-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+
+.logo-btn:hover {
+  background: rgba(47, 191, 159, 0.12);
+}
+
+.hud-brand.tucked {
+  padding: 4px;
+}
+
+.hud-brand.tucked b {
+  display: none;
+}
+
+/* the logo is alive: the face looks around, the eyes blink (also in index.html's loading screen) */
+.logo-face {
+  animation: logo-look 7s ease-in-out infinite;
+}
+
+.logo-look {
+  animation: logo-eyes-look 7s ease-in-out infinite;
+}
+
+.logo-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: logo-blink 4.3s ease-in-out infinite;
+}
+
+@keyframes logo-look {
+  0%,
+  16%,
+  86%,
+  100% {
+    transform: translate(0, 0);
+  }
+  26%,
+  40% {
+    transform: translate(-1px, 0);
+  }
+  52%,
+  64% {
+    transform: translate(1px, 0);
+  }
+  72%,
+  78% {
+    transform: translate(0, -0.6px);
+  }
+}
+
+@keyframes logo-eyes-look {
+  0%,
+  16%,
+  86%,
+  100% {
+    transform: translate(0, 0);
+  }
+  26%,
+  40% {
+    transform: translate(-0.6px, 0);
+  }
+  52%,
+  64% {
+    transform: translate(0.6px, 0);
+  }
+  72%,
+  78% {
+    transform: translate(0, -0.3px);
+  }
+}
+
+@keyframes logo-blink {
+  0%,
+  90%,
+  97%,
+  100% {
+    transform: scaleY(1);
+  }
+  93.5% {
+    transform: scaleY(0.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-face,
+  .logo-look,
+  .logo-eyes {
+    animation: none;
+  }
 }
 
 .hud-brand b {
@@ -939,10 +1058,10 @@ h4 {
 }
 
 .hud-right {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 280px;
+  /* takes what the toolbar leaves, up to 280 px; never narrower than its content */
+  flex: 0 1 280px;
+  min-width: min-content;
+  margin-left: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -988,7 +1107,14 @@ h4 {
 .home-text {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   line-height: 1.25;
+}
+
+.home-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mood {
@@ -1112,10 +1238,13 @@ h4 {
   bottom: 12px;
   transform: translateX(-50%);
   width: min(1100px, calc(100% - 24px));
+  padding: 10px 12px;
+}
+
+.bar-body {
   display: flex;
   align-items: stretch;
   gap: 14px;
-  padding: 10px 12px;
 }
 
 .portraits {
@@ -1691,7 +1820,7 @@ fieldset.modes {
 }
 
 /* phones and narrow windows */
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .hud-brand b,
   .hud-brand .btn-text,
   .modes .btn-text {
@@ -1700,17 +1829,17 @@ fieldset.modes {
   .time {
     flex-wrap: wrap;
   }
+  .hud-top {
+    gap: 6px;
+  }
   .hud-right {
-    width: auto;
-    max-width: calc(100% - 204px);
+    flex: 1 1 0;
+    max-width: 300px;
   }
   /* the brand bar is a toolbar on phones (help, settings, mute), thumb-sized buttons only */
   .hud-brand {
     gap: 3px;
     padding: 5px;
-  }
-  .hud-brand > svg {
-    display: none;
   }
   .hud-brand .btn.icon.small {
     flex: none;
@@ -1721,7 +1850,7 @@ fieldset.modes {
   .speed-note {
     display: none;
   }
-  .hud-bottom {
+  .bar-body {
     flex-wrap: wrap;
     gap: 8px;
   }
@@ -2031,7 +2160,7 @@ fieldset.modes {
 /* the indicators and panels at the left side, stacked (App.tsx) */
 .side-stack {
   position: absolute;
-  top: 64px;
+  top: calc(var(--brand-bottom, 56px) + 8px);
   left: 12px;
   display: flex;
   flex-direction: column;
@@ -2039,7 +2168,13 @@ fieldset.modes {
   gap: 8px;
   max-width: calc(100vw - 24px);
   /* down to the bottom panel and its buttons, no further: open panels shrink and scroll */
-  max-height: calc(100vh - 64px - var(--bar-top, 150px) - 44px);
+  max-height: calc(
+    100vh -
+    var(--brand-bottom, 56px) -
+    8px -
+    max(var(--bar-top, 150px), var(--sticks-h, 0px)) -
+    44px
+  );
   z-index: 5;
   pointer-events: none;
 }
@@ -2288,7 +2423,7 @@ fieldset.modes {
 
 /* phones: thumb-sized targets, a compact bottom bar, the live panel as a strip at the top; while
    you drive the hand by touch the bottom bar steps aside for the hand controls */
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .btn.icon.small,
   .info-btn {
     width: 40px;
@@ -2304,7 +2439,14 @@ fieldset.modes {
     width: auto;
     transform: none;
     padding: 8px 10px;
+  }
+  /* never taller than the room below the top bar (leaving space for a side indicator and the
+     buttons on top of the panel): its contents scroll instead */
+  .bar-body {
     gap: 6px;
+    max-height: calc(100dvh - var(--hud-bottom, 90px) - 136px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   /* robots and residents on their own row, the selected robot's details under it */
   .portraits {
@@ -2377,7 +2519,13 @@ fieldset.modes {
     left: 8px;
     right: 8px;
     max-width: none;
-    max-height: calc(100vh - var(--hud-bottom, 86px) - 8px - var(--bar-top, 0px) - 44px);
+    max-height: calc(
+      100vh -
+      var(--hud-bottom, 86px) -
+      8px -
+      max(var(--bar-top, 0px), var(--sticks-h, 0px)) -
+      44px
+    );
   }
   .side-stack .live-panel {
     width: 100%;
@@ -2530,4 +2678,46 @@ fieldset.modes {
 .live-more {
   display: grid;
   gap: 6px;
+}
+
+/* narrow phones (iPhone SE and the like): a more compact Home card, so it fits beside the toolbar */
+@media (max-width: 380px) {
+  .hud-home {
+    padding: 8px;
+  }
+  .score-ring {
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
+  }
+  .hud-home .info-btn {
+    width: 30px;
+    min-width: 30px;
+  }
+  .hud-home .row {
+    gap: 4px;
+  }
+}
+
+/* short screens (phones held sideways): the bottom panel starts tucked away (store.ts) and
+   scrolls when open; the joysticks are smaller, to fit under the side indicators. */
+@media (max-height: 500px) {
+  .app:not(.bar-collapsed) .drive-sticks {
+    display: none;
+  }
+  .stick {
+    width: 96px;
+    height: 96px;
+  }
+  .stick-knob {
+    width: 42px;
+    height: 42px;
+    margin: -21px 0 0 -21px;
+  }
+  .drive-side {
+    gap: 6px;
+  }
+  .drive-sticks.low {
+    bottom: 72px;
+  }
 }

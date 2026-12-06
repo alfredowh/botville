@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { lowNeeds, moodWord, type ResidentState } from "../../core/resident";
+import { isPhone } from "../screen";
 import { settings, useSettings } from "../settings";
 import { sfx } from "../sfx";
 import { store, useStore } from "../store";
@@ -38,13 +39,65 @@ export function mood(score: number): { word: string; cls: string } {
   return { word: "Chaotic", cls: "bad" };
 }
 
+const TOOLS_KEY = "botville.tools.open";
+
+/** Is the toolbar open? The player's last choice; at first open on wide screens, tucked away on
+ * phones (where the Home card needs the room). */
+function toolsOpenAtStart(): boolean {
+  try {
+    const v = localStorage.getItem(TOOLS_KEY);
+    if (v !== null) return v === "1";
+  } catch {
+    // no storage: the default
+  }
+  return !isPhone();
+}
+
 function Brand() {
   const { ui, sim } = useStore();
+  const [open, setOpen] = useState(toolsOpenAtStart);
   const carried = sim.robots.reduce((a, r) => a + r.holding.length, 0);
+  const toggle = () => {
+    setOpen(!open);
+    try {
+      localStorage.setItem(TOOLS_KEY, open ? "0" : "1");
+    } catch {
+      // not kept
+    }
+  };
   return (
-    <div className="hud-brand panel">
-      <Logo />
+    <div className={`hud-brand panel${open ? "" : " tucked"}`}>
+      {/* the logo opens and tucks away the toolbar (help, settings, sound, what they carry) */}
+      <button
+        type="button"
+        className="logo-btn"
+        aria-expanded={open}
+        aria-label={open ? "Tuck the toolbar away" : "Show the toolbar"}
+        title={open ? "Tuck the toolbar away" : "Help, settings, sound"}
+        onClick={toggle}
+      >
+        <Logo size={28} />
+      </button>
       <b>Botville</b>
+      {open && <Tools carried={carried} live={ui.mode === "live"} />}
+      {ui.mode === "live" && ui.camera !== "overview" && (
+        <button
+          type="button"
+          className="btn icon small home-view"
+          onClick={() => store.goHome()}
+          aria-label="Back to the whole home"
+          title="Back to the whole home"
+        >
+          <IconHouse />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Tools({ carried, live }: { carried: number; live: boolean }) {
+  return (
+    <>
       <button
         type="button"
         className="btn icon small"
@@ -64,7 +117,7 @@ function Brand() {
         ⚙
       </button>
       <MuteButton />
-      {ui.mode === "live" && (
+      {live && (
         <button
           type="button"
           className="btn icon small inv-btn"
@@ -76,18 +129,7 @@ function Brand() {
           {carried > 0 && <span className="badge">{carried}</span>}
         </button>
       )}
-      {ui.mode === "live" && ui.camera !== "overview" && (
-        <button
-          type="button"
-          className="btn icon small home-view"
-          onClick={() => store.goHome()}
-          aria-label="Back to the whole home"
-          title="Back to the whole home"
-        >
-          <IconHouse />
-        </button>
-      )}
-    </div>
+    </>
   );
 }
 
@@ -239,14 +281,15 @@ export function TopHud() {
     const set = () => {
       const brand = document.querySelector(".hud-brand")?.getBoundingClientRect().bottom ?? 0;
       const home = el.querySelector(".hud-home")?.getBoundingClientRect().bottom ?? 0;
-      document.documentElement.style.setProperty(
-        "--hud-bottom",
-        `${Math.ceil(Math.max(brand, home))}px`,
-      );
+      const root = document.documentElement.style;
+      root.setProperty("--hud-bottom", `${Math.ceil(Math.max(brand, home))}px`);
+      root.setProperty("--brand-bottom", `${Math.ceil(brand)}px`);
     };
     set();
     const ro = new ResizeObserver(set);
     ro.observe(el);
+    const brandEl = document.querySelector(".hud-brand");
+    if (brandEl) ro.observe(brandEl);
     window.addEventListener("resize", set);
     return () => {
       ro.disconnect();
@@ -254,12 +297,14 @@ export function TopHud() {
     };
   }, []);
   return (
-    <>
+    // one row: the toolbar left, the Home card right, a gap between them whatever the screen; where
+    // both do not fit side by side the card wraps under the toolbar
+    <div className="hud-top">
       <Brand />
       <div className="hud-right" ref={right}>
         <HomeWidget />
         {ui.mode === "live" && <EventFeed />}
       </div>
-    </>
+    </div>
   );
 }

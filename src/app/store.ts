@@ -164,7 +164,8 @@ class Store {
     hover: null,
     help: !helpSeen(),
     settings: false,
-    barCollapsed: false,
+    // short screens (phones held sideways) start with the bottom panel tucked away
+    barCollapsed: typeof window !== "undefined" && window.innerHeight <= 500,
     info: null,
     wallTool: false,
     wallHover: null,

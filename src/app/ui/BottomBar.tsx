@@ -384,21 +384,24 @@ export function BottomBar() {
         >
           <IconChevron dir="down" />
         </button>
-        <div className="portraits" role="toolbar" aria-label="Robots (Tab to switch)">
-          {sim.robots.map((q) => (
-            <Portrait key={q.id} r={q} selected={q.id === r?.id} />
-          ))}
-          {sim.residents.length > 0 && <span className="portrait-sep" aria-hidden="true" />}
-          {sim.residents.map((p) => (
-            <ResidentPortrait key={p.id} p={p} />
-          ))}
+        {/* the panel's contents: they scroll when the screen is too short for them */}
+        <div className="bar-body">
+          <div className="portraits" role="toolbar" aria-label="Robots (Tab to switch)">
+            {sim.robots.map((q) => (
+              <Portrait key={q.id} r={q} selected={q.id === r?.id} />
+            ))}
+            {sim.residents.length > 0 && <span className="portrait-sep" aria-hidden="true" />}
+            {sim.residents.map((p) => (
+              <ResidentPortrait key={p.id} p={p} />
+            ))}
+          </div>
+          {r ? (
+            <RobotDetail r={r} />
+          ) : (
+            <div className="detail small muted">No robots yet. Add some in Build mode.</div>
+          )}
+          <TimeControls />
         </div>
-        {r ? (
-          <RobotDetail r={r} />
-        ) : (
-          <div className="detail small muted">No robots yet. Add some in Build mode.</div>
-        )}
-        <TimeControls />
       </div>
       {r && ui.barCollapsed && (
         <div className="bar-float">
