@@ -51,6 +51,14 @@ export const IconList = () => (
   </Svg>
 );
 
+/** A gamepad: drive the robot yourself. */
+export const IconGamepad = () => (
+  <Svg size={14}>
+    <path d="M6 9h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L15 14H9l-1.6 1.8A3 3 0 0 1 2 14v-1a4 4 0 0 1 4-4z" />
+    <path d="M7 11.5v3M5.5 13h3M15.5 12h.01M17.5 14h.01" />
+  </Svg>
+);
+
 /** An eye: look through the robot's eyes. */
 export const IconEye = () => (
   <Svg size={14}>

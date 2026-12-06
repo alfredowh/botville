@@ -12,6 +12,7 @@ import { footprintSize } from "../../core/grid";
 import { robotPose } from "../../core/sim";
 import { CELL_M } from "../../core/slots";
 import type { Layout, WallEdge, WorldObject } from "../../core/types";
+import { drive } from "../drive";
 import { live } from "../live/controller";
 import { sfx } from "../sfx";
 import { store, useStore } from "../store";
@@ -287,6 +288,7 @@ function Driver() {
     store.frame(performance.now());
     live.camera = cam;
     live.frame();
+    drive.frame(cam);
     sfx.watch(store.sim.events, store.sim.robots);
   });
   useEffect(() => {

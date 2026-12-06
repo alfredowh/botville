@@ -1,6 +1,7 @@
 import { clock } from "../../core/needs";
 import { moodWord, type ResidentState } from "../../core/resident";
 import { LOW_BATTERY, RESUME_BATTERY, type RobotState } from "../../core/sim";
+import { drive, useDrive } from "../drive";
 import { useLive } from "../live/controller";
 import { moodColor } from "../scene/glow";
 import { LOOKS } from "../scene/Person";
@@ -11,6 +12,7 @@ import {
   IconBolt,
   IconChevron,
   IconEye,
+  IconGamepad,
   IconHammer,
   IconHouse,
   IconInfo,
@@ -304,6 +306,7 @@ function TimeControls() {
  * while its job runs in live physics) and what it carries. */
 function RobotActions({ r }: { r: RobotState }) {
   const { ui } = useStore();
+  const d = useDrive();
   const lv = useLive();
   const live = lv.view?.robotId === r.id && !lv.view.verdict;
   const close = ui.camera === "ego" || ui.camera === "side";
@@ -321,6 +324,14 @@ function RobotActions({ r }: { r: RobotState }) {
           {live ? <span className="live-dot" /> : <IconEye />} {live ? "Live" : "Eyes"}
         </button>
       )}
+      <button
+        type="button"
+        className={`tag-bag${d.robotId === r.id ? " on" : ""}`}
+        title={d.robotId === r.id ? `You drive ${r.label}` : `Drive ${r.label} yourself`}
+        onClick={() => drive.setPanel(!d.panel)}
+      >
+        <IconGamepad /> Drive
+      </button>
       {r.holding.length > 0 && (
         <button
           type="button"

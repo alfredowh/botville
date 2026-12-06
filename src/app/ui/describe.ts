@@ -79,6 +79,7 @@ export function objectStatus(sim: Simulation, o: WorldObject): string[] {
 }
 
 export function robotStatus(sim: Simulation, r: RobotState): string {
+  if (r.drive) return r.path ? "You drive it: walking" : "You drive it";
   if (r.help) return "Waiting for your answer";
   if (r.flat)
     return r.charging

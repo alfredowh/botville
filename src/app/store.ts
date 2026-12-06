@@ -127,7 +127,8 @@ function loadSave(): (Save & { notice: string | null }) | null {
     }
     const residents = cleanResidents(s.residents) ?? undefined;
     const names = Array.isArray(s.names)
-      ? s.names.map((n) => (typeof n === "string" ? n.slice(0, 24) : ""))
+      ? // the first default name was Tiko until v0.10.2: it is Simi now
+        s.names.map((n) => (typeof n === "string" ? (n === "Tiko" ? "Simi" : n.slice(0, 24)) : ""))
       : undefined;
     return { layout, fleet: up.fleet, residents, names, notice };
   } catch {

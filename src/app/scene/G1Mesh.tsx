@@ -5,6 +5,7 @@ import { type Group, type Mesh, type Object3D, Quaternion, Vector3 } from "three
 import { binStandoff, MODELS, measuredId } from "../../core/measured";
 import type { RobotState } from "../../core/sim";
 import { CELL_M } from "../../core/slots";
+import { drive } from "../drive";
 import { live } from "../live/controller";
 import { store } from "../store";
 import { ItemMesh, type ItemModel } from "./items";
@@ -202,6 +203,24 @@ function G1Model({ r }: { r: RobotState }) {
       names = rest.joints;
       q = rest.stand;
       base = rest.rootStand;
+    }
+    // driven by the player: the arms as they hold them (a gesture, not physics)
+    if (r.drive && names && q) {
+      const a = drive.arm;
+      q = [...q];
+      const set = (n: string, v: number) => {
+        const i = names?.indexOf(n) ?? -1;
+        if (i >= 0 && q) q[i] = v;
+      };
+      for (const side of ["right", "left"] as const) {
+        const sg = side === "right" ? 1 : -1;
+        set(`${side}_shoulder_pitch_joint`, 0.3 - 1.9 * a.lift);
+        set(`${side}_elbow_joint`, 1.0 - 0.95 * a.reach);
+        set(`${side}_wrist_pitch_joint`, 0.4 * a.lift);
+        for (const f of ["index_0", "index_1", "middle_0", "middle_1"])
+          set(`${side}_hand_${f}_joint`, sg * (0.3 + 1.1 * a.grip));
+        set(`${side}_hand_thumb_2_joint`, sg * -1.1 * a.grip);
+      }
     }
     if (pelvis && base && base.length >= 7) {
       pelvis.position.set(base[0] ?? 0, base[1] ?? 0, base[2] ?? 0);

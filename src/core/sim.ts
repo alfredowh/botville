@@ -95,6 +95,9 @@ export interface RobotState {
   dockId: string | null;
   /** where the user last sent it ("Go here"): it waits there when idle instead of at its dock */
   parkAt: Cell | null;
+  /** the player drives it (keyboard, gamepad, touch): the direction they push on the grid
+   * (-1, 0 or 1 each); no jobs while driven */
+  drive: { dx: number; dy: number; parked: boolean } | null;
   stats: RobotStats;
 }
 
@@ -377,7 +380,7 @@ export class Simulation {
 
   /** Free for a new job: nothing to do, docking, or charging with enough battery to leave. */
   isIdle(r: RobotState): boolean {
-    if (r.flat || r.help) return false;
+    if (r.flat || r.help || r.drive) return false;
     const t = r.queue[0];
     if (!t) return true;
     if (t.source !== "auto") return false;
@@ -470,6 +473,10 @@ export class Simulation {
     this.advanceMotion(r);
     if (r.flat) {
       r.phase = "idle";
+      return;
+    }
+    if (r.drive) {
+      this.runDrive(r);
       return;
     }
     if (r.help) {
@@ -761,6 +768,67 @@ export class Simulation {
     return moved;
   }
 
+  /** The player takes the robot (it drops its jobs and stands where it is) or gives it back. */
+  startDrive(robotId: string): boolean {
+    const r = this.robot(robotId);
+    if (!r || r.flat || r.attempt?.live) return false;
+    this.clearQueue(r, true);
+    r.attempt = null;
+    r.help = null;
+    r.workEnd = -1;
+    r.drive = { dx: 0, dy: 0, parked: false };
+    this.log({ kind: "event", robot: r.id, msg: `You drive ${r.label}` });
+    return true;
+  }
+
+  stopDrive(robotId: string): void {
+    const r = this.robot(robotId);
+    if (!r?.drive) return;
+    r.drive = null;
+    if (!r.path) this.park(r);
+    this.log({ kind: "event", robot: r.id, msg: `${r.label} is back on its own` });
+  }
+
+  /** Which way the player pushes (a stick or keys, -1..1 on the grid's x and y): the robot walks
+   * one cell at a time along the stronger axis, at its own speed, around furniture and people. */
+  setDrive(robotId: string, x: number, y: number): void {
+    const d = this.robot(robotId)?.drive;
+    if (!d) return;
+    const dead = 0.3;
+    const ax = Math.abs(x);
+    const ay = Math.abs(y);
+    d.dx = ax < dead && ay < dead ? 0 : ax >= ay ? Math.sign(x) : 0;
+    d.dy = ax < dead && ay < dead ? 0 : ay > ax ? Math.sign(y) : 0;
+  }
+
+  private runDrive(r: RobotState): void {
+    const d = r.drive as NonNullable<RobotState["drive"]>;
+    if (r.path) {
+      r.phase = "moving";
+      return;
+    }
+    if (!d.parked) {
+      this.park(r);
+      d.parked = true;
+    }
+    r.phase = "idle";
+    if (d.dx === 0 && d.dy === 0) return;
+    r.heading = Math.atan2(d.dx, d.dy);
+    const to = { x: r.cell.x + d.dx, y: r.cell.y + d.dy };
+    if (!this.grid.neighbors(r.cell).some((n) => same(n, to))) return; // a wall or furniture
+    this.res.release(r.id);
+    const ms = moveSteps(r.spec);
+    const path = planPath(this.grid, this.res, r.id, r.cell, this.tick, [to], ms, {
+      horizon: 4 * ms,
+    });
+    if (path && path.length > 1) {
+      this.res.commit(path, ms, r.id);
+      r.path = path;
+      r.phase = "moving";
+      d.parked = false;
+    } else this.park(r); // someone stands there
+  }
+
   private park(r: RobotState): void {
     this.res.release(r.id);
     this.res.reserve(r.cell, this.tick, Number.POSITIVE_INFINITY, r.id);
@@ -906,7 +974,7 @@ export class Simulation {
   /** A robot whose battery is critical drops what it is doing and goes to charge. */
   private batteryCheck(): void {
     for (const r of this.robots) {
-      if (r.flat || r.battery >= CRITICAL_BATTERY || !r.dockId) continue;
+      if (r.flat || r.drive || r.battery >= CRITICAL_BATTERY || !r.dockId) continue;
       const front = r.queue[0];
       if (front?.def === "charge") continue;
       if (front && !BACKGROUND.has(front.def)) {
@@ -1164,7 +1232,7 @@ export class Simulation {
     const r: RobotState = {
       id,
       spec,
-      // a G1 gets the first free default name (Tiko, Juno, ...); other models their number
+      // a G1 gets the first free default name (Simi, Juno, ...); other models their number
       label:
         (specId === "g1" ? G1_NAMES.find((n) => !this.robots.some((q) => q.label === n)) : null) ??
         `${spec.name} ${this.robots.filter((q) => q.spec.id === specId).length + 1}`,
@@ -1188,6 +1256,7 @@ export class Simulation {
       autonomy: true,
       dockId: null,
       parkAt: null,
+      drive: null,
       stats: {
         busy: 0,
         idle: 0,

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- **Drive a G1 yourself:** any time, also when it has nothing to do. Drive (on top of the bottom panel) opens a small panel: pick keys, a gamepad or touch, the controls behind its ⓘ, and start. It walks one floor tile at a time where you push (away from the camera is "up"), around furniture and people, and raises its arms, reaches and grips as you steer them; on touch, two joysticks (walk, arms) and a Grip button. It takes no jobs while you drive; Stop gives it back. The arms are a gesture on the model, not physics.
+- **The G1 is called Simi** (was Tiko; a saved Tiko becomes Simi).
+
 - **Watering that sticks (fix):** the plants stood on the floor, where the G1's measured watering succeeds 9 times in 20; a watering job often failed three times, asked for help, and with nobody answering was skipped, so the plant kept drying out. Robot-friendly plants now stand on a low stand (the pot's rim at 0.5 m, measured 20/20); new homes start so, and a saved robot-friendly home switches its plants once.
 - **A red outline instead of labels:** a thirsty plant, a full trash bin or a dirty toilet pulses with a red outline; the "Thirsty" and "Full" labels are gone.
 - **Smaller bubbles:** the speech and thought bubbles are about a third smaller.

@@ -273,3 +273,29 @@ describe("one dock per robot (the app)", () => {
     expect(Math.abs((d2?.x ?? 99) - (d1?.x ?? 0)) + Math.abs((d2?.y ?? 99) - (d1?.y ?? 0))).toBe(1);
   });
 });
+
+describe("the player drives a G1", () => {
+  it("walks it cell by cell where pushed, not through walls, and gives it back", () => {
+    const sim = new Simulation(defaultHome(), { seed: 1, fleet: ["g1"], autonomy: true });
+    const r = sim.robots[0];
+    if (!r) throw new Error("no robot");
+    expect(r.label).toBe("Simi");
+    expect(sim.startDrive(r.id)).toBe(true);
+    const start = { ...r.cell };
+    // push "left" (-x) for a few seconds: it moves left until something is in the way
+    sim.setDrive(r.id, -1, 0.1);
+    for (let i = 0; i < 40; i++) sim.step();
+    expect(r.cell.y).toBe(start.y);
+    expect(r.cell.x).toBeLessThan(start.x);
+    expect(r.queue.length).toBe(0); // no jobs while driven
+    // let go: it stops on a cell
+    sim.setDrive(r.id, 0, 0);
+    for (let i = 0; i < 20; i++) sim.step();
+    expect(r.path).toBeNull();
+    const here = { ...r.cell };
+    for (let i = 0; i < 40; i++) sim.step();
+    expect(r.cell).toEqual(here);
+    sim.stopDrive(r.id);
+    expect(r.drive).toBeNull();
+  });
+});

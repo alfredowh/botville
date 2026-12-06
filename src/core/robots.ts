@@ -3,7 +3,7 @@ import type { RobotSpec } from "./types";
 
 /** Default names for the G1s of a home, in order (original names; the player can rename them). */
 export const G1_NAMES = [
-  "Tiko",
+  "Simi",
   "Juno",
   "Pip",
   "Mochi",

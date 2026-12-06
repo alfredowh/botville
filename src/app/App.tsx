@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect } from "react";
 import type { Rot } from "../core/types";
+import { drive } from "./drive";
 import { live, useLive } from "./live/controller";
 import { LivePanel } from "./live/LivePanel";
 import { Scene } from "./scene/Scene";
 import { sharedHome } from "./share";
 import { CAMERA_MODES, SPEEDS, store, useStore } from "./store";
 import { BottomBar } from "./ui/BottomBar";
+import { DrivePanel, DriveSticks } from "./ui/DrivePanel";
 import { InfoPopup } from "./ui/InfoPopup";
 import { RadialMenu } from "./ui/RadialMenu";
 import { ResidentBubbles } from "./ui/ResidentBubbles";
@@ -37,6 +39,11 @@ function useKeys() {
     let lastSpeed = 3;
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      // while you drive a robot with the keyboard, its keys walk it and move its arms
+      if (drive.usesKey(e.code)) {
+        e.preventDefault();
+        return;
+      }
       const ui = store.ui;
       if (live.active) {
         const driving = live.view?.state?.driver === "operator";
@@ -117,6 +124,8 @@ export function App() {
       <RadialMenu key={ui.menu ? `${ui.menu.sx},${ui.menu.sy}` : "none"} />
       <InfoPopup />
       {ui.mode === "live" && <LivePanel />}
+      <DrivePanel />
+      <DriveSticks />
       {ui.settings && <SettingsPanel />}
       <Suspense fallback={null}>{ui.help && <Help />}</Suspense>
       {ui.toast && <div className="toast">{ui.toast}</div>}
