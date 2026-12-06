@@ -8,7 +8,8 @@
     <title>Botville</title>
   </head>
   <body>
-    <!-- the loading screen: plain HTML and CSS so it shows before any script; src/app/boot.ts ends it -->
+    <!-- the loading screen: plain HTML and CSS so it can show before any script. It appears only if
+         loading takes longer than half a second; src/app/boot.ts removes it once the home is loaded -->
     <style>
       #boot {
         position: fixed;
@@ -22,19 +23,20 @@
         background: #fff;
         color: #1d2730;
         font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-        transition: opacity 0.4s ease;
-      }
-      #boot.out {
         opacity: 0;
-        pointer-events: none;
+        visibility: hidden;
+        animation: boot-show 0.25s ease 0.5s forwards;
+      }
+      @keyframes boot-show {
+        to {
+          opacity: 1;
+          visibility: visible;
+        }
       }
       #boot svg {
         width: 96px;
         height: 96px;
         animation: boot-beat 1.3s ease-in-out infinite;
-      }
-      #boot.ready svg {
-        animation: none;
       }
       #boot b {
         font-size: 26px;
@@ -42,27 +44,18 @@
       }
       #boot p {
         margin: 0;
-        font-size: 14px;
+        min-height: 1.4em;
+        font-size: 15px;
         color: #6b7780;
       }
-      #boot button {
-        display: none;
-        margin-top: 6px;
-        padding: 10px 22px;
-        border: 0;
-        border-radius: 999px;
-        background: #2fbf9f;
-        color: #fff;
-        font: inherit;
-        font-size: 16px;
-        font-weight: 700;
-        cursor: pointer;
+      #boot p.in {
+        animation: boot-tip 0.35s ease;
       }
-      #boot.ready.tap button {
-        display: block;
-      }
-      #boot.ready.tap p {
-        display: none;
+      @keyframes boot-tip {
+        from {
+          opacity: 0;
+          transform: translateY(4px);
+        }
       }
       /* a heartbeat: two beats, then rest */
       @keyframes boot-beat {
@@ -93,9 +86,41 @@
         <path d="M12 3.5V1.5" stroke="#1d2730" stroke-width="1.6" stroke-linecap="round" />
       </svg>
       <b>Botville</b>
-      <p role="status">Loading the home…</p>
-      <button type="button">Tap to start</button>
+      <p id="boot-tip" role="status"></p>
     </div>
+    <script>
+      // tips while it loads: at most five words each, a new order on every load
+      (() => {
+        const tips = [
+          "Click furniture to give jobs",
+          "Greyed actions tell you why",
+          "Tap a face for needs",
+          "Red outline: something needs doing",
+          "Robot-friendly furniture, more chores",
+          "Eyes: see what Simi sees",
+          "Press T to take over",
+          "Drive: walk Simi yourself",
+          "B opens build mode",
+          "Space pauses the day",
+          "Share your home as link",
+        ];
+        for (let i = tips.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [tips[i], tips[j]] = [tips[j], tips[i]];
+        }
+        const el = document.getElementById("boot-tip");
+        let k = 0;
+        const next = () => {
+          if (!el.isConnected) return;
+          el.textContent = tips[k++ % tips.length];
+          el.classList.remove("in");
+          void el.offsetWidth;
+          el.classList.add("in");
+          setTimeout(next, 2400);
+        };
+        next();
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>

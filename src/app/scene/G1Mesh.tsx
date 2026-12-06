@@ -16,6 +16,9 @@ import { ItemMesh, type ItemModel } from "./items";
 
 const BASE = import.meta.env.BASE_URL;
 const MODEL_URL = `${BASE}g1/g1.gltf.json`;
+// start fetching the model as soon as the code loads, not when the first G1 is drawn (the
+// loading screen waits for it)
+useGLTF.preload(MODEL_URL, false, false);
 
 interface Clip {
   fps: number;

@@ -4,7 +4,6 @@ import { App } from "./App";
 import { boot } from "./boot";
 import { music } from "./music";
 import { sfx } from "./sfx";
-import { store } from "./store";
 import "./styles.css";
 
 const root = document.getElementById("root");
@@ -16,4 +15,4 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
-boot(store.ui.help);
+boot();

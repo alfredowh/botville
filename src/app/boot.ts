@@ -1,18 +1,10 @@
-// The loading screen (index.html #boot): the logo beats while the home loads (the G1 model and
-// the first music track), then it gets out of the way. Browsers play sound only after a tap or a
-// key, so when the music is on it ends with "Tap to start", and that tap starts the music right
-// away (the track is already decoded). It ends by itself when that tap is not needed: on a first
-// visit (the welcome's Start is the tap) or with the music off.
+// The loading screen (index.html #boot): only when loading takes a while (it fades in after half a
+// second, so a quick load never shows it), the logo beats until the home is loaded, then it goes.
+// Meanwhile the first music track is fetched and decoded, so the music starts the moment the
+// player first taps or presses a key (browsers play sound only after that); it does not hold the
+// screen, since it could not play before that tap anyway.
 import { useProgress } from "@react-three/drei";
 import { music } from "./music";
-import { settings } from "./settings";
-
-export type BootEnd = "tap" | "auto";
-
-/** How the loading screen ends: with a tap when that tap is what starts the music. */
-export function bootEnd(s: { muted: boolean; music: boolean }, firstVisit: boolean): BootEnd {
-  return firstVisit || s.muted || !s.music ? "auto" : "tap";
-}
 
 /** Is the scene loaded? three.js loaders report through drei's progress store; with nothing to
  * load (a home without robots) it counts as loaded after a moment. */
@@ -26,38 +18,30 @@ export function sceneLoaded(
 
 const GIVE_UP_MS = 15000; // a slow or failed load never keeps the game hidden
 
-function withTimeout(p: Promise<unknown>, ms: number): Promise<unknown> {
-  return Promise.race([p.catch(() => undefined), new Promise((r) => setTimeout(r, ms))]);
-}
-
-/** Start watching; `firstVisit`: the welcome dialog shows (its Start button is the tap). */
-export function boot(firstVisit: boolean): void {
+/** Watch the loading and take the screen away when it is done. */
+export function boot(): void {
+  void music.preload().catch(() => undefined);
   const el = document.getElementById("boot");
   if (!el) return;
   const t0 = performance.now();
-  const scene = new Promise<void>((resolve) => {
-    const tick = () => {
-      const ms = performance.now() - t0;
-      if (sceneLoaded(useProgress.getState(), ms) || ms > GIVE_UP_MS) resolve();
-      else setTimeout(tick, 150);
-    };
-    tick();
-  });
-  void Promise.all([scene, withTimeout(music.preload(), 8000)]).then(() => {
-    const end = bootEnd(settings.get(), firstVisit);
-    el.classList.add("ready", end);
-    const hide = () => {
-      el.classList.add("out");
-      setTimeout(() => el.remove(), 450);
-    };
-    if (end === "auto") {
-      hide();
+  const tick = () => {
+    const ms = performance.now() - t0;
+    if (!sceneLoaded(useProgress.getState(), ms) && ms < GIVE_UP_MS) {
+      setTimeout(tick, 120);
       return;
     }
-    const button = el.querySelector("button");
-    button?.focus();
-    // the click (or a key) also reaches the music's gesture listener, which starts the track
-    el.addEventListener("click", hide, { once: true });
-    window.addEventListener("keydown", hide, { once: true });
-  });
+    const shown = Number.parseFloat(getComputedStyle(el).opacity) > 0;
+    if (!shown || typeof el.animate !== "function") {
+      el.remove();
+      return;
+    }
+    el.style.animation = "none";
+    el.style.visibility = "visible";
+    el.style.pointerEvents = "none";
+    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: "ease" }).finished.then(
+      () => el.remove(),
+      () => el.remove(),
+    );
+  };
+  tick();
 }
