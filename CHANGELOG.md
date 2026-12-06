@@ -2,8 +2,11 @@
 
 ## [Unreleased]
 
-- **One dock per robot:** with one G1 the home has one docking station (the homes came with three); adding a G1 in Build places a dock for it beside the others. The benchmark keeps the homes' docks as built, so its numbers do not change.
+## [0.10.1] - 2026-12-06
 
+The G1 has a name, less clutter over its head, one dock per robot, and music that loops without a seam. Benchmark ([v0.10.1](docs/results/benchmark-v0.10.1.md), commit `3c7cd6a`): results identical to v0.10.0.
+
+- **One dock per robot:** with one G1 the home has one docking station (the homes came with three); adding a G1 in Build places a dock for it beside the others. The benchmark keeps the homes' docks as built, so its numbers do not change.
 - **Name your G1:** a G1 now has a name, Tiko by default (then Juno, Pip, Mochi, Lumo, Kiri, Bo, Sumi, Tuck, Wren for more); rename it in its ⓘ popup. Names are saved with the home.
 - **Less over the robot's head:** while it works, only a thin green line that fills as the job goes; no text. The faceted status orb floats just over its head (it was too high). The buttons to look through its eyes (a red Live while its job runs live) and to see what it carries sit on top of the bottom panel.
 - **Music without a seam:** each play of a track crossfades into the next over four seconds (Web Audio, timed on the audio clock), so the loop is not heard; the eight-second pause between plays is gone.

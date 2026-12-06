@@ -16,7 +16,7 @@ Select the G1 in the bottom bar, click a piece of furniture, and a ring of actio
 
 ![The G1 in three homes: average comfort, as furnished vs robot-friendly](docs/images/homes.svg)
 
-10 simulated days per setup (5 per home and for the mood), logged in [`docs/results/benchmark-v0.10.0.md`](docs/results/benchmark-v0.10.0.md) at commit `f52e695`. Changed since v0.9: the comfort numbers are unchanged; the mood benchmark now has two residents (the household's mood is their mean) whose activities at home take twice as long, so its numbers are not comparable with v0.9's. The measured skills and their programs come from [`measure/g1`](measure/g1/README.md), with the simplifications listed there; the G1's speed, battery, work time and every unmeasured skill are assumptions ([assumptions](docs/assumptions.md)).
+10 simulated days per setup (5 per home and for the mood), logged in [`docs/results/benchmark-v0.10.1.md`](docs/results/benchmark-v0.10.1.md) at commit `3c7cd6a` (identical to v0.10.0). Changed since v0.9: the comfort numbers are unchanged; the mood benchmark now has two residents (the household's mood is their mean) whose activities at home take twice as long, so its numbers are not comparable with v0.9's. The measured skills and their programs come from [`measure/g1`](measure/g1/README.md), with the simplifications listed there; the G1's speed, battery, work time and every unmeasured skill are assumptions ([assumptions](docs/assumptions.md)).
 
 ![Seven G1 skills in MuJoCo, and the limits: a 1.2 m fridge shelf, a full bag in a 0.7 m bin](docs/images/g1-skills-sheet.png)
 
