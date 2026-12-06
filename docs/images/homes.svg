@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 324" font-family="Inter, system-ui, sans-serif">
-<title>Botville v0.10.1: G1 comfort per home</title>
+<title>Botville v0.10.2: G1 comfort per home</title>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="20" y="26" font-size="16" font-weight="700" fill="#1d2730">The G1 in three homes: average comfort, as furnished vs robot-friendly</text>
 <line x1="250" x2="250" y1="60" y2="284" stroke="#e3e7ea"/><text x="250" y="302" text-anchor="middle" font-size="12" fill="#6a7682">70</text>
@@ -9,28 +9,28 @@
 <circle cx="256" cy="50" r="5" fill="#9aa3ab"/><text x="266" y="54" font-size="12" fill="#1d2730">as furnished</text>
 <circle cx="386" cy="50" r="5" fill="#1baf7a"/><text x="396" y="54" font-size="12" fill="#1d2730">robot-friendly</text>
 <text x="238" y="91" text-anchor="end" font-size="13" fill="#1d2730">Starter apartment, G1</text>
-<line x1="296.2950550844607" x2="658.7534535122657" y1="87" y2="87" stroke="#e3e7ea" stroke-width="3"/>
+<line x1="296.2950550844607" x2="658.2519247475814" y1="87" y2="87" stroke="#e3e7ea" stroke-width="3"/>
 <circle cx="296.2950550844607" cy="87" r="6" fill="#9aa3ab" stroke="#fff" stroke-width="2"><title>Starter apartment, G1, as furnished: 72.9</title></circle>
-<circle cx="658.7534535122657" cy="87" r="6" fill="#1baf7a" stroke="#fff" stroke-width="2"><title>Starter apartment, G1, robot-friendly: 95.5</title></circle>
+<circle cx="658.2519247475814" cy="87" r="6" fill="#1baf7a" stroke="#fff" stroke-width="2"><title>Starter apartment, G1, robot-friendly: 95.5</title></circle>
 <text x="238" y="125" text-anchor="end" font-size="13" fill="#1d2730">Starter apartment, 2x G1</text>
-<line x1="299.57447988996864" x2="660.0637850121911" y1="121" y2="121" stroke="#e3e7ea" stroke-width="3"/>
+<line x1="299.57447988996864" x2="660.6761780551506" y1="121" y2="121" stroke="#e3e7ea" stroke-width="3"/>
 <circle cx="299.57447988996864" cy="121" r="6" fill="#9aa3ab" stroke="#fff" stroke-width="2"><title>Starter apartment, 2x G1, as furnished: 73.1</title></circle>
-<circle cx="660.0637850121911" cy="121" r="6" fill="#1baf7a" stroke="#fff" stroke-width="2"><title>Starter apartment, 2x G1, robot-friendly: 95.6</title></circle>
+<circle cx="660.6761780551506" cy="121" r="6" fill="#1baf7a" stroke="#fff" stroke-width="2"><title>Starter apartment, 2x G1, robot-friendly: 95.7</title></circle>
 <text x="238" y="159" text-anchor="end" font-size="13" fill="#1d2730">Studio, G1</text>
-<line x1="358.8897081409657" x2="571.1488693984998" y1="155" y2="155" stroke="#e3e7ea" stroke-width="3"/>
+<line x1="358.8897081409657" x2="571.7924846802002" y1="155" y2="155" stroke="#e3e7ea" stroke-width="3"/>
 <circle cx="358.8897081409657" cy="155" r="6" fill="#9aa3ab" stroke="#fff" stroke-width="2"><title>Studio, G1, as furnished: 76.8</title></circle>
-<circle cx="571.1488693984998" cy="155" r="6" fill="#1baf7a" stroke="#fff" stroke-width="2"><title>Studio, G1, robot-friendly: 90.1</title></circle>
+<circle cx="571.7924846802002" cy="155" r="6" fill="#1baf7a" stroke="#fff" stroke-width="2"><title>Studio, G1, robot-friendly: 90.1</title></circle>
 <text x="238" y="193" text-anchor="end" font-size="13" fill="#1d2730">Studio, 2x G1</text>
-<line x1="361.6169862738607" x2="572.386889318228" y1="189" y2="189" stroke="#e3e7ea" stroke-width="3"/>
+<line x1="361.6169862738607" x2="573.1493437720856" y1="189" y2="189" stroke="#e3e7ea" stroke-width="3"/>
 <circle cx="361.6169862738607" cy="189" r="6" fill="#9aa3ab" stroke="#fff" stroke-width="2"><title>Studio, 2x G1, as furnished: 77.0</title></circle>
-<circle cx="572.386889318228" cy="189" r="6" fill="#1baf7a" stroke="#fff" stroke-width="2"><title>Studio, 2x G1, robot-friendly: 90.1</title></circle>
+<circle cx="573.1493437720856" cy="189" r="6" fill="#1baf7a" stroke="#fff" stroke-width="2"><title>Studio, 2x G1, robot-friendly: 90.2</title></circle>
 <text x="238" y="227" text-anchor="end" font-size="13" fill="#1d2730">Family house, G1</text>
-<line x1="291.0614021766098" x2="657.807303767459" y1="223" y2="223" stroke="#e3e7ea" stroke-width="3"/>
+<line x1="291.0614021766098" x2="659.5742327931077" y1="223" y2="223" stroke="#e3e7ea" stroke-width="3"/>
 <circle cx="291.0614021766098" cy="223" r="6" fill="#9aa3ab" stroke="#fff" stroke-width="2"><title>Family house, G1, as furnished: 72.6</title></circle>
-<circle cx="657.807303767459" cy="223" r="6" fill="#1baf7a" stroke="#fff" stroke-width="2"><title>Family house, G1, robot-friendly: 95.5</title></circle>
+<circle cx="659.5742327931077" cy="223" r="6" fill="#1baf7a" stroke="#fff" stroke-width="2"><title>Family house, G1, robot-friendly: 95.6</title></circle>
 <text x="238" y="261" text-anchor="end" font-size="13" fill="#1d2730">Family house, 2x G1</text>
-<line x1="291.0525201588671" x2="659.8669686007145" y1="257" y2="257" stroke="#e3e7ea" stroke-width="3"/>
+<line x1="291.0525201588671" x2="659.2497759277369" y1="257" y2="257" stroke="#e3e7ea" stroke-width="3"/>
 <circle cx="291.0525201588671" cy="257" r="6" fill="#9aa3ab" stroke="#fff" stroke-width="2"><title>Family house, 2x G1, as furnished: 72.6</title></circle>
-<circle cx="659.8669686007145" cy="257" r="6" fill="#1baf7a" stroke="#fff" stroke-width="2"><title>Family house, 2x G1, robot-friendly: 95.6</title></circle>
-<text x="490" y="318" text-anchor="middle" font-size="12" fill="#6a7682">5 seeds per dot · v0.10.1 (3c7cd6a) · G1 skills measured in physics, the rest assumed</text>
+<circle cx="659.2497759277369" cy="257" r="6" fill="#1baf7a" stroke="#fff" stroke-width="2"><title>Family house, 2x G1, robot-friendly: 95.6</title></circle>
+<text x="490" y="318" text-anchor="middle" font-size="12" fill="#6a7682">5 seeds per dot · v0.10.2 (d9e7b86) · G1 skills measured in physics, the rest assumed</text>
 </svg>

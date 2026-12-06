@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-06
+
+Drive a G1 yourself, watering that sticks, red outlines for what needs care, and phone fixes; the G1 is called Simi. Benchmark ([v0.10.2](docs/results/benchmark-v0.10.2.md), commit `d9e7b86`): comfort unchanged (one robot-friendly G1 95.7, now 99% of drinks on time); with the plants on a stand the household's mood with one robot-friendly G1 rises from 53.9 to 55.0 in the starter apartment and from 52.5 to 54.6 in the family house, and in the studio stays within its spread (48.7 to 47.0 ± 5.4); two G1s reach 60.4, 48.3 and 59.6.
+
 - **Drive a G1 yourself:** any time, also when it has nothing to do. Drive (on top of the bottom panel) opens a small panel: pick keys, a gamepad or touch, the controls behind its ⓘ, and start. It walks one floor tile at a time where you push (away from the camera is "up"), around furniture and people, and raises its arms, reaches and grips as you steer them; on touch, two joysticks (walk, arms) and a Grip button. It takes no jobs while you drive; Stop gives it back. The arms are a gesture on the model, not physics.
 - **The G1 is called Simi** (was Tiko; a saved Tiko becomes Simi).
 
