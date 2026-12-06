@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { lowNeeds, moodWord, type ResidentState } from "../../core/resident";
 import { settings, useSettings } from "../settings";
 import { sfx } from "../sfx";
@@ -230,10 +231,32 @@ function EventFeed() {
 
 export function TopHud() {
   const { ui } = useStore();
+  // where the top widgets end: on phones the live-physics panel goes under them
+  const right = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = right.current;
+    if (!el) return;
+    const set = () => {
+      const brand = document.querySelector(".hud-brand")?.getBoundingClientRect().bottom ?? 0;
+      const home = el.querySelector(".hud-home")?.getBoundingClientRect().bottom ?? 0;
+      document.documentElement.style.setProperty(
+        "--hud-bottom",
+        `${Math.ceil(Math.max(brand, home))}px`,
+      );
+    };
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    window.addEventListener("resize", set);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", set);
+    };
+  }, []);
   return (
     <>
       <Brand />
-      <div className="hud-right">
+      <div className="hud-right" ref={right}>
         <HomeWidget />
         {ui.mode === "live" && <EventFeed />}
       </div>

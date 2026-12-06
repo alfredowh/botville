@@ -1,5 +1,5 @@
 import g1 from "../data/g1/skills.json";
-import { binOf, CATALOG, PALM_H, POT_H, RACK_H, reachHeight } from "./catalog";
+import { binOf, CATALOG, PALM_H, potOf, RACK_H, reachHeight } from "./catalog";
 import { footprintSize } from "./grid";
 import type { Rng } from "./rng";
 import type { RobotState, Simulation } from "./sim";
@@ -215,7 +215,7 @@ export function situationFor(id: string, objectType: string, o?: WorldObject): S
     case "fillWater":
       return { sinkH: CATALOG.sink?.h ?? 0.9 };
     case "waterPlant":
-      return { potH: POT_H };
+      return { potH: potOf(o) };
     case "pickKnife":
     case "pickBoard":
       return { counterH: CATALOG.counter?.h ?? 0.9 };

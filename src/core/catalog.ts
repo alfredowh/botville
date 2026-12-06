@@ -233,11 +233,14 @@ export const REACH_HEIGHT: Record<string, number> = {
  * that a short robot can serve it. Heights the robot reaches into (m), the trash bag's weight. */
 export const FRIENDLY: Record<
   string,
-  { label: string; reach?: number; binH?: number; trashKg?: number }
+  { label: string; reach?: number; binH?: number; trashKg?: number; potH?: number }
 > = {
   cabinet: { label: "Dishes on the shelves up to 1.1 m", reach: 1.1 },
   fridge: { label: "Drinks on the 0.75 m shelf", reach: 0.75 },
   trashbin: { label: "Small 0.45 m bin, 3 kg bags", binH: 0.45, trashKg: 3 },
+  // on the floor the G1 waters a plant 9 times in 20 (it bends low with a full can); with the
+  // pot's rim at 0.5 m, 20 in 20 (measure/g1 waterPlant)
+  plant: { label: "On a stand, the pot's rim at 0.5 m", potH: 0.5 },
 };
 
 /** The kitchen bin as furnished: a full bag in it weighs ITEM_WEIGHT.trash. */
@@ -271,6 +274,11 @@ export const PALM_H = 0.7;
 /** Rim height of a plant's pot on the floor (m): the plant as drawn, a 0.3 m pot. The measured
  * watering (measure/g1 waterPlant) also covers pots on stands. */
 export const POT_H = 0.3;
+
+/** The pot's rim height of this plant (on a stand when robot-friendly). */
+export function potOf(o?: HasState): number {
+  return (isFriendly(o) ? FRIENDLY.plant?.potH : undefined) ?? POT_H;
+}
 
 /** The dishwasher rack bowls go into: the upper rack, pulled out (m above the floor). */
 export const RACK_H = 0.55;

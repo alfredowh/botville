@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- **Watering that sticks (fix):** the plants stood on the floor, where the G1's measured watering succeeds 9 times in 20; a watering job often failed three times, asked for help, and with nobody answering was skipped, so the plant kept drying out. Robot-friendly plants now stand on a low stand (the pot's rim at 0.5 m, measured 20/20); new homes start so, and a saved robot-friendly home switches its plants once.
+- **A red outline instead of labels:** a thirsty plant, a full trash bin or a dirty toilet pulses with a red outline; the "Thirsty" and "Full" labels are gone.
+- **Smaller bubbles:** the speech and thought bubbles are about a third smaller.
+- **Phones:** the live-physics panel sits under the top-right card instead of over it; open or minimized, its arrow stays in the same place; how to drive is behind an ⓘ.
+- **The home view:** opening or tucking away the bottom panel keeps the view; Home frames the home diagonally from above on every screen (phones too, no longer straight along the house).
+
 ## [0.10.1] - 2026-12-06
 
 The G1 has a name, less clutter over its head, one dock per robot, and music that loops without a seam. Benchmark ([v0.10.1](docs/results/benchmark-v0.10.1.md), commit `3c7cd6a`): results identical to v0.10.0.

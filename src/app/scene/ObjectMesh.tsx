@@ -1,7 +1,8 @@
 import { Html } from "@react-three/drei";
-import type { ThreeEvent } from "@react-three/fiber";
-import type { ReactNode } from "react";
-import { binOf, CATALOG, isFriendly } from "../../core/catalog";
+import { type ThreeEvent, useFrame } from "@react-three/fiber";
+import { type ReactNode, useMemo } from "react";
+import { MeshBasicMaterial } from "three";
+import { binOf, CATALOG, isFriendly, POT_H, potOf } from "../../core/catalog";
 import { footprintSize } from "../../core/grid";
 import { REQUEST_DEADLINE } from "../../core/needs";
 import { CELL_M, SLOT_INSET_M, slotCounts } from "../../core/slots";
@@ -324,11 +325,6 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
           <group position={[0, H, -0.34]} rotation={[used ? -1.4 : 0, 0, 0]}>
             <Cyl p={[0, 0.015, 0.34]} r={0.35} h={0.03} c={lerpColor(c, "#000000", 0.2)} />
           </group>
-          {fill > 0.6 && (
-            <Html zIndexRange={[10, 0]} center position={[0, H + 0.6, 0]} className="obj-badge">
-              Full
-            </Html>
-          )}
         </>
       );
     }
@@ -393,22 +389,36 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
       const water = num(o, "water") / 100;
       const leaf = lerpColor("#9a7b45", "#3f8f45", water * 1.6 - 0.2);
       const s = 0.75 + 0.35 * Math.min(1, water * 1.5);
+      // robot-friendly: on a stand that lifts the pot's rim from 0.3 to 0.5 m
+      const lift = (potOf(o) - POT_H) * M;
       return (
         <>
-          <Cyl p={[0, 0.25, 0]} r={0.2} rt={0.26} h={0.5} c="#b5653d" />
-          <mesh
-            position={[0, 0.5 + 0.45 * s, 0]}
-            scale={[s, s * (0.7 + 0.3 * water), s]}
-            castShadow
-          >
-            <icosahedronGeometry args={[0.42, 1]} />
-            <meshStandardMaterial color={leaf} flatShading />
-          </mesh>
-          {water < 0.45 && (
-            <Html zIndexRange={[10, 0]} center position={[0, 2.1, 0]} className="obj-badge">
-              Thirsty
-            </Html>
+          {lift > 0 && (
+            <>
+              <B p={[0, lift - 0.03, 0]} s={[0.62, 0.06, 0.62]} c="#8a6a4a" />
+              {[-1, 1].flatMap((x) =>
+                [-1, 1].map((z) => (
+                  <B
+                    key={`${x}${z}`}
+                    p={[x * 0.25, (lift - 0.06) / 2, z * 0.25]}
+                    s={[0.05, lift - 0.06, 0.05]}
+                    c="#6e5238"
+                  />
+                )),
+              )}
+            </>
           )}
+          <group position={[0, lift, 0]}>
+            <Cyl p={[0, 0.25, 0]} r={0.2} rt={0.26} h={0.5} c="#b5653d" />
+            <mesh
+              position={[0, 0.5 + 0.45 * s, 0]}
+              scale={[s, s * (0.7 + 0.3 * water), s]}
+              castShadow
+            >
+              <icosahedronGeometry args={[0.42, 1]} />
+              <meshStandardMaterial color={leaf} flatShading />
+            </mesh>
+          </group>
         </>
       );
     }
@@ -496,6 +506,60 @@ function model(o: WorldObject, W: number, D: number, H: number, t: number): Reac
   }
 }
 
+/** Something needs doing here: a thirsty plant, a full trash bin, a dirty toilet. */
+function needsCare(o: WorldObject): boolean {
+  if (o.type === "plant") return num(o, "water") < 45;
+  if (o.type === "trashbin") return num(o, "fill") > 60;
+  if (o.type === "toilet") return num(o, "dirt") >= 50;
+  return false;
+}
+
+/** A red outline around a piece that needs doing, pulsing softly (no words): bars along the
+ * edges of its box, drawn over everything so it shows from any side. */
+function NeedOutline({ w, d, h }: { w: number; d: number; h: number }) {
+  // one material for every bar, so they pulse together
+  const mat = useMemo(
+    () =>
+      new MeshBasicMaterial({
+        color: "#ff3b3b",
+        transparent: true,
+        opacity: 0.8,
+        depthTest: false,
+        toneMapped: false,
+      }),
+    [],
+  );
+  const bars = useMemo(() => {
+    const t = 0.045;
+    const W = w + 0.1;
+    const D = d + 0.1;
+    const H = h + 0.06;
+    const out: { p: V3; s: V3 }[] = [];
+    for (const y of [0.02, H])
+      out.push(
+        { p: [0, y, -D / 2], s: [W, t, t] },
+        { p: [0, y, D / 2], s: [W, t, t] },
+        { p: [-W / 2, y, 0], s: [t, t, D] },
+        { p: [W / 2, y, 0], s: [t, t, D] },
+      );
+    for (const x of [-W / 2, W / 2])
+      for (const z of [-D / 2, D / 2]) out.push({ p: [x, H / 2, z], s: [t, H, t] });
+    return out;
+  }, [w, d, h]);
+  useFrame(({ clock }) => {
+    mat.opacity = 0.5 + 0.4 * Math.sin(clock.elapsedTime * 3.5);
+  });
+  return (
+    <group>
+      {bars.map((b) => (
+        <mesh key={b.p.join()} position={b.p} material={mat} renderOrder={3}>
+          <boxGeometry args={b.s} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 export function ObjectMesh(props: {
   o: WorldObject;
   t: number;
@@ -516,6 +580,13 @@ export function ObjectMesh(props: {
         {inner}
       </group>
       {o.type === "table" && <TableDishes o={o} y={H} w={w} d={d} />}
+      {!ghost && needsCare(o) && (
+        <NeedOutline
+          w={w}
+          d={d}
+          h={o.type === "plant" ? H + (potOf(o) - POT_H) * M : o.type === "toilet" ? 1.05 : H}
+        />
+      )}
       {props.highlight && (
         <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[w, d]} />

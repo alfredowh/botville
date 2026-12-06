@@ -44,13 +44,13 @@ function freeArea(width: number, height: number) {
   return { left: side, right: width - side, top, bottom: Math.max(top + 120, bottom) };
 }
 
-/** The home view's direction on wide screens (from the home's centre to the camera). */
-const WIDE_VIEW = new Vector3(14, 18, 16);
-/** How steeply the home view looks down on tall screens (rad from the horizon). */
-const TALL_ELEVATION = 0.82;
+/** The home view's direction (from the home's centre to the camera): diagonally from above, the
+ * floor plan as a diamond, on every screen. */
+const HOME_VIEW = new Vector3(14, 18, 16);
 
 /** Frame the whole home (the floor and the walls' tops) to fill the free part of the screen, on
- * load, on resize and whenever the home view is asked for (Home, the house button). */
+ * load, on resize and whenever the home view is asked for (Home, the house button), not when the
+ * bottom panel opens or closes. */
 function CameraFit({ layout }: { layout: Layout }) {
   const { camera, size, controls } = useThree() as unknown as {
     camera: import("three").OrthographicCamera;
@@ -65,16 +65,9 @@ function CameraFit({ layout }: { layout: Layout }) {
     if (camera.type !== "OrthographicCamera" || store.ui.camera !== "overview") return;
     const fit = () => {
       if (!controls) return;
-      // the home view's angle: on a wide screen diagonally from above (the whole floor plan as a
-      // diamond); on a tall one (a phone) along the home's long side and steeper, so the plan
-      // stands upright and fills the screen
+      // the home view's angle: diagonally from above
       const dist = camera.position.distanceTo(controls.target);
-      const tall = size.height > size.width * 1.15;
-      const dir = tall
-        ? (w >= h ? new Vector3(1, 0, 0) : new Vector3(0, 0, 1))
-            .multiplyScalar(Math.cos(TALL_ELEVATION))
-            .add(new Vector3(0, Math.sin(TALL_ELEVATION), 0))
-        : WIDE_VIEW.clone().normalize();
+      const dir = HOME_VIEW.clone().normalize();
       const offset = dir.multiplyScalar(dist);
       const centre = new Vector3(w / 2, 0, h / 2);
       camera.position.copy(centre).add(offset);
@@ -132,7 +125,8 @@ function CameraFit({ layout }: { layout: Layout }) {
     // after the panels have laid out
     const id = requestAnimationFrame(fit);
     return () => cancelAnimationFrame(id);
-  }, [camera, controls, size.width, size.height, w, h, ui.homeFit, ui.camera, ui.barCollapsed]);
+    // opening or tucking away the bottom panel keeps the view; Home frames the home again
+  }, [camera, controls, size.width, size.height, w, h, ui.homeFit, ui.camera]);
   return null;
 }
 

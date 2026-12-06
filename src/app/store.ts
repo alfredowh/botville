@@ -75,8 +75,8 @@ interface Save {
   residents?: ResidentConfig[];
   /** the robots' names, in fleet order (v0.10.1; older saves: the default names) */
   names?: string[];
-  /** 2 since the default home is robot-friendly (v0.9): older saves of the untouched default
-   * are switched once */
+  /** 2 since the default home is robot-friendly (v0.9), 3 since its plants stand on stands
+   * (v0.10.2): older saves are switched once */
   defaults?: number;
 }
 
@@ -113,6 +113,17 @@ function loadSave(): (Save & { notice: string | null }) | null {
       layout = robotFriendly(layout);
       notice =
         "The G1 can now do every task here: the fridge, cabinet and trash bin use their robot-friendly variants (lower shelves, a lighter bag). Switch any back in its ⓘ popup.";
+    }
+    // v0.10.2: a robot-friendly home's plants stand on stands (the G1 waters them 20 in 20 there,
+    // 9 in 20 on the floor)
+    if ((s.defaults ?? 1) < 3 && layout.name.endsWith(", robot-friendly")) {
+      layout = {
+        ...layout,
+        objects: layout.objects.map((o) =>
+          o.type === "plant" ? { ...o, state: { ...o.state, friendly: true } } : o,
+        ),
+      };
+      notice ??= "The plants now stand on low stands, so the G1 can water them reliably.";
     }
     const residents = cleanResidents(s.residents) ?? undefined;
     const names = Array.isArray(s.names)
@@ -328,7 +339,7 @@ class Store {
         fleet: this.sim.robots.map((r) => r.spec.id),
         residents: this.household,
         names: this.sim.robots.map((r) => r.label),
-        defaults: 2,
+        defaults: 3,
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(save));
     } catch {

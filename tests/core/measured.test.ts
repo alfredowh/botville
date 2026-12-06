@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { runDay } from "../../src/core/benchmark";
+import { potOf } from "../../src/core/catalog";
 import {
   drawOutcome,
   findBin,
@@ -227,5 +228,32 @@ describe("live attempts", () => {
     }
     expect(a.comfort().score).toBeCloseTo(b.comfort().score, 9);
     expect(a.metrics.tasksDone).toBe(b.metrics.tasksDone);
+  });
+});
+
+describe("watering a plant", () => {
+  it("robot-friendly plants stand on a stand (pot rim 0.5 m), where the G1 waters 20 of 20", () => {
+    const home = robotFriendly(starterApartment());
+    const plant = home.objects.find((o) => o.type === "plant");
+    expect(potOf(plant)).toBe(0.5);
+    expect(potOf(starterApartment().objects.find((o) => o.type === "plant"))).toBe(0.3);
+    const ms = model.skills.waterPlant;
+    if (!ms) throw new Error("no waterPlant");
+    expect(findBin(ms, situationFor("waterPlant", "plant", plant))?.ok).toBe(20);
+  });
+
+  it("a commanded watering refills the plant (it kept drying when the floor pot made it fail)", () => {
+    const sim = new Simulation(robotFriendly(starterApartment()), {
+      seed: 3,
+      fleet: ["g1"],
+      autonomy: false,
+    });
+    const plant = sim.objectsOfType("plant")[0];
+    const r = sim.robots[0];
+    if (!plant || !r) throw new Error("no plant or robot");
+    plant.state.water = 30;
+    sim.command(r.id, "waterPlant", plant.id);
+    for (let i = 0; i < 60_000 && r.queue.length; i++) sim.step();
+    expect(Number(plant.state.water)).toBeGreaterThan(90);
   });
 });

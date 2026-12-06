@@ -107,6 +107,7 @@ export function LivePanel() {
   const preview = useRef<HTMLCanvasElement>(null);
   const [err, setErr] = useState("");
   const [idleInfo, setIdleInfo] = useState(false);
+  const [hint, setHint] = useState(false);
   // phones: the program and the results start folded, so the strip leaves room for the scene
   const [wide] = useState(() => window.matchMedia("(min-width: 761px)").matches);
 
@@ -229,7 +230,7 @@ export function LivePanel() {
 
   if (!ui.liveOpen)
     return (
-      <div className="live-pill panel">
+      <div className="live-pill live-head panel">
         <span
           className={`live-dot ${v.verdict ? (v.verdict.outcome === "ok" ? "ok" : "bad") : ""}`}
         />
@@ -256,14 +257,14 @@ export function LivePanel() {
   return (
     <>
       <div className="live-panel panel">
-        <div className="row">
+        {/* the same line as the minimized panel, so its button stays where it was clicked */}
+        <div className="live-head">
           <span
             className={`live-dot ${v.verdict ? (v.verdict.outcome === "ok" ? "ok" : "bad") : ""}`}
           />
-          <b>Live physics: {label}</b>
-          <span className="spacer" />
+          <b>Live: {label}</b>
           <span className={`live-driver ${driving ? "you" : ""}`}>
-            {driving ? "You drive" : "Program drives"}
+            {driving ? "You drive" : "Program"}
           </span>
           <button
             type="button"
@@ -305,14 +306,20 @@ export function LivePanel() {
                   </button>
                 ))}
               </fieldset>
+              <InfoButton
+                label={hint ? "Hide the description" : "How to drive"}
+                onClick={() => setHint(!hint)}
+              />
             </div>
-            <div className="small muted">
-              {driving
-                ? (lv.input?.status() ?? HINT[lv.inputKind])
-                : arms === 2
-                  ? "Take over to drive both hands (the left one pushes the tap lever); give back and the program carries on."
-                  : "Take over to drive the right hand; give back and the program carries on from where the hand is."}
-            </div>
+            {hint && (
+              <div className="setting-pop small" role="note">
+                {driving
+                  ? (lv.input?.status() ?? HINT[lv.inputKind])
+                  : arms === 2
+                    ? "Take over to drive both hands (the left one pushes the tap lever); give back and the program carries on."
+                    : "Take over to drive the right hand; give back and the program carries on from where the hand is."}
+              </div>
+            )}
           </>
         )}
         {err && <div className="small bad-text">{err}</div>}

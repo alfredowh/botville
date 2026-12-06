@@ -512,8 +512,8 @@ h4 {
   position: absolute;
   top: 0;
   left: 0;
-  padding: 6px 8px 4px;
-  border-radius: 16px;
+  padding: 4px 5px 3px;
+  border-radius: 11px;
   background: #fff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
   pointer-events: none;
@@ -528,16 +528,16 @@ h4 {
 .res-bubble.speech::after {
   content: "";
   position: absolute;
-  left: 8px;
-  bottom: -7px;
-  border-width: 8px 6px 0 6px;
+  left: 6px;
+  bottom: -5px;
+  border-width: 6px 4px 0 4px;
   border-style: solid;
   border-color: #fff transparent transparent transparent;
 }
 
 /* thought: two little circles trailing to the head */
 .res-bubble.thought {
-  border-radius: 20px;
+  border-radius: 14px;
 }
 
 .res-bubble.thought::before,
@@ -550,17 +550,17 @@ h4 {
 }
 
 .res-bubble.thought::before {
-  width: 9px;
-  height: 9px;
-  left: 2px;
-  bottom: -9px;
+  width: 6px;
+  height: 6px;
+  left: 1px;
+  bottom: -7px;
 }
 
 .res-bubble.thought::after {
-  width: 5px;
-  height: 5px;
-  left: -5px;
-  bottom: -16px;
+  width: 4px;
+  height: 4px;
+  left: -4px;
+  bottom: -12px;
 }
 
 @keyframes bubble-in {
@@ -1796,10 +1796,10 @@ fieldset.modes {
   position: absolute;
   top: 64px;
   left: 12px;
-  width: min(380px, calc(100vw - 24px));
+  width: min(420px, calc(100vw - 24px));
   max-height: calc(100vh - 200px);
   overflow: hidden auto;
-  padding: 10px 12px;
+  padding: 6px 8px 10px 12px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
@@ -1926,6 +1926,28 @@ fieldset.modes {
   padding: 6px 8px 6px 12px;
   font-size: 13px;
   z-index: 5;
+}
+
+/* the live line: the same in the minimized and the open panel, its button at the same spot */
+.live-head {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+/* minimized, as wide as the open panel: the arrow does not move */
+.live-pill.live-head {
+  width: min(420px, calc(100vw - 24px));
+}
+
+.live-head b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .live-pill b {
@@ -2216,22 +2238,25 @@ fieldset.modes {
     display: none;
   }
   .live-pill {
-    top: 86px;
+    top: calc(var(--hud-bottom, 86px) + 8px);
     left: 8px;
     right: 8px;
     max-width: none;
+  }
+  .live-pill.live-head {
+    width: auto;
   }
   .icon-btn {
     min-width: 40px;
     min-height: 40px;
   }
   .live-panel {
-    top: 86px;
+    top: calc(var(--hud-bottom, 86px) + 8px);
     left: 8px;
     right: 8px;
     width: auto;
     max-height: 42vh;
-    padding: 8px 10px;
+    padding: 6px 8px 10px 12px;
     font-size: 14px;
   }
   .live-panel .btn.small,

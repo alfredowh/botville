@@ -21,7 +21,7 @@ const S = {
 /** A glass of water. */
 function Glass() {
   return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
       <path d="M7 4h10l-1.4 15.2a2 2 0 0 1-2 1.8h-3.2a2 2 0 0 1-2-1.8z" {...S} />
       <path
         d="M7.7 10.5c1.4-.8 2.9-.8 4.3 0s2.9.8 4.3 0l-.7 8.7a2 2 0 0 1-2 1.8h-3.2a2 2 0 0 1-2-1.8z"
@@ -34,7 +34,7 @@ function Glass() {
 /** A suitcase: off to work. */
 function Suitcase() {
   return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
       <rect
         x="3"
         y="7.5"
@@ -53,7 +53,7 @@ function Suitcase() {
 /** A fork and a spoon: something to eat. */
 function ForkSpoon() {
   return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
       <path d="M7 3v6a2 2 0 0 0 4 0V3M9 3v18" {...S} />
       <ellipse cx="16.5" cy="7" rx="2.6" ry="4" fill="#c9ced3" stroke="#2b3540" strokeWidth="1.6" />
       <path d="M16.5 11v10" {...S} />
@@ -64,7 +64,7 @@ function ForkSpoon() {
 /** A moon and a z: sleep. */
 function Moon() {
   return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
       <path
         d="M15 4a8 8 0 1 0 5 13.6A7 7 0 0 1 15 4z"
         fill="#ffd66e"
@@ -79,7 +79,7 @@ function Moon() {
 /** A TV. */
 function Tv() {
   return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
       <rect
         x="3"
         y="5"
@@ -98,7 +98,7 @@ function Tv() {
 /** A sofa: a rest. */
 function Couch() {
   return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
       <path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3" {...S} />
       <path
         d="M3 12a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3z"
@@ -114,7 +114,7 @@ function Couch() {
 /** An open book. */
 function Book() {
   return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
       <path
         d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5C17 4 14 4.5 12 6z"
         fill="#f4efe6"
@@ -130,7 +130,7 @@ function Book() {
 /** A drop: the bathroom. */
 function Drop() {
   return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
       <path
         d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"
         fill="#7cc4f2"
@@ -144,7 +144,7 @@ function Drop() {
 /** A tub with bubbles: a bath. */
 function Tub() {
   return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
       <circle cx="9" cy="6" r="1.8" {...S} />
       <circle cx="14" cy="4.5" r="1.3" {...S} />
       <circle cx="15.5" cy="8.5" r="1.6" {...S} />
@@ -162,7 +162,7 @@ function Tub() {
 /** A shopping bag. */
 function Bag() {
   return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
       <path
         d="M5 8h14l-1 12H6z"
         fill="#c8a571"
