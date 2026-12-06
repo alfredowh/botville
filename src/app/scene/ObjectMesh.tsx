@@ -1,7 +1,7 @@
 import { Html } from "@react-three/drei";
-import { type ThreeEvent, useFrame } from "@react-three/fiber";
-import { type ReactNode, useMemo } from "react";
-import { MeshBasicMaterial } from "three";
+import type { ThreeEvent } from "@react-three/fiber";
+import { type ReactNode, useRef } from "react";
+import type { Group } from "three";
 import { binOf, CATALOG, isFriendly, POT_H, potOf } from "../../core/catalog";
 import { footprintSize } from "../../core/grid";
 import { REQUEST_DEADLINE } from "../../core/needs";
@@ -9,6 +9,7 @@ import { CELL_M, SLOT_INSET_M, slotCounts } from "../../core/slots";
 import type { WorldObject } from "../../core/types";
 import { store } from "../store";
 import { Board, ItemMesh, Knife, Pot } from "./items";
+import { ShapeOutline } from "./outline";
 
 /** A G1 is in a measured attempt of this skill right now (its clip shows the item). */
 const picking = (skill: string): boolean =>
@@ -514,52 +515,6 @@ function needsCare(o: WorldObject): boolean {
   return false;
 }
 
-/** A red outline around a piece that needs doing, pulsing softly (no words): bars along the
- * edges of its box, drawn over everything so it shows from any side. */
-function NeedOutline({ w, d, h }: { w: number; d: number; h: number }) {
-  // one material for every bar, so they pulse together
-  const mat = useMemo(
-    () =>
-      new MeshBasicMaterial({
-        color: "#ff3b3b",
-        transparent: true,
-        opacity: 0.8,
-        depthTest: false,
-        toneMapped: false,
-      }),
-    [],
-  );
-  const bars = useMemo(() => {
-    const t = 0.045;
-    const W = w + 0.1;
-    const D = d + 0.1;
-    const H = h + 0.06;
-    const out: { p: V3; s: V3 }[] = [];
-    for (const y of [0.02, H])
-      out.push(
-        { p: [0, y, -D / 2], s: [W, t, t] },
-        { p: [0, y, D / 2], s: [W, t, t] },
-        { p: [-W / 2, y, 0], s: [t, t, D] },
-        { p: [W / 2, y, 0], s: [t, t, D] },
-      );
-    for (const x of [-W / 2, W / 2])
-      for (const z of [-D / 2, D / 2]) out.push({ p: [x, H / 2, z], s: [t, H, t] });
-    return out;
-  }, [w, d, h]);
-  useFrame(({ clock }) => {
-    mat.opacity = 0.5 + 0.4 * Math.sin(clock.elapsedTime * 3.5);
-  });
-  return (
-    <group>
-      {bars.map((b) => (
-        <mesh key={b.p.join()} position={b.p} material={mat} renderOrder={3}>
-          <boxGeometry args={b.s} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 export function ObjectMesh(props: {
   o: WorldObject;
   t: number;
@@ -567,6 +522,7 @@ export function ObjectMesh(props: {
   onClick?: (e: ThreeEvent<MouseEvent>) => void;
 }) {
   const { o } = props;
+  const body = useRef<Group>(null);
   const t = CATALOG[o.type];
   if (!t) return null;
   const { w, d } = footprintSize(o.type, o.rot);
@@ -576,17 +532,11 @@ export function ObjectMesh(props: {
   const ghost = props.highlight === "ghost-ok" || props.highlight === "ghost-bad";
   return (
     <group position={[o.x + w / 2, 0, o.y + d / 2]}>
-      <group rotation={[0, (o.rot * Math.PI) / 2, 0]} onClick={props.onClick}>
+      <group ref={body} rotation={[0, (o.rot * Math.PI) / 2, 0]} onClick={props.onClick}>
         {inner}
       </group>
+      {!ghost && needsCare(o) && <ShapeOutline target={body} />}
       {o.type === "table" && <TableDishes o={o} y={H} w={w} d={d} />}
-      {!ghost && needsCare(o) && (
-        <NeedOutline
-          w={w}
-          d={d}
-          h={o.type === "plant" ? H + (potOf(o) - POT_H) * M : o.type === "toilet" ? 1.05 : H}
-        />
-      )}
       {props.highlight && (
         <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[w, d]} />

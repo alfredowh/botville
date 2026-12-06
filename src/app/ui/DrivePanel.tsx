@@ -2,7 +2,7 @@
 // controls behind an ⓘ; while you drive with the panel closed, one line to stop or open it again;
 // and the touch joysticks.
 import { useRef, useState } from "react";
-import { DRIVE_KEYS, type DriveInput, drive, useDrive } from "../drive";
+import { DRIVE_KEYS, type DriveInput, type DriveMode, drive, type Side, useDrive } from "../drive";
 import { useStore } from "../store";
 import { InfoButton } from "./BottomBar";
 
@@ -11,6 +11,30 @@ const INPUTS: { kind: DriveInput; label: string }[] = [
   { kind: "gamepad", label: "Gamepad" },
   { kind: "touch", label: "Touch" },
 ];
+
+const MODES: { kind: DriveMode; label: string; title: string }[] = [
+  { kind: "walk", label: "Walk", title: "Walk it around and hold its arms up or out" },
+  { kind: "hands", label: "Hands", title: "It stands; steer one hand in 3D" },
+];
+
+function ModeSwitch({ small }: { small?: boolean }) {
+  const d = useDrive();
+  return (
+    <fieldset className={`modes${small ? " drive-modes" : ""}`} aria-label="Drive mode">
+      {MODES.map((m) => (
+        <button
+          key={m.kind}
+          type="button"
+          title={m.title}
+          className={d.mode === m.kind ? "on" : ""}
+          onClick={() => drive.setMode(m.kind)}
+        >
+          {m.label}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
 
 export function DrivePanel() {
   const d = useDrive();
@@ -21,17 +45,26 @@ export function DrivePanel() {
   const driving = d.robotId === r.id;
   if (!d.panel) {
     if (!driving) return null;
+    // while you drive: a small pill at the side, out of the way
     return (
-      <div className="live-pill live-head panel drive-pill">
+      <div className="drive-pill panel">
         <span className="live-dot drive" />
-        <b>You drive {r.label}</b>
-        <button type="button" className="btn small" onClick={() => drive.stop()}>
-          Stop
+        <b>{r.label}</b>
+        <ModeSwitch small />
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={`Stop driving ${r.label}`}
+          title="Stop driving"
+          onClick={() => drive.stop()}
+        >
+          ■
         </button>
         <button
           type="button"
           className="icon-btn"
           aria-label="Show the drive settings"
+          title="Drive settings"
           onClick={() => drive.setPanel(true)}
         >
           ▾
@@ -54,6 +87,9 @@ export function DrivePanel() {
         </button>
       </div>
       <div className="row">
+        <ModeSwitch />
+      </div>
+      <div className="row">
         <fieldset className="modes" aria-label="Drive with">
           {INPUTS.map((i) => (
             <button
@@ -73,8 +109,11 @@ export function DrivePanel() {
       </div>
       {info && (
         <div className="setting-pop small" role="note">
-          {DRIVE_KEYS[d.input]}. {r.label} walks one floor tile at a time, around furniture and
-          people; it takes no jobs while you drive. The arms are a gesture, not physics.
+          {DRIVE_KEYS[d.mode][d.input]}.{" "}
+          {d.mode === "walk"
+            ? `${r.label} walks one floor tile at a time, around furniture and people.`
+            : `${r.label} stands; the hand moves in its own frame (forward is where it faces) and the arm bends to reach it.`}{" "}
+          It takes no jobs while you drive. A pose on the model, not physics.
         </div>
       )}
       <div className="row">
@@ -150,39 +189,67 @@ function Stick({ label, onMove }: { label: string; onMove: (x: number, y: number
   );
 }
 
-/** While you drive with touch: a joystick to walk (left), one for the arms (right), Grip. */
+/** Hold to grip with one hand. */
+function GripButton({ side }: { side: Side }) {
+  const d = useDrive();
+  const set = (on: boolean) => {
+    drive.touchGrip = { ...drive.touchGrip, [side]: on };
+  };
+  return (
+    <button
+      type="button"
+      className={`btn grip-btn${d.grip[side] > 0.5 ? " on" : ""}`}
+      aria-label={`Grip with the ${side} hand (hold)`}
+      onPointerDown={() => set(true)}
+      onPointerUp={() => set(false)}
+      onPointerLeave={() => set(false)}
+      onPointerCancel={() => set(false)}
+    >
+      {side === "left" ? "GL" : "GR"}
+    </button>
+  );
+}
+
+/** While you drive with touch: two joysticks (walk mode: walk, arms; hands mode: the hand on the
+ * floor plane, the hand up and down), a grip for each hand, and in hands mode which hand. */
 export function DriveSticks() {
   const d = useDrive();
   const { ui } = useStore();
   if (!d.robotId || d.input !== "touch" || ui.mode !== "live") return null;
+  const hands = d.mode === "hands";
   return (
     <div className={`drive-sticks${ui.barCollapsed ? " low" : ""}`}>
-      <Stick
-        label="Walk"
-        onMove={(x, y) => {
-          drive.touchMove = { x, y };
-        }}
-      />
-      <div className="drive-right">
-        <button
-          type="button"
-          className="btn grip-btn"
-          onPointerDown={() => {
-            drive.touchGrip = true;
-          }}
-          onPointerUp={() => {
-            drive.touchGrip = false;
-          }}
-          onPointerLeave={() => {
-            drive.touchGrip = false;
-          }}
-        >
-          Grip
-        </button>
+      <div className="drive-side">
+        {hands && (
+          <fieldset className="modes drive-hand" aria-label="Which hand">
+            {(["left", "right"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                className={d.hand === s ? "on" : ""}
+                onClick={() => drive.setHand(s)}
+              >
+                {s === "left" ? "L" : "R"}
+              </button>
+            ))}
+          </fieldset>
+        )}
         <Stick
-          label="Arms"
+          label={hands ? "Hand" : "Walk"}
           onMove={(x, y) => {
-            drive.touchArm = { x, y };
+            drive.touchMove = { x, y };
+          }}
+        />
+      </div>
+      <div className="drive-side">
+        <div className="drive-grips">
+          <GripButton side="left" />
+          <GripButton side="right" />
+        </div>
+        <Stick
+          label={hands ? "Up / down" : "Arms"}
+          onMove={(x, y) => {
+            drive.touchArm = { x: hands ? 0 : x, y };
           }}
         />
       </div>

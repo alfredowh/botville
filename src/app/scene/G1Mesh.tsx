@@ -5,9 +5,10 @@ import { type Group, type Mesh, type Object3D, Quaternion, Vector3 } from "three
 import { binStandoff, MODELS, measuredId } from "../../core/measured";
 import type { RobotState } from "../../core/sim";
 import { CELL_M } from "../../core/slots";
-import { drive } from "../drive";
+import { drive, type Side } from "../drive";
 import { live } from "../live/controller";
 import { store } from "../store";
+import { ARM_LIMITS, armJoints, type IkJoint, solveArm } from "./armIk";
 import { ItemMesh, type ItemModel } from "./items";
 
 /** The measured G1, drawn from the exported model (public/g1). Joint angles come from the
@@ -102,6 +103,48 @@ const tmp = new Quaternion();
 export const headTops = new Map<string, Vector3>();
 /** above the head, in the torso link's frame (MuJoCo axes: z up), metres */
 const HEAD_TOP = new Vector3(0, 0, 0.6);
+/** hands mode: the point of the hand you steer, in the wrist's frame (between the fingers) */
+const PALM = new Vector3(0.09, 0, 0);
+/** how far the hand reaches from the shoulder (m): not quite straight, not into the chest */
+const REACH = { min: 0.15, max: 0.44 };
+const goal = new Vector3();
+const tq = new Quaternion();
+
+interface ArmChain {
+  chain: IkJoint[];
+  effector: Object3D;
+  shoulder: Vector3;
+}
+
+/** the joint's angle now, from its node's rotation against its rest (about its axis) */
+function angleOf(j: IkJoint): number {
+  tq.copy(j.rest).invert().multiply(j.node.quaternion);
+  const s = Math.hypot(tq.x, tq.y, tq.z);
+  const dir = tq.x * j.axis.x + tq.y * j.axis.y + tq.z * j.axis.z;
+  return 2 * Math.atan2(dir >= 0 ? s : -s, tq.w);
+}
+
+/** keep the hand's target where the arm can reach: within its length of the shoulder, in front
+ * of the chest, and no further than a little past the middle */
+function clampReach(t: Vector3, shoulder: Vector3, side: Side): void {
+  t.x = Math.max(0.08, t.x);
+  t.y = side === "right" ? Math.min(0.08, t.y) : Math.max(-0.08, t.y);
+  const d = goal.subVectors(t, shoulder);
+  const len = d.length();
+  if (len > REACH.max) t.copy(shoulder).addScaledVector(d, REACH.max / len);
+  else if (len < REACH.min && len > 1e-6) t.copy(shoulder).addScaledVector(d, REACH.min / len);
+}
+
+/** robot id -> where its eyes are (world), every frame: the Eyes camera sits there, so it moves
+ * with the body as the G1 steps in to its stand-off or leans */
+export const eyePoints = new Map<string, Vector3>();
+/** the eyes, in the torso link's frame: at the front of the head */
+const EYE = new Vector3(0.1, 0, 0.43);
+/** the robot whose eyes the camera looks through (the Eyes camera's robot) */
+function lookingThrough(id: string): boolean {
+  const { sim, ui } = store;
+  return ui.camera === "ego" && id === (ui.selectedRobot ?? sim.robots[0]?.id);
+}
 
 function G1Model({ r }: { r: RobotState }) {
   const gltf = useGLTF(MODEL_URL, false, false);
@@ -125,6 +168,32 @@ function G1Model({ r }: { r: RobotState }) {
   const fx = useRef<WaterFxRefs>({ tapRig: null, lever: null, tap: null, pour: null });
   const pelvis = useMemo(() => scene.getObjectByName("pelvis") ?? null, [scene]);
   const torso = useMemo(() => scene.getObjectByName("torso_link") ?? null, [scene]);
+  // hands mode: each arm's joints for the IK, its palm and its shoulder (in the torso's frame)
+  const chains = useMemo(() => {
+    const out: Partial<Record<Side, ArmChain>> = {};
+    for (const side of ["right", "left"] as const) {
+      const chain: IkJoint[] = [];
+      for (const n of armJoints(side)) {
+        const j = joints.get(n);
+        const lim = ARM_LIMITS[n];
+        if (j && lim) chain.push({ ...j, lo: lim[0], hi: lim[1] });
+      }
+      const effector = scene.getObjectByName(`${side}_wrist_yaw_link`);
+      const first = chain[0];
+      if (chain.length === 4 && effector && first)
+        out[side] = { chain, effector, shoulder: first.node.position.clone() };
+    }
+    return out;
+  }, [scene, joints]);
+  const ik = useRef<Record<Side, number[] | null>>({ left: null, right: null });
+  // its own torso and head, hidden while you look through its eyes (the arms stay in view)
+  const ownBody = useMemo(
+    () =>
+      ["torso_link__torso_link", "torso_link__head_link"]
+        .map((n) => scene.getObjectByName(n))
+        .filter((o): o is Object3D => !!o),
+    [scene],
+  );
   const model = MODELS.g1;
   const standoff =
     model && att ? binStandoff(model, measuredId(model, att.skill) ?? att.skill, att.bin) : 0.3;
@@ -204,8 +273,11 @@ function G1Model({ r }: { r: RobotState }) {
       q = rest.stand;
       base = rest.rootStand;
     }
-    // driven by the player: the arms as they hold them (a gesture, not physics)
-    if (r.drive && names && q) {
+    // driven by the player: the arms as they hold them, or (hands mode) as the IK last bent them
+    // to the hand's target; a pose, not physics
+    const driven = !!r.drive && drive.robotId === r.id;
+    const hands = driven && drive.mode === "hands";
+    if (driven && names && q) {
       const a = drive.arm;
       q = [...q];
       const set = (n: string, v: number) => {
@@ -214,14 +286,21 @@ function G1Model({ r }: { r: RobotState }) {
       };
       for (const side of ["right", "left"] as const) {
         const sg = side === "right" ? 1 : -1;
-        set(`${side}_shoulder_pitch_joint`, 0.3 - 1.9 * a.lift);
-        set(`${side}_elbow_joint`, 1.0 - 0.95 * a.reach);
-        set(`${side}_wrist_pitch_joint`, 0.4 * a.lift);
+        const g = drive.grip[side];
+        if (hands) {
+          const k = ik.current[side];
+          if (k) for (const [i, n] of armJoints(side).entries()) set(n, k[i] ?? 0);
+          set(`${side}_wrist_pitch_joint`, 0);
+        } else {
+          set(`${side}_shoulder_pitch_joint`, 0.3 - 1.9 * a.lift);
+          set(`${side}_elbow_joint`, 1.0 - 0.95 * a.reach);
+          set(`${side}_wrist_pitch_joint`, 0.4 * a.lift);
+        }
         for (const f of ["index_0", "index_1", "middle_0", "middle_1"])
-          set(`${side}_hand_${f}_joint`, sg * (0.3 + 1.1 * a.grip));
-        set(`${side}_hand_thumb_2_joint`, sg * -1.1 * a.grip);
+          set(`${side}_hand_${f}_joint`, sg * (0.3 + 1.1 * g));
+        set(`${side}_hand_thumb_2_joint`, sg * -1.1 * g);
       }
-    }
+    } else if (!hands) ik.current = { left: null, right: null };
     if (pelvis && base && base.length >= 7) {
       pelvis.position.set(base[0] ?? 0, base[1] ?? 0, base[2] ?? 0);
       pelvis.quaternion.set(base[3] ?? 0, base[4] ?? 0, base[5] ?? 0, base[6] ?? 1);
@@ -233,11 +312,36 @@ function G1Model({ r }: { r: RobotState }) {
       });
     // while working at furniture the G1 steps from the cell centre to its measured stand-off
     if (root.current) root.current.position.z = working ? CELL_M / 2 - standoff : 0;
+    if (hands && torso && root.current) {
+      root.current.updateWorldMatrix(true, true);
+      for (const side of ["right", "left"] as const) {
+        const arm = chains[side];
+        if (!arm) continue;
+        let t = drive.tcp[side];
+        if (!t) {
+          // the hand you pick starts where it is; the other stays as it is until you pick it
+          if (side !== drive.hand) continue;
+          t = torso.worldToLocal(arm.effector.localToWorld(new Vector3().copy(PALM)));
+          drive.tcp[side] = t;
+        }
+        let k = ik.current[side];
+        if (!k) {
+          k = arm.chain.map((j) => angleOf(j));
+          ik.current[side] = k;
+        }
+        clampReach(t, arm.shoulder, side);
+        solveArm(arm.chain, k, arm.effector, PALM, torso.localToWorld(goal.copy(t)));
+      }
+    }
     updateWaterFx(fx.current, working ? water : null);
     if (torso) {
       const top = headTops.get(r.id) ?? new Vector3();
       headTops.set(r.id, torso.localToWorld(top.copy(HEAD_TOP)));
+      const eye = eyePoints.get(r.id) ?? new Vector3();
+      eyePoints.set(r.id, torso.localToWorld(eye.copy(EYE)));
     }
+    const own = lookingThrough(r.id);
+    for (const o of ownBody) o.visible = !own;
     if (item.current) {
       item.current.visible = !!itemAt;
       if (itemAt) item.current.position.set(itemAt[0] ?? 0, itemAt[1] ?? 0, itemAt[2] ?? 0);

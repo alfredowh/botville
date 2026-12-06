@@ -623,13 +623,15 @@ h4 {
 }
 
 .drive-sticks.low {
-  bottom: 84px;
+  bottom: 92px;
 }
 
-.drive-right {
+/* a joystick with what goes with it above: the hand picker (left), the grips (right) */
+.drive-side {
   display: flex;
-  align-items: flex-end;
-  gap: 12px;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
 }
 
 .stick {
@@ -637,9 +639,8 @@ h4 {
   width: 124px;
   height: 124px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.55);
-  border: 2px solid rgba(29, 39, 48, 0.25);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  background: rgba(255, 255, 255, 0.2);
+  border: 2px solid rgba(29, 39, 48, 0.18);
   pointer-events: auto;
   touch-action: none;
   user-select: none;
@@ -665,16 +666,59 @@ h4 {
   transform: translateX(-50%);
   font-size: 11px;
   font-weight: 700;
+  white-space: nowrap;
   color: var(--text);
+}
+
+.drive-grips {
+  display: flex;
+  gap: 8px;
 }
 
 .grip-btn {
   pointer-events: auto;
   touch-action: none;
-  min-width: 64px;
-  min-height: 52px;
-  margin-bottom: 36px;
-  border-radius: 14px;
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.grip-btn.on {
+  background: #2f7cf6;
+  border-color: #2f7cf6;
+  color: #fff;
+}
+
+.drive-hand {
+  pointer-events: auto;
+}
+
+.drive-hand button {
+  min-width: 40px;
+  min-height: 34px;
+  font-weight: 700;
+}
+
+/* while you drive: a small pill at the side (name, mode, stop, settings) */
+.drive-pill {
+  position: absolute;
+  top: 64px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  font-size: 13px;
+  z-index: 5;
+}
+
+.drive-modes button {
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 12px;
 }
 
 /* the selected robot's buttons on top of the bottom panel: its eyes, what it carries */
@@ -1065,8 +1109,13 @@ h4 {
 /* phones only: the tab that tucks the bottom panel away and the corner button that brings it
    back (see the phone media query) */
 .bar-collapse,
-.bar-open {
+.bar-open,
+.bar-float {
   display: none;
+}
+
+.bar-float .bar-actions {
+  position: static;
 }
 
 /* HUD: bottom control bar */
@@ -2388,8 +2437,7 @@ fieldset.modes {
     place-items: center;
     position: absolute;
     top: -22px;
-    left: 50%;
-    transform: translateX(-50%);
+    right: 18px;
     width: 64px;
     height: 24px;
     padding: 0;
@@ -2418,6 +2466,21 @@ fieldset.modes {
   }
   .app.driving .bar-open {
     display: none;
+  }
+  /* collapsed: the robot's buttons (eyes, drive, bag) stay, bottom left */
+  .app.bar-collapsed .bar-float {
+    display: block;
+    position: absolute;
+    left: 10px;
+    bottom: 19px;
+    z-index: 20;
+  }
+  .app.driving .bar-float {
+    display: none;
+  }
+  .drive-pill {
+    top: calc(var(--hud-bottom, 86px) + 8px);
+    left: 8px;
   }
   /* the Home card fits its two buttons beside the brand toolbar */
   .hud-home .row {

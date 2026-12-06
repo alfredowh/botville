@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- **Drive, hands mode:** besides walking, Drive has a Hands mode: Simi stands and you steer one hand to a point in front of it, forward and back, left and right, up and down; inverse kinematics on the model bends the arm (shoulder and elbow, within the G1's joint limits) to get the palm there, and keeps the point within its reach. Pick the left or the right hand (L / R, X, or LB / RB). Each hand grips on its own (GL / GR, Z / C, the left and right triggers). Still a pose on the model, not physics.
+- **Drive, simpler on screen:** while you drive, a small pill at the side (name, Walk / Hands, stop, settings) instead of a bar across the screen; the joysticks' outer rings are faint, the grip buttons sit above the right one.
+- **A red outline that follows the shape:** what needs doing (a thirsty plant, a full bin, a dirty toilet) gets a thin red outline around its own shape instead of a box.
+- **Phones, bottom panel:** the tab that tucks the panel away sits at its right, clear of the robot's buttons; tucked away, the robot's buttons (eyes, drive, what it carries) stay at the bottom left.
+- **Eyes camera (fix):** while a G1 worked at furniture, the Eyes camera stayed at the middle of its floor tile while the model stepped forward to its stand-off, so the view was from inside its own head. The camera now sits at the model's eyes, looks down at its hands, and its own torso and head are hidden.
+
 ## [0.10.2] - 2026-12-06
 
 Drive a G1 yourself, watering that sticks, red outlines for what needs care, and phone fixes; the G1 is called Simi. Benchmark ([v0.10.2](docs/results/benchmark-v0.10.2.md), commit `d9e7b86`): comfort unchanged (one robot-friendly G1 95.7, now 99% of drinks on time); with the plants on a stand the household's mood with one robot-friendly G1 rises from 53.9 to 55.0 in the starter apartment and from 52.5 to 54.6 in the family house, and in the studio stays within its spread (48.7 to 47.0 ± 5.4); two G1s reach 60.4, 48.3 and 59.6.

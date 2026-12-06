@@ -380,6 +380,11 @@ export function BottomBar() {
         )}
         <TimeControls />
       </div>
+      {r && ui.barCollapsed && (
+        <div className="bar-float">
+          <RobotActions r={r} />
+        </div>
+      )}
       <button
         type="button"
         className="bar-open panel"

@@ -31,8 +31,8 @@ export function Help() {
             <b>Command.</b> Pick a G1 at the bottom (or press <kbd>Tab</kbd>), click furniture or
             floor, and choose from the ring of actions. It interrupts what the G1 was doing;{" "}
             <kbd>Shift</kbd>+click queues it instead. Greyed-out actions tell you why it can't. Or
-            press <b>Drive</b> above the panel and walk it yourself, arms and all: keys, gamepad or
-            touch joysticks.
+            press <b>Drive</b> above the panel: walk it yourself, or let it stand and steer one hand
+            in 3D (Hands), each hand gripping on its own; keys, gamepad or touch joysticks.
           </li>
           <li>
             <b>Furnish.</b> Click a cabinet, fridge or trash bin and switch it to its robot-friendly

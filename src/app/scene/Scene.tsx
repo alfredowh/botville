@@ -16,6 +16,7 @@ import { drive } from "../drive";
 import { live } from "../live/controller";
 import { sfx } from "../sfx";
 import { store, useStore } from "../store";
+import { eyePoints } from "./G1Mesh";
 import { ObjectMesh } from "./ObjectMesh";
 import { ResidentMesh } from "./ResidentMesh";
 import { RobotMesh } from "./RobotMesh";
@@ -159,6 +160,8 @@ function FocusDriver() {
 /** Eye height of the G1's head camera (m) and how far ahead of the head centre it sits (m). */
 const EYE_H = 1.22;
 const EYE_AHEAD = 0.12;
+/** where the Eyes camera looks: this far ahead of the eyes (m), at table height */
+const LOOK_AHEAD = 0.5;
 
 /** The selected robot, or the first one if nothing (valid) is selected. */
 function cameraRobot() {
@@ -220,9 +223,14 @@ function EgoCamera() {
       camera.zoom = 1;
       camera.updateProjectionMatrix();
     }
-    camera.position.set(p.x + 0.5 + f.x * ahead, eye, p.y + 0.5 + f.z * ahead);
-    // look 1.2 m ahead at table height
-    camera.lookAt(p.x + 0.5 + f.x * 2, 0.75 / CELL_M, p.y + 0.5 + f.z * 2);
+    // at the G1's eyes as drawn (it steps in to its stand-off at furniture and leans); before
+    // the model has loaded, above the cell
+    const at = eyePoints.get(r.id);
+    if (at) camera.position.copy(at);
+    else camera.position.set(p.x + 0.5 + f.x * ahead, eye, p.y + 0.5 + f.z * ahead);
+    // look down at the hands: table height, half a metre ahead
+    const look = LOOK_AHEAD / CELL_M;
+    camera.lookAt(camera.position.x + f.x * look, 0.75 / CELL_M, camera.position.z + f.z * look);
   });
   return (
     <PerspectiveCamera
@@ -283,7 +291,7 @@ function SideCamera() {
 }
 
 function Driver() {
-  const { camera, size } = useThree();
+  const { camera, size, scene } = useThree();
   useFrame(({ camera: cam }) => {
     store.frame(performance.now());
     live.camera = cam;
@@ -297,12 +305,14 @@ function Driver() {
     const w = window as unknown as Record<string, unknown>;
     w.__bv = store;
     w.__bvLive = live;
+    w.__bvDrive = drive;
+    w.__bvScene = scene;
     w.__bvCamera = camera;
     w.__bvProject = (x: number, y: number, z: number) => {
       const v = new Vector3(x, y, z).project(camera);
       return { x: ((v.x + 1) / 2) * size.width, y: ((1 - v.y) / 2) * size.height };
     };
-  }, [camera, size]);
+  }, [camera, size, scene]);
   return null;
 }
 
