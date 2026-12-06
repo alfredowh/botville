@@ -52,10 +52,43 @@ export const IconList = () => (
 );
 
 /** A gamepad: drive the robot yourself. */
-export const IconGamepad = () => (
-  <Svg size={14}>
+export const IconGamepad = ({ size = 14 }: { size?: number }) => (
+  <Svg size={size}>
     <path d="M6 9h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L15 14H9l-1.6 1.8A3 3 0 0 1 2 14v-1a4 4 0 0 1 4-4z" />
     <path d="M7 11.5v3M5.5 13h3M15.5 12h.01M17.5 14h.01" />
+  </Svg>
+);
+
+/** Drive modes and inputs (DrivePanel): footsteps (walk), an open hand (hands), a keyboard, a
+ * finger tapping (touch); the gamepad is IconGamepad. */
+export const IconWalk = ({ size = 18 }: { size?: number }) => (
+  <Svg size={size}>
+    <path d="M7.5 4.5c1.6 0 2.5 1.6 2.5 3.6S9 12 7.5 12 5 10.1 5 8.1s.9-3.6 2.5-3.6z" />
+    <path d="M6 15h3v1.5a1.5 1.5 0 0 1-3 0z" />
+    <path d="M16.5 8.5c1.6 0 2.5 1.6 2.5 3.6S18 16 16.5 16 14 14.1 14 12.1s.9-3.6 2.5-3.6z" />
+    <path d="M15 19h3v.5a1.5 1.5 0 0 1-3 0z" />
+  </Svg>
+);
+
+export const IconHand = ({ size = 18 }: { size?: number }) => (
+  <Svg size={size}>
+    <path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11" />
+    <path d="M11 10.5v-6a1.5 1.5 0 0 1 3 0V11" />
+    <path d="M14 10.5v-4a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7 6 6 0 0 1-5.2-3L3.5 15a1.5 1.5 0 0 1 2.6-1.5L8 16" />
+  </Svg>
+);
+
+export const IconKeyboard = ({ size = 18 }: { size?: number }) => (
+  <Svg size={size}>
+    <rect x="2.5" y="6" width="19" height="12" rx="2" />
+    <path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8" />
+  </Svg>
+);
+
+export const IconTouch = ({ size = 18 }: { size?: number }) => (
+  <Svg size={size}>
+    <path d="M10 13V6.5a1.5 1.5 0 0 1 3 0V12l3.6.8A2 2 0 0 1 18.1 15l-.8 4.3a2 2 0 0 1-2 1.7h-4.6a2 2 0 0 1-1.6-.8L6.4 17a1.5 1.5 0 0 1 2.2-2L10 16" />
+    <path d="M7.5 6.5a4 4 0 0 1 8 0" />
   </Svg>
 );
 

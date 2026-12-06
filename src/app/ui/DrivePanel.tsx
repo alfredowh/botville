@@ -1,21 +1,32 @@
 // Drive a G1 yourself (src/app/drive.ts): the panel to pick the input and start or stop, its
 // controls behind an ⓘ; while you drive with the panel closed, one line to stop or open it again;
 // and the touch joysticks.
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { DRIVE_KEYS, type DriveInput, type DriveMode, drive, type Side, useDrive } from "../drive";
 import { useStore } from "../store";
 import { InfoButton } from "./BottomBar";
+import { IconGamepad, IconHand, IconKeyboard, IconTouch, IconWalk } from "./icons";
 import { SideHead, SidePill } from "./SidePill";
 
-const INPUTS: { kind: DriveInput; label: string }[] = [
-  { kind: "keyboard", label: "Keys" },
-  { kind: "gamepad", label: "Gamepad" },
-  { kind: "touch", label: "Touch" },
+const INPUTS: { kind: DriveInput; label: string; icon: ReactNode }[] = [
+  { kind: "keyboard", label: "Keys", icon: <IconKeyboard /> },
+  { kind: "gamepad", label: "Gamepad", icon: <IconGamepad size={18} /> },
+  { kind: "touch", label: "Touch", icon: <IconTouch /> },
 ];
 
-const MODES: { kind: DriveMode; label: string; title: string }[] = [
-  { kind: "walk", label: "Walk", title: "Walk it around and hold its arms up or out" },
-  { kind: "hands", label: "Hands", title: "It stands; steer one hand in 3D" },
+const MODES: { kind: DriveMode; label: string; title: string; icon: ReactNode }[] = [
+  {
+    kind: "walk",
+    label: "Walk",
+    title: "Walk: walk it around and hold its arms up or out",
+    icon: <IconWalk />,
+  },
+  {
+    kind: "hands",
+    label: "Hands",
+    title: "Hands: it stands; steer one hand in 3D",
+    icon: <IconHand />,
+  },
 ];
 
 function ModeSwitch({ small }: { small?: boolean }) {
@@ -27,10 +38,12 @@ function ModeSwitch({ small }: { small?: boolean }) {
           key={m.kind}
           type="button"
           title={m.title}
+          aria-label={m.label}
+          aria-pressed={d.mode === m.kind}
           className={d.mode === m.kind ? "on" : ""}
           onClick={() => drive.setMode(m.kind)}
         >
-          {m.label}
+          {m.icon}
         </button>
       ))}
     </fieldset>
@@ -88,10 +101,13 @@ export function DrivePanel() {
             <button
               key={i.kind}
               type="button"
+              title={i.label}
+              aria-label={i.label}
+              aria-pressed={d.input === i.kind}
               className={d.input === i.kind ? "on" : ""}
               onClick={() => drive.setInput(i.kind)}
             >
-              {i.label}
+              {i.icon}
             </button>
           ))}
         </fieldset>

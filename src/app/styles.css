@@ -2748,3 +2748,10 @@ fieldset.modes {
 .side-stack .side-pill {
   max-width: 100%;
 }
+
+/* drive modes and inputs are icons: square-ish buttons, the icon centred */
+.drive-modes button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 38px;
+}
