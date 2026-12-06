@@ -214,8 +214,11 @@ export function DriveSticks() {
       return;
     }
     const set = () => {
+      // hidden (short screens with the settings open): no room taken
+      const hidden = el.getClientRects().length === 0;
       const top = el.getBoundingClientRect().top;
-      root.setProperty("--sticks-h", `${Math.ceil(Math.max(0, window.innerHeight - top))}px`);
+      const h = hidden ? 0 : Math.max(0, window.innerHeight - top);
+      root.setProperty("--sticks-h", `${Math.ceil(h)}px`);
     };
     set();
     const ro = new ResizeObserver(set);
@@ -230,7 +233,10 @@ export function DriveSticks() {
   if (!shown) return null;
   const hands = d.mode === "hands";
   return (
-    <div ref={box} className={`drive-sticks${ui.barCollapsed ? " low" : ""}`}>
+    <div
+      ref={box}
+      className={`drive-sticks${ui.barCollapsed ? " low" : ""}${d.panel ? " settings-open" : ""}`}
+    >
       <div className="drive-side">
         {hands && (
           <div className="drive-grips">
