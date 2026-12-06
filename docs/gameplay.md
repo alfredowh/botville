@@ -58,7 +58,7 @@ Press **T** (or Take over) during a live attempt and the right hand is yours; T 
 Drive (above the bottom panel) works any time, also when the robot has nothing to do. It takes no jobs while you drive; the stop button gives it back. Two modes:
 
 - **Walk:** it walks one floor tile at a time where you push (away from the camera is up), around furniture and people, and raises and reaches its arms as a gesture.
-- **Hands:** it stands, and you steer one hand to a point in front of it in 3D and turn it at the wrist (twist, tilt, turn). Inverse kinematics on the model bends the arm (shoulder and elbow, within the G1's joint limits) to keep the hand's centre on the point. Pick the left or the right hand. _On `main`, in the next release._
+- **Hands:** it stands, and you steer one hand to a point in front of it in 3D and turn it at the wrist (twist, tilt, turn). Inverse kinematics on the model bends the arm (shoulder and elbow, within the G1's joint limits) to keep the hand's centre on the point. Pick the left or the right hand.
 
 Each hand grips on its own. Like the walk gesture, the arm pose is drawn on the model, not simulated in physics.
 

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-06
+
+Drive the hands in 3D, a living logo, a loading screen only when needed, and a layout checked on 15 screen sizes. App-only changes: the simulation is untouched, so the benchmark is unchanged.
+
 - **A living logo that tucks the toolbar away:** the Botville logo (a house whose window is a robot face, no antenna any more) sits in the toolbar box; its face looks around and its eyes blink, here and on the loading screen (one seamless 7-second loop). Click it to tuck help, settings, sound and the bag away, and again to bring them back; phones start with them tucked away (the Home card needs the room), wide screens with them out, and your choice is kept.
 - **Fits every screen (checked):** the toolbar and the Home card share one row with a gap and the card shrinks to fit (a more compact card under 380 px); where both cannot fit, the card moves under the toolbar instead of touching it. Phones held sideways count as phones (the bottom panel tucks away and starts tucked away there; smaller joysticks, which step aside while the drive settings are open). On phones the bottom panel scrolls when there is not enough room instead of covering the indicators. An end-to-end check of 15 screen sizes (320 x 568 to 1920 x 1080, portrait and landscape, tablets) in ten states found no overlapping or touching panels, no button off the screen or out of its panel, and no sideways scrolling.
 
