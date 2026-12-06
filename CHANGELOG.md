@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-06
+
+When everyone leaves, the speed buttons switch to Fastest, and you can slow it down. Benchmark: see below (app-only change).
+
+- **Speed up while everyone is out, under your control:** when the last resident leaves for work or shopping, the speed switches to Fastest (×100, the button lights up; it was a fixed ×10 the speed buttons could not change). Press Normal or Fast to slow it down. When someone comes home, your speed from before returns, unless you changed it meanwhile. The chip under the mood shows while it runs at Fastest; switch it off in Settings, Time.
+
 ## [0.10.4] - 2026-12-06
 
 The drink request is centred over the person asking. Benchmark ([v0.10.4](docs/results/benchmark-v0.10.4.md), commit `1e27135`): identical to v0.10.3 (app-only change).

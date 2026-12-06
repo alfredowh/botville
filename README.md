@@ -22,7 +22,7 @@
 | ![Taking over the hand with touch](docs/images/readme/takeover.jpg)<br>**Take over the hand.** Press T: keyboard, gamepad, touch or your own hand on the webcam (MediaPipe, local). The program carries on when you give it back; a monitor scores your attempt.                                   | ![Driving in Hands mode with touch joysticks](docs/images/readme/drive.jpg)<br>**Drive it yourself.** Walk it around the home, or (Hands mode) steer and turn one hand in 3D with inverse kinematics; each hand grips on its own.                                            |
 | ![Build mode with the furniture catalogue](docs/images/readme/build.jpg)<br>**Build and share.** Place furniture, draw walls, add G1s; three preset homes; share a home as a link (nothing uploaded).                                                                                              | ![Average comfort in three homes, as furnished vs robot-friendly](docs/images/homes.svg)<br>**Fleet benchmark.** Simulate whole days for each home and fleet; several G1s plan collision-free paths in space and time.                                                       |
 
-Also: picture bubbles for what people want, a red outline on what needs doing, furniture that moves when used, a ×10 fast-forward while everyone is out, four cameras, original generated music, haptics on phones. Details and all controls: **[Gameplay](docs/gameplay.md)**.
+Also: picture bubbles for what people want, a red outline on what needs doing, furniture that moves when used, the speed jumping to Fastest while everyone is out, four cameras, original generated music, haptics on phones. Details and all controls: **[Gameplay](docs/gameplay.md)**.
 
 ## Headline result
 

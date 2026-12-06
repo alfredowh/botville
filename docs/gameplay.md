@@ -11,7 +11,7 @@ Botville plays like a life sim: two people live in a home, their needs run down,
 - **Pictures, not words.** A speech bubble with a glass of water means a drink request. A thought bubble shows what someone is about to do: a suitcase for work, a fork and spoon for cooking, a moon for sleep.
 - **What needs doing** gets a thin red outline that pulses: a thirsty plant, a full bin, a dirty toilet.
 - **The furniture moves when used:** the dishwasher door and rack, cabinet doors, the fridge, the toilet lid, the bin lid, the front door, the TV, the tap. Chopping, stirring, eating and washing are gestures. A soft mosaic covers the toilet and the bath.
-- **Time.** The night passes quickly once everyone sleeps. While everyone is out, the house fast-forwards ×10 (a chip says so; switch it off in Settings, Time). Space pauses, keys 1 to 5 set the speed.
+- **Time.** The night passes quickly once everyone sleeps. When the last resident leaves for work or shopping, the speed switches to Fastest (×100; a chip says so). Press Normal to slow it down; when someone comes home your speed from before returns (switch it off in Settings, Time). Space pauses, keys 1 to 5 set the speed.
 - **People.** Rename them and change their occupations in their details (click a face at the bottom). One can move out and back in (Settings, People).
 
 ![Mika's details: her mood, its reasons, her needs, her name and occupation](images/readme/mood.jpg)

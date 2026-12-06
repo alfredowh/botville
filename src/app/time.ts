@@ -1,10 +1,11 @@
-// Fast forward while the residents are out: at work or shopping nobody is home to watch, so the
-// house runs at AWAY_SPEED until someone comes back (settings.fastWhileAway). Pure, so it is
-// unit-tested.
+// Speed up while the residents are out: at work or shopping nobody is home to watch, so when the
+// last one leaves the speed buttons switch to Fastest (settings.fastWhileAway); the player can
+// slow it down again. When someone comes back, the speed from before returns, unless the player
+// changed it meanwhile. Pure, so it is unit-tested.
 import type { ResidentState } from "../core/resident";
 
-/** how fast the house runs while the residents are out, at least */
-export const AWAY_SPEED = 10;
+/** the speed the house switches to when everyone is out: the Fastest button */
+export const AWAY_SPEED = 100;
 
 const where = (p: ResidentState) => (p.activity === "shop" ? "out shopping" : "at work");
 
@@ -20,16 +21,47 @@ export function awayWords(ps: ResidentState[]): string {
   return ps.map((p) => `${p.name} is ${where(p)}`).join(", ");
 }
 
-/** The speed the house runs at instead of the chosen one while every resident is out, and why;
- * null when the chosen speed holds (someone is home, nobody lives here, the house is paused or
- * already faster, the setting is off, or build mode). */
-export function awayFastForward(
+/** Is everyone who lives here out (and someone lives here)? */
+export function everyoneOut(residents: ResidentState[]): boolean {
+  return residents.length > 0 && residents.every((p) => p.away);
+}
+
+export interface AwayChange {
+  /** the speed to set */
+  speed: number;
+  /** the speed to return to when someone is back; null when nothing is to be undone */
+  before: number | null;
+  /** what to tell the player, if anything */
+  toast: string | null;
+}
+
+/** What happens to the speed when the house empties (out) or someone comes back (!out), given
+ * the speed now and the one from before the house sped up (null if it did not). Null: no change.
+ * It speeds up only in live mode, running (not paused), slower than AWAY_SPEED, with the
+ * setting on. */
+export function awaySpeedChange(
   residents: ResidentState[],
+  out: boolean,
   speed: number,
+  before: number | null,
   mode: string,
   enabled: boolean,
-): { speed: number; why: string } | null {
-  if (residents.length === 0 || !residents.every((p) => p.away)) return null;
-  if (!enabled || mode !== "live" || speed <= 0 || speed >= AWAY_SPEED) return null;
-  return { speed: AWAY_SPEED, why: awayWords(residents) };
+): AwayChange | null {
+  if (out) {
+    if (!enabled || mode !== "live" || speed <= 0 || speed >= AWAY_SPEED) return null;
+    return {
+      speed: AWAY_SPEED,
+      before: speed,
+      toast: `${awayWords(residents)}: time runs at Fastest until someone is back (Normal slows it down)`,
+    };
+  }
+  if (before === null) return null;
+  const back = residents.find((p) => !p.away);
+  // the player changed the speed while they were out: keep that choice
+  if (speed !== AWAY_SPEED) return { speed, before: null, toast: null };
+  return {
+    speed: before,
+    before: null,
+    toast: `${back?.name ?? "Someone"} is back: time runs at ×${before} again`,
+  };
 }

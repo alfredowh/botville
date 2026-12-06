@@ -279,7 +279,7 @@ function TimeControls() {
         ))}
       </div>
       <div className="speed-note small muted">
-        {ui.speed === 0 ? "paused" : `${store.speedNow()}×${store.fastForward() ? " (out)" : ""}`}
+        {ui.speed === 0 ? "paused" : `${store.speedNow()}×`}
       </div>
       <div className="modes">
         <button

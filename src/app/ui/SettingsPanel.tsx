@@ -223,12 +223,13 @@ export function SettingsPanel() {
           {...row}
           checked={s.fastWhileAway}
           onChange={(on) => settings.set({ fastWhileAway: on })}
-          title="Fast forward while everyone is out"
+          title="Speed up while everyone is out"
           info={
             <>
-              While everyone who lives here is at work or out shopping, the house runs at ×
-              {AWAY_SPEED} (the robots' jobs play their recorded rollouts) and goes back to your
-              speed when someone comes home. A chip under the mood shows it.
+              When the last one who lives here leaves for work or shopping, the speed switches to
+              Fastest (×{AWAY_SPEED}); press Normal or Fast to slow it down. When someone comes
+              home, your speed from before returns, unless you changed it meanwhile. A chip under
+              the mood shows it.
             </>
           }
         />

@@ -11,7 +11,7 @@ import {
 import { GAME_CLOCK, Simulation } from "../core/sim";
 import type { Cell, Layout, Rot, WallEdge } from "../core/types";
 import { settings } from "./settings";
-import { awayFastForward } from "./time";
+import { AWAY_SPEED, awaySpeedChange, awayWords, everyoneOut } from "./time";
 
 export type Mode = "live" | "build";
 
@@ -292,29 +292,45 @@ class Store {
     return this.sim.tick + this.acc / STEP;
   }
 
-  /** While the resident is out (and the setting is on), the speed the house runs at instead of
-   * the chosen one, and why; null otherwise. A job in live physics still holds it at real time. */
-  fastForward(): { speed: number; why: string } | null {
-    const { speed, mode } = this.ui;
-    return awayFastForward(this.sim.residents, speed, mode, settings.get().fastWhileAway);
+  /** the speed from before the house sped up because everyone went out; null when it did not */
+  private speedBeforeAway: number | null = null;
+  private wasOut = false;
+
+  /** While the house runs at Fastest because everyone is out (and the player has not slowed it
+   * down): who is where; null otherwise. */
+  awayBoost(): string | null {
+    return this.speedBeforeAway !== null &&
+      this.ui.speed === AWAY_SPEED &&
+      everyoneOut(this.sim.residents)
+      ? awayWords(this.sim.residents)
+      : null;
   }
 
-  /** The speed the house runs at now. */
+  /** The speed the house runs at now. A job in live physics holds it at real time. */
   speedNow(): number {
-    return Math.min(this.fastForward()?.speed ?? this.ui.speed, this.speedCap);
+    return Math.min(this.ui.speed, this.speedCap);
   }
-
-  private wasFast = false;
 
   frame(now: number): void {
     const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
     this.last = now;
-    const ff = this.fastForward();
-    if (!!ff !== this.wasFast) {
-      this.wasFast = !!ff;
-      const back = this.sim.residents.find((p) => !p.away);
-      if (ff) this.toast(`${ff.why}: time runs ×${ff.speed} until someone is back`);
-      else if (back) this.toast(`${back.name} is back: time runs at ×${this.ui.speed} again`);
+    const out = everyoneOut(this.sim.residents);
+    if (out !== this.wasOut) {
+      this.wasOut = out;
+      const { speed, mode } = this.ui;
+      const c = awaySpeedChange(
+        this.sim.residents,
+        out,
+        speed,
+        this.speedBeforeAway,
+        mode,
+        settings.get().fastWhileAway,
+      );
+      if (c) {
+        this.speedBeforeAway = c.before;
+        if (c.speed !== speed) this.set({ speed: c.speed });
+        if (c.toast) this.toast(c.toast);
+      }
     }
     if (this.ui.speed > 0 && this.ui.mode === "live") {
       this.acc += dt * this.speedNow();

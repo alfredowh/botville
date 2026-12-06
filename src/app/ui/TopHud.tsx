@@ -142,7 +142,7 @@ function MoodWidget({ ps }: { ps: ResidentState[] }) {
   const low = ps
     .flatMap((p) => lowNeeds(p).map((w) => (one ? w : `${p.name}: ${w.toLowerCase()}`)))
     .slice(0, 3);
-  const ff = store.fastForward();
+  const out = store.awayBoost();
   return (
     <div className="hud-home panel">
       <div className="row">
@@ -185,11 +185,14 @@ function MoodWidget({ ps }: { ps: ResidentState[] }) {
           ))}
         </div>
       )}
-      {(low.length > 0 || ff) && (
+      {(low.length > 0 || out) && (
         <div className="need-chips">
-          {ff && (
-            <span className="need-chip ff" title="Settings: fast forward while they are out">
-              ⏩ ×{ff.speed} · {ff.why}
+          {out && (
+            <span
+              className="need-chip ff"
+              title="Sped up while they are out (Settings, Time); Normal slows it down"
+            >
+              ⏩ {out}
             </span>
           )}
           {low.map((w) => (
