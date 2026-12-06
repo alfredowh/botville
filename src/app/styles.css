@@ -2722,3 +2722,29 @@ fieldset.modes {
     bottom: 72px;
   }
 }
+
+/* the drive settings: as wide as their buttons, never the whole screen */
+.side-stack .drive-panel {
+  width: auto;
+  max-width: min(100%, 440px);
+}
+
+.drive-panel .drive-row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.drive-panel .modes {
+  flex: none;
+}
+
+.drive-panel .modes button {
+  min-height: 34px;
+  padding-inline: 10px;
+  font-size: 13px;
+}
+
+/* the pill while driving: as wide as its content */
+.side-stack .side-pill {
+  max-width: 100%;
+}

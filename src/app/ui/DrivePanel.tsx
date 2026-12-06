@@ -73,12 +73,17 @@ export function DrivePanel() {
   }
   return (
     <div className="live-panel panel drive-panel">
-      <SideHead {...head}>{stop}</SideHead>
-      <div className="row">
-        <ModeSwitch />
-      </div>
-      <div className="row">
-        <fieldset className="modes" aria-label="Drive with">
+      <SideHead {...head}>
+        <InfoButton
+          label={info ? "Hide the controls" : "The controls"}
+          onClick={() => setInfo(!info)}
+        />
+        {stop}
+      </SideHead>
+      {/* one row (wrapping on narrow screens): the mode and the input */}
+      <div className="row drive-row">
+        <ModeSwitch small />
+        <fieldset className="modes drive-modes" aria-label="Drive with">
           {INPUTS.map((i) => (
             <button
               key={i.kind}
@@ -90,10 +95,6 @@ export function DrivePanel() {
             </button>
           ))}
         </fieldset>
-        <InfoButton
-          label={info ? "Hide the controls" : "The controls"}
-          onClick={() => setInfo(!info)}
-        />
       </div>
       {info && (
         <div className="setting-pop small" role="note">
@@ -104,12 +105,9 @@ export function DrivePanel() {
           It takes no jobs while you drive. A pose on the model, not physics.
         </div>
       )}
-      <div className="row">
-        {driving ? (
-          <button type="button" className="btn small" onClick={() => drive.stop()}>
-            Stop driving
-          </button>
-        ) : (
+      {/* while driving, the stop button is in the first line */}
+      {!driving && (
+        <div className="row">
           <button
             type="button"
             className="btn small primary"
@@ -121,8 +119,8 @@ export function DrivePanel() {
           >
             Drive {r.label}
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
