@@ -55,6 +55,18 @@ npm test           # simulation tests
 npm run bench      # re-run the benchmark (writes docs/results/)
 ```
 
+## References
+
+Works this project builds on directly:
+
+1. E. Todorov, T. Erez, Y. Tassa. [MuJoCo: A physics engine for model-based control](https://doi.org/10.1109/IROS.2012.6386109). IROS 2012. The physics for every measured skill, in Python and, through its WebAssembly build, live in the browser.
+2. J. Liang, W. Huang, F. Xia, P. Xu, K. Hausman, B. Ichter, P. Florence, A. Zeng. [Code as Policies: Language Model Programs for Embodied Control](https://arxiv.org/abs/2209.07753). ICRA 2023. The skills are written in this style: short programs on a perception and control API.
+3. K. Zakka. [Mink: Python inverse kinematics based on MuJoCo](https://github.com/kevinzakka/mink). Software, 2025. Whole-body IK for the G1 in the measurements.
+4. D. Silver. Cooperative Pathfinding. AIIDE 2005. Space-time A* with reservations, so robots and people never collide.
+5. F. Zhang, V. Bazarevsky, A. Vakunov, A. Tkachenka, G. Sung, C.-L. Chang, M. Grundmann. [MediaPipe Hands: On-device Real-time Hand Tracking](https://arxiv.org/abs/2006.10214). CVPR Workshops 2020. Webcam hand tracking for taking over the robot's hand.
+6. Unitree Robotics. [unitree_rl_gym](https://github.com/unitreerobotics/unitree_rl_gym) (BSD-3). The G1 model.
+7. U.S. Bureau of Labor Statistics. [American Time Use Survey 2024](https://www.bls.gov/news.release/atus.t01.htm). Calibration of how long chores take a person.
+
 ## Limitations
 
 Simulation only. A grid home (one cell about 0.6 m); the residents are timed animations with assumed needs and mood rates. Eleven G1 skills are measured (legs kinematic, a weld grasp assist, rigid items); every other skill is assumed. Live physics and teleop hold the robot's body still, so some situations play the recorded rollout; no success rates from human operators yet. Drive's arm poses are kinematic, not physics. Details: [assumptions](docs/assumptions.md). The G1 model is BSD-3 from Unitree's `unitree_rl_gym`; Botville is not affiliated with Unitree.
