@@ -67,6 +67,11 @@ In the app residents live in the home; the comfort benchmark keeps the household
 - **Measured** ([measure/g1](../measure/g1/README.md), results): the knife 20/20 at the house's 0.9 m counter, the board 20/20 there (14/20 at 0.8 m, 1/20 at 1.0 m). In live physics the knife reproduces this; the board does not (live, the body is held still and the edge pinch needs the torso to lean), so it plays the recorded rollout.
 - The pot, washing up, the towel and the groceries stay assumed.
 
+## Teleop and Drive
+
+- **Teleop** (taking over the hand in live physics) has the live simplifications above: the body is held still. Webcam hand tracking uses a 2D camera, so depth comes from the hand's apparent size. No success rates from human operators are reported yet, and it has not been tried with a real gamepad or a person at a webcam.
+- **Drive** poses the model, it does not simulate it: walking moves one floor tile at a time on the grid, the walk-mode arms are a gesture, and Hands mode bends the arm with inverse kinematics on the model (shoulder and elbow within the G1's joint limits from Unitree's MJCF, the wrist within its limits), without contact, dynamics or the measured grasp.
+
 ## Policies (not physical facts, design choices)
 
 - Battery: charge below 30%, charge to 95%, free for jobs above 60%, drop a job below 10%.

@@ -42,8 +42,6 @@ The simulation does not model motor control. Eleven G1 skills are programs measu
 
 The version plan is in [roadmap](roadmap.md); the ideas behind it are in [`ideas/`](../ideas/).
 
-## Limitations (v0.6)
+## Limitations
 
-- The G1's measured skills come from simplified rollouts (legs kinematic, weld grasp, right hand, rigid items, [`measure/g1`](../measure/g1/README.md)); its speed, battery, work time and every other skill are assumptions ([assumptions](assumptions.md)).
-- Chore times are calibrated to time-use averages; frequencies (meals, requests) are hand-set. Floors and laundry are not modelled.
-- Three preset homes plus your own, one floor, grid world (one cell ~ 0.6 m), 4-connected motion; residents do not move yet.
+What is assumed and what is not modelled is listed in [assumptions](assumptions.md); the README has the short version.
